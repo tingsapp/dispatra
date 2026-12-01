@@ -4475,7 +4475,7 @@ export interface components {
             zone_match: boolean;
             /**
              * Home Zone Match
-             * @description Morning pass for a Zone Rate Card Order: whether the vehicle parks in its delivery zone; null when the rule does not apply
+             * @description Morning pass for a Zone Rate Card Order: whether the vehicle parks in the zone of its first pickup; null when the rule does not apply
              */
             home_zone_match?: boolean | null;
             /**
