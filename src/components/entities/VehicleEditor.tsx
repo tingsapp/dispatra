@@ -86,7 +86,7 @@ export function VehicleEditor({ vehicle, vehicles, onSave, onCancel, formId, hid
         <AddressAutocomplete id="vehicle-parking-address" aria-label="Parking address" value={draft.parkingAddress ?? ''} includeCoordinates required
           onChange={(parkingAddress, parkingAddressCoordinates) => patch({ parkingAddress, parkingAddressCoordinates })}
           placeholder="Street, city, province, postal code" className="app-input w-full" />
-        <span className="mt-1 block text-xs text-slate-500">Select where this vehicle parks. Used for dispatch when live GPS is unavailable.</span>
+        <span className="mt-1 block text-xs text-slate-500">Select where this vehicle parks, with its postal code. It sets the vehicle's morning dispatch zone and the start point when live GPS is unavailable.</span>
       </div>
     </FormSection>
     <FormSection title="Capacity">

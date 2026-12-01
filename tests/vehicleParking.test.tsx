@@ -12,6 +12,7 @@ const { VehicleEditor } = await import('../src/components/entities/VehicleEditor
 const { vehicleToUi, vehicleFromUi } = await import('../src/operations/adapters');
 const { loadVehicles } = await import('../src/lib/vehicleStorage');
 const { validateOperationalAssignment } = await import('../src/domain/assignment');
+const { validateVehicle } = await import('../src/domain/validation');
 const { normalizeDriver } = await import('../src/lib/driverStorage');
 const { INITIAL_DRIVERS } = await import('../src/data/mockData');
 afterEach(() => { cleanup(); localStorage.clear(); });
@@ -51,6 +52,14 @@ test('vehicle form requires parking address, preserves it on edit and uses short
   fireEvent.submit(field.closest('form')!);
   assert.equal(saved, undefined);
   assert.match(screen.getByRole('alert').textContent!, /parking address is required/);
+});
+
+test('vehicle parking address must include a postal or ZIP code', () => {
+  const vehicle = { ...loadVehicles()[0], cargoLengthCm: 300, cargoWidthCm: 180, cargoHeightCm: 180 };
+  const coordinates = { latitude: parking.latitude, longitude: parking.longitude, city: parking.city, province: parking.province, country: parking.country };
+  assert.match(validateVehicle({ ...vehicle, parkingAddress: '123 Yard St, Richmond, BC', parkingAddressCoordinates: coordinates }, []).join(' '), /postal or ZIP code/);
+  assert.deepEqual(validateVehicle({ ...vehicle, parkingAddress: parking.text, parkingAddressCoordinates: coordinates }, []), []);
+  assert.deepEqual(validateVehicle({ ...vehicle, parkingAddress: '123 Yard St, Richmond, BC', parkingAddressCoordinates: { ...coordinates, postalCode: 'V6X 1A1' } }, []), []);
 });
 
 test('driver residential city and legacy service areas do not restrict pickup eligibility', () => {

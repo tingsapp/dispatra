@@ -4,7 +4,7 @@ import { shipperRateCardIds, type Customer } from '../lib/customerStorage';
 import type { Address, Shipper, ShipperInput } from './api';
 import { type Country, normalizePostal, postalCountry, regionCountry } from '../lib/northAmerica';
 
-const POSTAL_TEXT = /\b[A-Z]\d[A-Z][ -]?\d[A-Z]\d\b|(?<=\b[A-Z]{2}[,\s]+)\d{5}(?:-\d{4})?\b/i;
+export const POSTAL_TEXT = /\b[A-Z]\d[A-Z][ -]?\d[A-Z]\d\b|(?<=\b[A-Z]{2}[,\s]+)\d{5}(?:-\d{4})?\b/i;
 const COUNTRY_SUFFIX = /(,\s*(?:Canada|USA|US|United States(?: of America)?))?$/i;
 
 /** Accept the complete Canada/US address shown by the existing one-field forms. */

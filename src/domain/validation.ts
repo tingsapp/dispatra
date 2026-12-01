@@ -1,5 +1,6 @@
 import { isValidEmail } from '../lib/email';
 import { cityFromAddress } from '../lib/driverCity';
+import { POSTAL_TEXT } from '../operations/adapters';
 import { PricingOrderInput } from '../types/pricing';
 import { Driver, Order } from '../types';
 import { ORDER_LIFECYCLE_LABELS, ORDER_ATTENTION_LABELS, normalizeLifecycle, OrderAttentionFlag, OrderLifecycle } from './operations';
@@ -66,6 +67,7 @@ export function validateVehicle(v: VehicleAsset, all: VehicleAsset[]): string[] 
   if (v.maxStops != null && (!Number.isSafeInteger(v.maxStops) || v.maxStops < 1)) return ['Maximum stops must be a positive whole number.'];
   if (!v.parkingAddress?.trim()) return ['Vehicle parking address is required.'];
   if (!cityFromAddress(v.parkingAddress) && !v.parkingAddressCoordinates?.city) return ['Parking address must include a city and a province or state.'];
+  if (!v.parkingAddressCoordinates?.postalCode?.trim() && !POSTAL_TEXT.test(v.parkingAddress)) return ['Parking address must include a postal or ZIP code.'];
   if (v.availability === 'UNAVAILABLE' && !v.unavailableReason?.trim()) return ['Enter the reason this vehicle is unavailable.'];
   return windowErrors(v.unavailableFrom, v.unavailableUntil, 'Unavailability');
 }
