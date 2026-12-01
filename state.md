@@ -1,3 +1,6 @@
+2026-12-01 Vehicle form (standalone and driver-inline registration) requires the parking address to include a postal or ZIP code, with hint text on its morning zone role (6d94fd9). Checks: lint ok; vehicleParking/entities/entityForms 54/58, the 4 failing order-form tests fail identically on unchanged HEAD. Built and staged at ../work/vehicle-postal-release-20261201; not published.
+
+
 2026-11-27 Monitor chat context & memory: pass active Monitor selection (`selectedOrderId`, `selectedDriverId`) to `/assistant/messages`, include non-secret briefing/action/change card summaries in stateless history, and regenerate `src/portal/schema.d.ts` from `api/openapi.json`.
 Checks: `npm run lint` ok; `tests/activityFeed.test.tsx` 15/15 passed; `npm run build` ok. Not released.
 
