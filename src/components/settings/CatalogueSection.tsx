@@ -15,13 +15,14 @@ import { loadSimplePricingConfig, saveSimplePricingConfig } from '../../lib/simp
 import { AccessorialItem, DeliveryService, SimplePricingConfig } from '../../types/simplePricing';
 import { AccessorialModal } from '../pricing/AccessorialModal';
 import { HOLIDAY_WEEKEND_CODE } from '../../lib/packageAccessorials';
+import { windowText } from '../../lib/serviceWindow';
 import { ServiceModal } from '../pricing/ServiceModal';
 import type { Notify } from '../ui/popupFeedback';
 
 type Section = 'services' | 'accessorials';
 type Item = DeliveryService | AccessorialItem;
 const descriptions = {
-  services: ['Services', 'Delivery promises and fixed charges added once per order. New orders, and emails that don’t name a service, use the Default.', 'Service'],
+  services: ['Services', 'Time windows and fixed charges added once per order. New orders, and emails that don’t name a service, use the Default.', 'Service'],
   accessorials: ['Accessorials', 'Fragile and DG are charged for each flagged package; other selected charges apply once per order.', 'Accessorial'],
 };
 const button = 'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0';
@@ -98,13 +99,13 @@ export function CatalogueSection({ section, onNotification, onChanged }: { secti
     {section === 'accessorials' && <input aria-label="Search Accessorials" placeholder="Search Accessorials" value={search} onChange={event => setSearch(event.target.value)} className="app-input w-full sm:max-w-xs" />}
     <div className="app-table-shell overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className={`app-table w-full min-w-[620px] text-left text-xs ${section === 'services' ? 'app-services-table' : ''}`}><thead className="bg-slate-50 text-slate-500"><tr>
       <th className="px-4 py-3 font-medium">Name</th>
-      <th className="px-4 py-3 font-medium">{section === 'services' ? 'Delivery promise' : 'Rate'}</th>
+      <th className="px-4 py-3 font-medium">{section === 'services' ? 'Time window' : 'Rate'}</th>
       <th className="px-4 py-3 font-medium">{section === 'services' ? 'Booking requirements' : 'Applies when'}</th>
       {section === 'services' && <th className="px-4 py-3 font-medium">Additional charge ({billing.quoteSettings.currency})</th>}
       <th className="px-4 py-3 font-medium">Action</th>
     </tr></thead><tbody>{items.map(item => <tr key={item.id} className="border-t border-slate-100">
       <td className="px-4 py-3 font-medium text-slate-900">{item.name}{item.id === defaultId && <span className="ml-2 rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-600">Default</span>}</td>
-      {section === 'services' ? <><td className="px-4 py-3 text-slate-600">{clockText((item as DeliveryService).estimatedTime || 'Not specified')}</td><td className="px-4 py-3 text-slate-500">{(item as DeliveryService).bookingCutoffTime ? `Book by ${(item as DeliveryService).bookingCutoffTime}` : 'No cutoff'} · {(item as DeliveryService).exclusiveVehicle ? 'Exclusive vehicle' : 'Shared vehicle'}</td></> : <>
+      {section === 'services' ? <><td className="px-4 py-3 text-slate-600">{(item as DeliveryService).windowHours || !(item as DeliveryService).estimatedTime ? windowText((item as DeliveryService).windowHours) : clockText((item as DeliveryService).estimatedTime!)}</td><td className="px-4 py-3 text-slate-500">{(item as DeliveryService).bookingCutoffTime ? `Book by ${(item as DeliveryService).bookingCutoffTime}` : 'No cutoff'} · {(item as DeliveryService).exclusiveVehicle ? 'Exclusive vehicle' : 'Shared vehicle'}</td></> : <>
         <td className="px-4 py-3 text-slate-600">${(item as AccessorialItem).rate.toFixed(2)} <span className="text-slate-400">{item.code === 'FRAGILE' || item.code === 'DG' ? 'per package' : 'per order'}</span></td>
         <td className="px-4 py-3 text-slate-500">{item.code === 'FRAGILE' || item.code === 'DG' ? 'Package checkbox' : item.code === HOLIDAY_WEEKEND_CODE ? 'Automatic: weekend or holiday delivery' : 'Selected on order'}</td>
       </>}

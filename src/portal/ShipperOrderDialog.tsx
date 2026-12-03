@@ -13,6 +13,7 @@ import { closedReason } from '../lib/operatingCalendar';
 import { bookingInstant } from '../operations/time';
 import type { PricingContext } from '../lib/pricingEngine';
 import type { PricingOrderInput } from '../types/pricing';
+import { readyNowIfUnscheduled } from '../lib/serviceWindow';
 
 type BookingDriver = { id: string; name: string };
 
@@ -28,7 +29,7 @@ export function ShipperOrderDialog({ slug, ctx, initial, editing, drivers, rateC
   const [errors, setErrors] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const timeZone = ctx.billing.general.timeZone;
-  const snapshot = useOrderPreview({ slug, input, ctx, enabled: true, toBooking: value => inputToShipperBooking(value, timeZone), rateCardName });
+  const snapshot = useOrderPreview({ slug, input, ctx, enabled: true, toBooking: value => inputToShipperBooking(readyNowIfUnscheduled(value, ctx.catalogue.services), timeZone), rateCardName });
   const close = () => { if (!busy) onClose(); };
   const instructionStop = [...input.stops].reverse().find(stop => stop.type === 'DROPOFF');
   const serviceExtras = input.requiredDriverId ? <div>
@@ -38,15 +39,17 @@ export function ShipperOrderDialog({ slug, ctx, initial, editing, drivers, rateC
   useEntityDialog(true, close);
   const submit = async (event: React.FormEvent) => {
     event.preventDefault(); setErrors([]); setBusy(true);
+    // A service without a time window books an order with no pickup time as ready now.
+    const booked = readyNowIfUnscheduled(input, ctx.catalogue.services);
     try {
-      if (!draft && !input.loadSize) throw new Error('Choose a load size.');
-      if (!editing) { const scheduleErrors = validateBookingSchedule(input, timeZone); if (scheduleErrors.length) throw new Error(scheduleErrors.join(' ')); }
+      if (!draft && !booked.loadSize) throw new Error('Choose a load size.');
+      if (!editing) { const scheduleErrors = validateBookingSchedule(booked, timeZone); if (scheduleErrors.length) throw new Error(scheduleErrors.join(' ')); }
       const zone = timeZone ?? 'America/Vancouver';
-      const closed = input.scheduledAt && (!editing || bookingInstant(input.scheduledAt, zone) !== new Date(editing.scheduled_at).toISOString()) && closedReason(input.scheduledAt, zone, ctx.billing.general.workHours, ctx.billing.general.holidays);
+      const closed = booked.scheduledAt && (!editing || bookingInstant(booked.scheduledAt, zone) !== new Date(editing.scheduled_at).toISOString()) && closedReason(booked.scheduledAt, zone, ctx.billing.general.workHours, ctx.billing.general.holidays);
       if (closed) throw new Error(`${closed} Choose a pickup time when we're open.`);
-      const booking = inputToShipperBooking(input, timeZone);
+      const booking = inputToShipperBooking(booked, timeZone);
       if (draft) {
-        const shipment = inputToDraftShipment(input, timeZone);
+        const shipment = inputToDraftShipment(booked, timeZone);
         const payload = JSON.stringify(shipment);
         if (pendingDraft.current?.payload !== payload) pendingDraft.current = { payload, key: crypto.randomUUID() };
         await operations.submitShipperDraft(slug, draft, shipment, pendingDraft.current.key);

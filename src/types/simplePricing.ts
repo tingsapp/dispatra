@@ -20,6 +20,8 @@ export interface DeliveryService {
   bookingCutoffTime?: string;
   /** Direct: one exclusive vehicle, no unrelated stops, batching disabled. */
   exclusiveVehicle: boolean;
+  /** Delivery is due this many hours after pickup (1–12), set from the pickup time; none leaves pickup and delivery times optional. */
+  windowHours?: number | null;
   active: boolean;
   /** The company Default service (Settings → Service Level): new orders and Order agent emails that name no service start here. */
   isDefault?: boolean;

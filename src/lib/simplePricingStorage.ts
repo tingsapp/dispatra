@@ -30,6 +30,7 @@ export const INITIAL_SERVICES: DeliveryService[] = [
     defaultMultiplier: 1.2,
     additionalCharge: 15,
     estimatedTime: 'Within 4 Hours',
+    windowHours: 4,
     bookingCutoffTime: '13:00',
     exclusiveVehicle: false,
     active: true
@@ -42,6 +43,7 @@ export const INITIAL_SERVICES: DeliveryService[] = [
     defaultMultiplier: 1.4,
     additionalCharge: 30,
     estimatedTime: 'Within 2 Hours',
+    windowHours: 2,
     bookingCutoffTime: '15:00',
     exclusiveVehicle: false,
     active: true

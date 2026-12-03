@@ -229,6 +229,23 @@ test('Pricing Service Level edits core details while preserving hidden settings 
   await user.click(screen.getByRole('button', { name: `Edit ${service.name} Updated` }));
   assert.equal((screen.getByLabelText('Additional charge (CAD)') as HTMLInputElement).value, '1.5');
 });
+test('a service time window is chosen in the service form and saved with it', async () => {
+  const service = loadSimplePricingConfig().services.find(s => s.code === 'RUSH_4H')!; const user = userEvent.setup({ document });
+  render(React.createElement(RateCardsPage, {}));
+  await user.click(screen.getByRole('tab', { name: 'Service Level' }));
+  assert.ok(within(screen.getByRole('row', { name: new RegExp(service.name) })).getByText('Within 4 hours of pickup'));
+  await user.click(screen.getByRole('button', { name: `Edit ${service.name}` }));
+  await user.click(screen.getByRole('combobox', { name: 'Time window' }));
+  await user.click(screen.getByRole('option', { name: 'Within 3 hours of pickup' }));
+  assert.ok(screen.getByText('An order’s delivery time is its pickup time plus 3 hours and can’t be edited.'));
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  assert.equal(loadSimplePricingConfig().services.find(s => s.id === service.id)!.windowHours, 3);
+  await user.click(screen.getByRole('button', { name: `Edit ${service.name}` }));
+  await user.click(screen.getByRole('combobox', { name: 'Time window' }));
+  await user.click(screen.getByRole('option', { name: 'No fixed window' }));
+  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  assert.equal(loadSimplePricingConfig().services.find(s => s.id === service.id)!.windowHours, null);
+});
 test('new services default to zero and reject blank, negative or fractional-cent charges', async () => {
   const user = userEvent.setup({ document });
   render(React.createElement(RateCardsPage, {}));

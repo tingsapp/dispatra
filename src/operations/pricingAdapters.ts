@@ -59,7 +59,7 @@ export function rateFromUi(card: UiRateCard, zones: PricingContext['pricing']['z
 
 export function catalogToService(row: CatalogItem): DeliveryService {
   return { id: row.id, code: row.code, name: row.data.name, description: row.data.description,
-    additionalCharge: n(row.data.amount), defaultMultiplier: 1, exclusiveVehicle: row.data.exclusive_vehicle, active: row.active };
+    additionalCharge: n(row.data.amount), defaultMultiplier: 1, exclusiveVehicle: row.data.exclusive_vehicle, windowHours: row.data.window_hours ?? null, active: row.active };
 }
 export function catalogToAccessorial(row: CatalogItem): AccessorialItem {
   return { id: row.id, code: row.code, name: row.data.name, description: row.data.description,
@@ -116,6 +116,7 @@ export function catalogFromUi(item: DeliveryService | AccessorialItem, previous?
     taxable: 'taxable' in item ? item.taxable : previous?.data.taxable ?? true,
     fuel_eligible: previous?.data.fuel_eligible ?? false,
     exclusive_vehicle: 'exclusiveVehicle' in item ? item.exclusiveVehicle : previous?.data.exclusive_vehicle ?? false,
+    window_hours: 'windowHours' in item ? item.windowHours ?? null : previous?.data.window_hours ?? null,
     payload_kg: previous?.data.payload_kg ?? null, volume_m3: previous?.data.volume_m3 ?? null,
     length_cm: previous?.data.length_cm ?? null, width_cm: previous?.data.width_cm ?? null, height_cm: previous?.data.height_cm ?? null,
     pallet_capacity: previous?.data.pallet_capacity ?? 0, equipment: previous?.data.equipment ?? [],

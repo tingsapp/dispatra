@@ -6,6 +6,8 @@ import React, { useEffect, useState } from 'react';
 import { DeliveryService } from '../../types/simplePricing';
 import { useEntityDialog } from '../entities/useEntityDialog';
 import { fieldClass, labelClass } from '../settings/BillingFields';
+import { Select } from '../ui/Select';
+import { WINDOW_HOUR_OPTIONS, windowText } from '../../lib/serviceWindow';
 
 interface ServiceModalProps {
   isOpen: boolean;
@@ -24,6 +26,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [charge, setCharge] = useState('0');
+  const [windowHours, setWindowHours] = useState('');
   const currency = loadBillingConfig().quoteSettings.currency;
 
   useEffect(() => {
@@ -31,10 +34,12 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
       setName(initialService.name);
       setDescription(initialService.description);
       setCharge(initialService.additionalCharge == null ? '' : String(initialService.additionalCharge));
+      setWindowHours(initialService.windowHours ? String(initialService.windowHours) : '');
     } else {
       setName('');
       setDescription('');
       setCharge('0');
+      setWindowHours('');
     }
   }, [initialService, isOpen]);
 
@@ -55,6 +60,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
       additionalCharge,
       defaultMultiplier: initialService?.defaultMultiplier ?? 1,
       exclusiveVehicle: initialService?.exclusiveVehicle ?? false,
+      windowHours: windowHours ? Number(windowHours) : null,
       active: initialService?.active ?? true
     };
 
@@ -76,6 +82,12 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
             <input id="service-charge" type="number" min="0" step="0.01" required value={charge} onChange={event => setCharge(event.target.value)} aria-describedby="service-charge-help" placeholder="Set charge" className={fieldClass} />
             <p id="service-charge-help" className="text-xs text-slate-500 mt-1">Added once per order to every rate card. Enter 0 for no additional charge.</p>
             {initialService && initialService.additionalCharge == null && <p role="status" className="text-xs text-amber-700 mt-1">Set a fixed amount to replace the previous multiplier before pricing new orders.</p>}
+          </div>
+
+          <div>
+            <label className={labelClass}>Time window</label>
+            <Select aria-label="Time window" className="w-full" value={windowHours} onValueChange={setWindowHours} options={[{ value: '', label: windowText(null) }, ...WINDOW_HOUR_OPTIONS.map(hours => ({ value: String(hours), label: windowText(hours) }))]} />
+            <p className="text-xs text-slate-500 mt-1">{windowHours ? `An order’s delivery time is its pickup time plus ${windowHours} hour${windowHours === '1' ? '' : 's'} and can’t be edited.` : 'Pickup and delivery times are optional. An order with no pickup time is ready when it’s placed.'}</p>
           </div>
 
           <div>

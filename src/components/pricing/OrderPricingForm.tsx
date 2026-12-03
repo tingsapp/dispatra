@@ -3,7 +3,7 @@ import { zoneForAddress } from '../../lib/zoneAddress';
 import { hasCentralZoneRates } from '../../lib/centralZoneRates';
 import { applyCustomerDefaults, removeOrderStop, shipperLoadSize } from '../../domain/orderAdapters';
 import React from 'react';
-import { Trash2, Package, MapPin, AlertTriangle, Building2, Layers, Route, Tag, ChevronDown } from 'lucide-react';
+import { Trash2, Package, MapPin, AlertTriangle, Building2, Layers, Route, Tag, ChevronDown, Lock } from 'lucide-react';
 import { PricingOrderInput, PricingPackageInput, PricingSnapshot, PricingStopInput } from '../../types/pricing';
 import type { AccessorialItem } from '../../types/simplePricing';
 import { PricingContext, resolveRateCard } from '../../lib/pricingEngine';
@@ -19,6 +19,9 @@ import { organizationTime } from '../../lib/organizationWorkflows';
 import { closedReason } from '../../lib/operatingCalendar';
 import { applyPackageType, packageTypeOptions, prefillPackageTypes } from '../../lib/packageTypes';
 import { fullTruckLoad, LOAD_SIZE_OPTIONS, loadFields, type LoadSize } from '../../lib/loadSize';
+import { bookedService, windowChanges, windowedStops } from '../../lib/serviceWindow';
+import { bookingInstant } from '../../operations/time';
+import { dateTime } from '../../lib/dateTimeFormat';
 
 /**
  * Order-facts editor for Order creation. It only edits a `PricingOrderInput`; the caller runs
@@ -106,6 +109,10 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
   const fields = loadFields(value.loadSize);
   const showService = !loadSizes || fields.service;
   const showVehicle = showVehicleSelection && (!loadSizes || fields.vehicle !== 'hidden');
+  /** A service time window sets each delivery time from its pickup; a service without one leaves both times optional. */
+  const service = showService ? bookedService(value, catalogue.services) : undefined;
+  const windowHours = service?.windowHours ?? null;
+  const timesOptional = !!service && !windowHours;
   /** Shipper self-service keeps the form to what the shipper knows; dispatcher hints are left out. */
   const self = customerMode === 'self';
   /** A full truckload has no Packages section: the load fills the vehicle, and Fragile/DG come from Accessorials. */
@@ -130,12 +137,24 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
   }, [packageRowMinRem, fullTruck]);
 
   const patch = (changes: Partial<PricingOrderInput>) => onChange({ ...value, ...changes });
+  const wallDateTime = (wall: string) => { try { return dateTime(bookingInstant(wall, timeZone), timeZone); } catch { return wall; } };
+  /** Stops with the service window applied, and the schedule they set: the earliest pickup ready time and the latest delivery deadline. */
+  const schedule = (edited: PricingStopInput[], hours = windowHours) => {
+    const scheduledAt = edited.filter(s => s.type === 'PICKUP' && s.windowStart).map(s => s.windowStart!).sort()[0] ?? null;
+    const stops = windowedStops(edited, hours, timeZone, scheduledAt);
+    const deadlines = stops.filter(s => s.type === 'DROPOFF' && s.windowEnd).map(s => s.windowEnd!).sort();
+    return { stops, scheduledAt, scheduledEndAt: deadlines[deadlines.length - 1] ?? null };
+  };
+  // Choosing a shipper (its default service), a load size or opening a saved order also moves a windowed delivery time.
+  React.useEffect(() => {
+    if (!windowHours) return;
+    const stops = windowedStops(value.stops, windowHours, timeZone, value.scheduledAt);
+    if (windowChanges(value.stops, stops, timeZone)) onChange({ ...value, stops, scheduledEndAt: stops.filter(s => s.type === 'DROPOFF' && s.windowEnd).map(s => s.windowEnd!).sort().at(-1) ?? null });
+  }, [windowHours, value.stops, value.scheduledAt]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Stop edits; pickup ready times and delivery deadlines also set the order's schedule. */
   const updateStop = (id: string, changes: Partial<PricingStopInput>) => {
     const stops = value.stops.map((s) => (s.id === id ? { ...s, ...('label' in changes ? { ...addressChange(changes.label ?? ''), zoneId: zoneForAddress(changes.label ?? '', pricing.zones) } : {}), ...changes } : s));
-    const readyTimes = stops.filter(s => s.type === 'PICKUP' && s.windowStart).map(s => s.windowStart!).sort();
-    const deadlines = stops.filter(s => s.type === 'DROPOFF' && s.windowEnd).map(s => s.windowEnd!).sort();
-    patch({ stops, scheduledAt: readyTimes[0] ?? null, scheduledEndAt: deadlines[deadlines.length - 1] ?? null,
+    patch({ ...schedule(stops),
       ...('liftgate' in changes && { accessorials: syncStopAccessorials(stops, value.accessorials, catalogue.accessorials, true) }) });
   };
   const updatePackage = (id: string, changes: Partial<PricingPackageInput>) => {
@@ -167,7 +186,7 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
     }
     patch({ accessorials: [...value.accessorials.filter((a) => a.accessorialId !== id), ...(quantity > 0 ? [{ accessorialId: id, quantity }] : [])] });
   };
-  const addStop = (type: PricingStopInput['type']) => patch({ stops: [...value.stops, createStop(type, type === 'DROPOFF' && pickups.length === 1 ? { pickupIds: [pickups[0].id] } : {})] });
+  const addStop = (type: PricingStopInput['type']) => patch({ stops: windowedStops([...value.stops, createStop(type, type === 'DROPOFF' && pickups.length === 1 ? { pickupIds: [pickups[0].id] } : {})], windowHours, timeZone) });
 
   const suggested = suggestVehicleType(catalogue.vehicles, value.packages, loadSizes ? value.loadSize : null);
   /** A new load size keeps the chosen vehicle type when it is offered for it; otherwise the suggestion (new orders, or a hidden required type) or none. */
@@ -237,7 +256,7 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
           </div>}
           {showService && <div>
             <label className={labelClass}>Service</label>
-            <Select aria-label="Service" className="w-full" value={value.serviceId} onValueChange={(v) => patch({ serviceId: v })} options={activeServices.map((s) => ({ value: s.id, label: s.name }))} />
+            <Select aria-label="Service" className="w-full" value={value.serviceId} onValueChange={(v) => patch({ serviceId: v, ...schedule(value.stops, catalogue.services.find(s => s.id === v)?.windowHours) })} options={activeServices.map((s) => ({ value: s.id, label: s.name }))} />
           </div>}
           {showVehicle && <div>
             <label className={labelClass}>{loadSizes && fields.vehicle === 'optional' ? 'Vehicle type (optional)' : 'Vehicle type'}</label>
@@ -295,9 +314,13 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
                   <ContactInput id={`${sid}-phone`} type="tel" value={stop.contactPhone ?? ''} onChange={(e) => updateStop(stop.id, { contactPhone: e.target.value })} className={`${fieldClass} w-full`} aria-label={`Stop ${i + 1} phone`} />
                 </div>
                 <div className="sm:col-span-2">
-                  <span className={labelClass}>{stop.type === 'PICKUP' ? 'Ready at' : 'Deliver by'}</span>
+                  <span className={labelClass}>{stop.type === 'PICKUP' ? 'Ready at' : 'Deliver by'}{timesOptional && <span className="font-normal text-slate-400"> (optional)</span>}</span>
                   {stop.type === 'PICKUP'
                     ? <DateTimePicker aria-label={`Stop ${i + 1} ready at`} datePlaceholder="Date" futureOnly={futureOnly} value={stop.windowStart ?? ''} onValueChange={windowStart => updateStop(stop.id, { windowStart: windowStart || undefined })} timeZone={timeZone} />
+                    : windowHours ? <>
+                      <div role="textbox" aria-readonly="true" aria-label={`Stop ${i + 1} deliver by`} className={`${fieldClass} flex items-center gap-2 bg-slate-50 ${stop.windowEnd ? 'text-slate-800' : 'text-slate-500'}`}><Lock aria-hidden="true" className="size-3.5 shrink-0 text-slate-400" />{stop.windowEnd ? wallDateTime(stop.windowEnd) : 'Set from the pickup time'}</div>
+                      <p className="mt-1 text-xs text-slate-500">{service!.name}: pickup time + {windowHours} hour{windowHours === 1 ? '' : 's'}.</p>
+                    </>
                     : <DateTimePicker aria-label={`Stop ${i + 1} deliver by`} datePlaceholder="Date" futureOnly={futureOnly} after={futureOnly ? latestPickup : undefined} value={stop.windowEnd ?? ''} onValueChange={windowEnd => updateStop(stop.id, { windowEnd: windowEnd || undefined })} timeZone={timeZone} />}
                   {pickupClosed && stop.type === 'PICKUP' && stop.windowStart === value.scheduledAt && <p role="alert" className="mt-1 text-xs text-rose-700">{pickupClosed} Choose a time when we're open.</p>}
                 </div>

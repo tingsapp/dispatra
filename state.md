@@ -1,3 +1,6 @@
+2026-12-03 Service time windows: Settings → Service Level has a Time window (none or 1–12 h); the order form locks Deliver by to pickup + window (kept in sync when shipper, load size or a saved order changes it), marks both times optional for services without one, and books an untimed order or quote as ready now.
+Checks: tsc and build ok; tests/serviceWindow.test.tsx 5/5 and settings time-window test pass; pricing/settings/entityForms/shipperOrders/emailDraftForm failures identical on clean HEAD. Checked in the local app. Not released.
+
 2026-12-01 Vehicle form (standalone and driver-inline registration) requires the parking address to include a postal or ZIP code, with hint text on its morning zone role (6d94fd9). Checks: lint ok; vehicleParking/entities/entityForms 54/58, the 4 failing order-form tests fail identically on unchanged HEAD. Published 2026-12-01T02:33Z (see api/state.md vehicle_postal_20261201).
 
 

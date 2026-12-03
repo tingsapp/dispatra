@@ -4609,6 +4609,11 @@ export interface components {
              * @default false
              */
             exclusive_vehicle: boolean;
+            /**
+             * Window Hours
+             * @description Service only: each drop-off is due this many hours after its pickup, set from the pickup time. Null: no fixed window; pickup and delivery times are optional.
+             */
+            window_hours?: number | null;
             /** @description Required when creating or saving a Vehicle Type. Nullable only for legacy reads and other catalogue kinds. */
             road_profile?: components["schemas"]["TruckRoutingProfile-Input"] | null;
             /** Payload Kg */
@@ -4675,6 +4680,11 @@ export interface components {
              * @default false
              */
             exclusive_vehicle: boolean;
+            /**
+             * Window Hours
+             * @description Service only: each drop-off is due this many hours after its pickup, set from the pickup time. Null: no fixed window; pickup and delivery times are optional.
+             */
+            window_hours?: number | null;
             /** @description Required when creating or saving a Vehicle Type. Nullable only for legacy reads and other catalogue kinds. */
             road_profile?: components["schemas"]["TruckRoutingProfile-Output"] | null;
             /** Payload Kg */

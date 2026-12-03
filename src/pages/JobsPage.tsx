@@ -71,6 +71,7 @@ import { formatWhen } from '../components/orders/OrderDossierSections';
 import { OrderTrackingDialog, trackable } from '../components/orders/OrderTracking';
 import type { Notify } from '../components/ui/popupFeedback';
 import { loadSizeLabel } from '../lib/loadSize';
+import { readyNowIfUnscheduled } from '../lib/serviceWindow';
 
 interface JobsPageProps {
   /** Render shared record dialogs over the Monitor without the list page. */
@@ -138,7 +139,7 @@ export function JobsPage({
   const [localPricingCtx, setPricingCtx] = useState(() => loadPricingContext());
   const pricingCtx = livePricingCtx ?? localPricingCtx;
   const [newOrderInput, setNewOrderInput] = useState<PricingOrderInput>(() => createBookingInput(pricingCtx));
-  const newOrderSnapshot = useOrderPreview({ slug, input: newOrderInput, ctx: pricingCtx, enabled: showCreateModal, toBooking: input => inputToBooking(input, '', pricingCtx.billing.general.timeZone), rates: rateQuery.data });
+  const newOrderSnapshot = useOrderPreview({ slug, input: newOrderInput, ctx: pricingCtx, enabled: showCreateModal, toBooking: input => inputToBooking(readyNowIfUnscheduled(input, pricingCtx.catalogue.services), '', pricingCtx.billing.general.timeZone), rates: rateQuery.data });
   const draftReviewMessages = emailSource ? actionableReviewMessages(emailSource.missing, emailSource.shipper_id, newOrderInput.stops) : [];
   const estimateAttentionMessages = estimateAttention(newOrderSnapshot, draftReviewMessages);
   const estimateNeedsAttention = estimateAttentionMessages.length > 0;
@@ -333,8 +334,10 @@ export function JobsPage({
       onNotification(message, 'warning');
       return;
     }
+    // A service without a time window (Same-Day, Direct) books an order with no pickup time as ready now.
+    const bookedInput = readyNowIfUnscheduled(newOrderInput, pricingCtx.catalogue.services);
     if (!editingOrder) {
-      const scheduleErrors = validateBookingSchedule(newOrderInput, pricingCtx.billing.general.timeZone);
+      const scheduleErrors = validateBookingSchedule(bookedInput, pricingCtx.billing.general.timeZone);
       if (scheduleErrors.length) { setFormErrors(scheduleErrors); onNotification(scheduleErrors.join(' '), 'warning'); return; }
     }
     if (slug) {
@@ -347,7 +350,7 @@ export function JobsPage({
           if (driver.dutyStatus !== 'ON_DUTY' || driver.status === 'offline')
             throw new Error('The selected driver and vehicle must be available before assignment.');
         }
-        const booking = inputToBooking(newOrderInput, newInstructions, pricingCtx.billing.general.timeZone);
+        const booking = inputToBooking(bookedInput, newInstructions, pricingCtx.billing.general.timeZone);
         const previous = editingOrder ? orderQuery.data?.find(row => row.id === editingOrder.id) : undefined;
         const saved = previous ? await operations.updateOrder(slug, previous, booking)
           : emailSource ? await operations.createOrderFromEmail(slug, emailSource, booking) : await operations.createOrder(slug, booking);
@@ -448,9 +451,10 @@ export function JobsPage({
   const sendLiveQuote = async (recipient: string) => {
     if (!slug) return;
     if (!newOrderInput.loadSize) throw new Error('Choose a load size.');
-    const scheduleErrors = validateBookingSchedule(newOrderInput, pricingCtx.billing.general.timeZone);
+    const quoted = readyNowIfUnscheduled(newOrderInput, pricingCtx.catalogue.services);
+    const scheduleErrors = validateBookingSchedule(quoted, pricingCtx.billing.general.timeZone);
     if (scheduleErrors.length) throw new Error(scheduleErrors.join(' '));
-    const booking = inputToBooking(newOrderInput, '', pricingCtx.billing.general.timeZone);
+    const booking = inputToBooking(quoted, '', pricingCtx.billing.general.timeZone);
     const key = JSON.stringify(booking);
     const quote = pendingQuote.current?.key === key ? pendingQuote.current.quote : await operations.createQuote(slug, booking);
     pendingQuote.current = { key, quote };
