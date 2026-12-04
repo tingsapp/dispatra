@@ -4484,6 +4484,27 @@ export interface components {
              */
             direction: string;
             /**
+             * Heading Match
+             * @description The driver's travel (toward the end of their remaining stops, else GPS heading) against the Order's pickup-to-drop-off direction; null when parked with no route or for a trip under 2 km
+             */
+            heading_match?: ("SAME" | "SIDEWAYS" | "OPPOSITE") | null;
+            /**
+             * Pickup Near
+             * @description Pickup within 5 km of the driver or a remaining stop, or in the same Zone Rate Card zone
+             */
+            pickup_near?: boolean | null;
+            /**
+             * Dropoff Near
+             * @description A drop-off within 5 km of, or in the same zone as, a remaining drop-off; null without a route
+             */
+            dropoff_near?: boolean | null;
+            /**
+             * On The Way
+             * @description Same direction with the pickup near and no drop-off off the route: ranked first unless it adds 15+ minutes more than the quickest driver
+             * @default false
+             */
+            on_the_way: boolean;
+            /**
              * Worked Minutes
              * @default 0
              */
