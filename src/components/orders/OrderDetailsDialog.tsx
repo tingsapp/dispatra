@@ -17,10 +17,13 @@ import { OrderChat } from '../chat/OrderChat';
 import { SourceEmailDialog } from './EmailDraftSection';
 import type { PricingContext } from '../../lib/pricingEngine';
 import type { Driver, Job } from '../../types';
+import { directHolds } from '../../domain/directHold';
 
 /** The dispatcher's order details dialog, shared by the Orders list and the Monitor. */
-export function OrderDetailsDialog({ job, ctx, drivers, onClose, onReassign, onEdit, onLocate, onComplete }: {
+export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onReassign, onEdit, onLocate, onComplete }: {
   job: Job; ctx: PricingContext; drivers: Driver[]; onClose: () => void;
+  /** Open orders, so drivers held by a Direct order are labelled. */
+  jobs?: Job[];
   onReassign: (job: Job, driverId: string) => void | Promise<void>; onEdit?: (job: Job) => void; onLocate?: (job: Job) => void;
   onComplete?: (job: Job) => void | Promise<void>;
 }) {
@@ -40,6 +43,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, onClose, onReassign, onE
   };
   const requested = job.pricingInput?.preferredDriverId;
   const required = job.pricingInput?.requiredDriverId;
+  const holds = directHolds({ id: job.id, serviceId: job.serviceId ?? job.pricingInput?.serviceId }, jobs, ctx.catalogue.services);
   const editable = !!onEdit && orderEditable(job);
   const completable = !!onComplete && orderCompletable(job);
   const locatable = !!onLocate && orderLifecycle(job) !== 'COMPLETED';
@@ -61,7 +65,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, onClose, onReassign, onE
               {assignable ? <>
               <Select aria-label="Reassign driver" className="w-full" value={selectedDriver} disabled={saving} onValueChange={setSelectedDriver}
                 options={[{ value: 'unassigned', label: 'Unassigned (needs dispatch)' },
-                  ...drivers.map((d) => ({ value: d.id, disabled: !!required && d.id !== required, label: `${d.name} (${d.driverNumber ?? d.id}) · ${d.statusLabel} (${d.vehicle.split(' ')[0]})${d.id === requested ? ' · Requested' : ''}` }))]} />
+                  ...drivers.map((d) => ({ value: d.id, disabled: !!required && d.id !== required, label: `${d.name} (${d.driverNumber ?? d.id}) · ${d.statusLabel} (${d.vehicle.split(' ')[0]})${d.id === requested ? ' · Requested' : ''}${holds.has(d.id) ? ` · ${holds.get(d.id)}` : ''}` }))]} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-slate-500" role="status">{changed ? 'Driver change ready to confirm.' : 'Select a driver, then confirm to save.'}</p>
                 <Button loading={saving} size="sm" disabled={!changed || saving} onClick={confirmAssignment}>{saving ? 'Confirming…' : 'Confirm'}</Button>

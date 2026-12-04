@@ -1,3 +1,6 @@
+2026-12-03 Driver pickers (Orders assignment menu, Order details, New/Edit Order) label drivers a Direct order holds ("On Direct order {number} until delivered") and, for a Direct order, drivers with other open orders; still selectable, the API refuses. Prototype refusal wording matches the API.
+Checks: tsc ok; new tests/directHold.test.tsx 2/2; appActionLoading menu tests pass (its Rate Card save test also fails on clean HEAD). Not checked in the browser (no Direct order in the local demo). Not released.
+
 2026-12-03 Service time windows: Settings → Service Level has a Time window (none or 1–12 h); the order form locks Deliver by to pickup + window (kept in sync when shipper, load size or a saved order changes it), marks both times optional for services without one, and books an untimed order or quote as ready now.
 Checks: tsc and build ok; tests/serviceWindow.test.tsx 5/5 and settings time-window test pass; pricing/settings/entityForms/shipperOrders/emailDraftForm failures identical on clean HEAD. Checked in the local app. Not released.
 

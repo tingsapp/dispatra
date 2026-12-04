@@ -23,7 +23,7 @@ export function MonitorOrderDetails({ job, jobs, drivers, onClose, onEdit, onUpd
   if (!pricingCtx) return null;
   // Read the current record so a local reassignment is reflected immediately.
   const current = jobs.find(row => row.id === job.id) ?? job;
-  return <OrderDetailsDialog job={current} ctx={pricingCtx} drivers={drivers} onClose={onClose} onEdit={onEdit}
+  return <OrderDetailsDialog job={current} ctx={pricingCtx} drivers={drivers} jobs={jobs} onClose={onClose} onEdit={onEdit}
     onReassign={async (row, driverId) => { await reassign(row, driverId); }}
     onComplete={async row => { const result = await complete(row); if (result && !result.updated) onClose(); }} />;
 }

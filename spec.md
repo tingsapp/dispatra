@@ -201,7 +201,7 @@ The Driver portal uses the API for explicit duty, assigned routes, stop executio
 Do not show pending Supervisor progress questions on the Driver Dashboard. Keep the orders summary, filters and table directly accessible. Portal shells occupy the viewport with one scrolling page canvas, keeping the sidebar and workspace header stationary; long content must not add a document scrollbar.
 
 
-Dispatcher and Shipper views expose stored delivery proof. Quotes remain separate persisted estimates with explicit queued email delivery. The Monitor assignment menu shows registered drivers with availability reasons; inactive, off-duty, vehicle-less and on-route drivers cannot be selected. The API enforces duty, feasibility and route locks. Order popup tabs stay within the card using compact, equal-width columns. AUTO remains visible but disabled until automation is implemented.
+Dispatcher and Shipper views expose stored delivery proof. Quotes remain separate persisted estimates with explicit queued email delivery. The Monitor assignment menu shows registered drivers with availability reasons; inactive, off-duty, vehicle-less and on-route drivers cannot be selected. The API enforces duty, feasibility and route locks. Every driver picker (Orders assignment menu, Order details, New/Edit Order) labels a driver an open Direct (exclusive) order holds (“On Direct order {number} until delivered”) and, when the order itself is Direct, any driver with other open orders (“Has other orders; Direct needs a free driver”); they stay selectable and the API gives the refusal (`domain/directHold.ts`). Order popup tabs stay within the card using compact, equal-width columns. AUTO remains visible but disabled until automation is implemented.
 
 ## Public entity IDs
 

@@ -72,6 +72,7 @@ import { OrderTrackingDialog, trackable } from '../components/orders/OrderTracki
 import type { Notify } from '../components/ui/popupFeedback';
 import { loadSizeLabel } from '../lib/loadSize';
 import { readyNowIfUnscheduled } from '../lib/serviceWindow';
+import { directHolds } from '../domain/directHold';
 
 interface JobsPageProps {
   /** Render shared record dialogs over the Monitor without the list page. */
@@ -143,6 +144,7 @@ export function JobsPage({
   const draftReviewMessages = emailSource ? actionableReviewMessages(emailSource.missing, emailSource.shipper_id, newOrderInput.stops) : [];
   const estimateAttentionMessages = estimateAttention(newOrderSnapshot, draftReviewMessages);
   const estimateNeedsAttention = estimateAttentionMessages.length > 0;
+  const newOrderHolds = directHolds({ id: editingOrder?.id, serviceId: newOrderInput.serviceId }, jobs, pricingCtx.catalogue.services);
   const pendingQuote = useRef<{ key: string; quote: Awaited<ReturnType<typeof operations.createQuote>> } | null>(null);
   const selectedCustomer = pricingCtx.customers.find((c) => c.id === newOrderInput.customerId);
   const closeCreateModal = () => { if (emailAction) return; setShowAddAccessorial(false); setShowCreateModal(false); };
@@ -692,7 +694,7 @@ export function JobsPage({
                             </div>
                           </div>
                         ) : job.lifecycleStatus === 'NEW' ? (
-                          <DriverAssignmentMenu drivers={drivers} requestedId={job.pricingInput?.preferredDriverId} requiredId={job.pricingInput?.requiredDriverId} open={reassigningJobId === job.id}
+                          <DriverAssignmentMenu drivers={drivers} requestedId={job.pricingInput?.preferredDriverId} requiredId={job.pricingInput?.requiredDriverId} notes={reassigningJobId === job.id ? directHolds({ id: job.id, serviceId: job.serviceId ?? job.pricingInput?.serviceId }, jobs, pricingCtx.catalogue.services) : undefined} open={reassigningJobId === job.id}
                             onOpenChange={open => setReassigningJobId(open ? job.id : null)}
                             onSelect={driverId => handleReassignDriver(job, driverId)} />
                         ) : (
@@ -757,7 +759,7 @@ export function JobsPage({
       {!dialogsOnly && openingEmailId && <p role="status" className="text-sm text-slate-500">Opening draft…</p>}
 
       {/* ORDER DETAILS DIALOG */}
-      {activeJobDossier && <OrderDetailsDialog job={jobs.find(row => row.id === activeJobDossier.id) ?? activeJobDossier} ctx={pricingCtx} drivers={drivers} onClose={() => setActiveJobDossier(null)}
+      {activeJobDossier && <OrderDetailsDialog job={jobs.find(row => row.id === activeJobDossier.id) ?? activeJobDossier} ctx={pricingCtx} drivers={drivers} jobs={jobs} onClose={() => setActiveJobDossier(null)}
         onReassign={async (job, driverId) => { await handleReassignDriver(job, driverId); }} onEdit={openEditOrder} onComplete={handleCompleteOrder} onLocate={job => { onSelectJob(job.jobNumber); setActiveJobDossier(null); }} />}
 
       {trackingJob && slug && <OrderTrackingDialog slug={slug} orderId={trackingJob.id} orderNumber={trackingJob.jobNumber} timeZone={pricingCtx.billing.general.timeZone}
@@ -801,7 +803,7 @@ export function JobsPage({
                         }}
                         options={[
                           { value: 'unassigned', label: 'Leave unassigned (staged for dispatch)' },
-                          ...drivers.map((d) => ({ value: d.id, label: `${d.name} (${d.driverNumber ?? d.id}) · ${d.statusLabel}` }))
+                          ...drivers.map((d) => ({ value: d.id, label: `${d.name} (${d.driverNumber ?? d.id}) · ${d.statusLabel}${newOrderHolds.has(d.id) ? ` · ${newOrderHolds.get(d.id)}` : ''}` }))
                         ]}
                       />
                       <p className="text-xs text-slate-500 mt-1">{editingOrder ? 'Driver choice never changes the shipper price.' : 'Uses the vehicle attached to the selected driver.'}</p>

@@ -78,7 +78,7 @@ export const validateAssignment = (job: Pick<Job, 'id' | 'pricing' | 'pricingInp
   const active = jobs.filter(j => j.id !== job.id && j.assignedDriverId === driver.id && j.status !== 'completed');
   if (active.length >= driverOrderLimit(driver, ctx.billing.dispatch.maxActiveOrdersPerDriver)) return ['Driver has reached the maximum active orders.'];
   const exclusive = (serviceId?: string) => ctx.catalogue.services.find(s => s.id === serviceId)?.exclusiveVehicle;
-  if (active.length && (exclusive(job.pricingInput.serviceId) || active.some(j => exclusive(j.pricingInput?.serviceId)))) return ['Exclusive service cannot share a vehicle with another active order.'];
+  if (active.length && (exclusive(job.pricingInput.serviceId) || active.some(j => exclusive(j.pricingInput?.serviceId)))) return ['A driver with a Direct order takes no other orders until it is delivered.'];
   const vehicleTypeId = job.pricingInput.vehicleId ?? fleet.find(v => v.id === driver.currentVehicleId)?.vehicleTypeId;
   const vehicle = ctx.catalogue.vehicles.find(v => v.id === vehicleTypeId);
   if (vehicle && !vehicle.active) return ['Requested vehicle type is inactive.'];
