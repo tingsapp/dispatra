@@ -27,6 +27,8 @@ export function orderToInput(order: Order): PricingOrderInput {
     stops: facts.stops.map(stop => ({
       id: stop.id, type: stop.kind, label: stop.address.text, zoneId: null, residential: false, waitMinutes: 0,
       contactName: stop.contact_name, contactPhone: stop.phone, instructions: stop.instructions, liftgate: stop.liftgate,
+      // Kept through edits: the booking form has no photo control, so re-saving must not drop either rule.
+      unattendedAllowed: stop.unattended_allowed, ...(stop.photo_required && { podRequirement: 'PHOTO' as const }),
       windowStart: stop.window_start ?? undefined, windowEnd: stop.window_end ?? undefined,
       latitude: stop.address.latitude, longitude: stop.address.longitude, city: stop.address.city, countryCode: stop.address.country, provinceCode: stop.address.province,
       postalCode: stop.address.postal_code,
@@ -195,7 +197,7 @@ function serializeBooking(input: PricingOrderInput, notes: string, timeZone: str
       contact_name: stop.contactName ?? '', phone: stop.contactPhone ?? '', instructions: stop.instructions ?? '',
       window_start: stop.windowStart ? bookingInstant(stop.windowStart, timeZone) : null, window_end: stop.windowEnd ? bookingInstant(stop.windowEnd, timeZone) : null,
       // Without stated minutes the API uses the company's planned stop time for the load size.
-      ...(stop.handlingMinutes != null && { service_minutes: stop.handlingMinutes }), unattended_allowed: false, photo_required: stop.podRequirement === 'PHOTO' || stop.podRequirement === 'PHOTO_AND_SIGNATURE', liftgate: stop.liftgate ?? false })),
+      ...(stop.handlingMinutes != null && { service_minutes: stop.handlingMinutes }), unattended_allowed: stop.type === 'DROPOFF' && !!stop.unattendedAllowed, photo_required: stop.podRequirement === 'PHOTO' || stop.podRequirement === 'PHOTO_AND_SIGNATURE', liftgate: stop.liftgate ?? false })),
     items: input.packages.map(item => ({ id: /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(item.id) ? item.id : crypto.randomUUID(),
       pickup_id: stopIds.get(item.pickupStopId ?? (pickups.length === 1 ? pickups[0].id : '')) ?? null, delivery_id: stopIds.get(item.deliveryStopId ?? (drops.length === 1 ? drops[0].id : '')) ?? null,
       // A full truckload line is one load whose weight is the line total.

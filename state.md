@@ -1,3 +1,6 @@
+2026-12-05 Order form: each drop-off has "Allow unattended delivery" (unattended_allowed was always sent as false, so drivers never got the leave-safely option). orderToInput now reads unattended_allowed and photo_required back, so editing an Order no longer resets them.
+Checks: tsc ok; new tests/unattendedDelivery.test.ts 2/2 (booking + edit round trip). Not checked in the browser. Not released.
+
 2026-12-04 Logo lockup: the icon in public/dispatra-logo-v2.svg is scaled to the Dispatra wordmark's height (text top to descender, same line weight) and the gap tightened; the file is now 6628 × 1800, and the login/public, sidebar and monitor logo widths shrink to match, so the wordmark keeps its size.
 Checks: tsc ok; login page and homepage header/footer checked in the local app; workspace sidebar not opened (CSS width only). Not released.
 

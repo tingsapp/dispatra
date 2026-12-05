@@ -59,6 +59,8 @@ export interface StopOperations {
   contactName?: string; contactPhone?: string; contactEmail?: string; normalizedAddress?: string; latitude?: number | null; longitude?: number | null;
   windowStart?: string; windowEnd?: string; instructions?: string; accessRequirements?: string; referenceNumber?: string; liftgate?: boolean;
   podRequirement?: 'NONE' | 'PHOTO' | 'SIGNATURE' | 'PHOTO_AND_SIGNATURE'; stopStatus?: 'PENDING' | 'ARRIVED' | 'COMPLETED' | 'FAILED';
+  // A drop-off the driver may leave in a safe place, with a photo, when nobody can receive it.
+  unattendedAllowed?: boolean;
   plannedArrival?: string; plannedDeparture?: string; actualArrival?: string; actualDeparture?: string;
 }
 export interface ItemOperations {
