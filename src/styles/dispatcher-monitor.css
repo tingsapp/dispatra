@@ -40,7 +40,7 @@
 .dispatcher-monitor .dispatcher-nav-content { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .dispatcher-monitor .dispatcher-nav-content > :first-child { height: 60px; padding-inline: 14px; gap: 8px; }
 .dispatcher-monitor .app-sidebar-rail .dispatcher-nav-content > :first-child { padding-inline: 0; }
-.dispatcher-monitor .app-brand-logo { width: 108px; height: 29px; }
+.dispatcher-monitor .app-brand-logo { width: 98.92px; height: 29px; }
 .dispatcher-monitor .dispatcher-nav-content nav { padding: 4px 9px; }
 .dispatcher-monitor .app-nav-item {
   min-height: 34px;

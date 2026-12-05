@@ -10,7 +10,7 @@
   display: inline-flex;
   align-items: center;
   flex: none;
-  width: 7.79625rem;
+  width: 7.1416rem;
   height: 2.079rem;
 }
 .app-brand-wordmark {
@@ -617,7 +617,7 @@ textarea.app-input { min-height: 6rem; resize: vertical; }
   color: #171717;
 }
 .app-workspace-sidebar .app-nav-item[aria-current="page"] { font-weight: 500; color: var(--color-app-accent); background: var(--color-app-accent-soft); }
-.app-workspace-sidebar .app-brand-logo { width: 86.4px; height: 23.2px; }
+.app-workspace-sidebar .app-brand-logo { width: 79.14px; height: 23.2px; }
 .app-workspace-sidebar .app-brand-wordmark { display: block; }
 .app-workspace-sidebar .app-brand-fallback { display: none; }
 .app-workspace-sidebar .app-account-name { font-size: var(--text-sm); line-height: 20px; font-weight: 400; color: #212121; }

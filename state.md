@@ -1,3 +1,6 @@
+2026-12-04 Logo lockup: the icon in public/dispatra-logo-v2.svg is scaled to the Dispatra wordmark's height (text top to descender, same line weight) and the gap tightened; the file is now 6628 × 1800, and the login/public, sidebar and monitor logo widths shrink to match, so the wordmark keeps its size.
+Checks: tsc ok; login page and homepage header/footer checked in the local app; workspace sidebar not opened (CSS width only). Not released.
+
 2026-12-03 Driver pickers (Orders assignment menu, Order details, New/Edit Order) label drivers a Direct order holds ("On Direct order {number} until delivered") and, for a Direct order, drivers with other open orders; still selectable, the API refuses. Prototype refusal wording matches the API.
 Checks: tsc ok; new tests/directHold.test.tsx 2/2; appActionLoading menu tests pass (its Rate Card save test also fails on clean HEAD). Not checked in the browser (no Direct order in the local demo). Not released.
 

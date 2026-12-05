@@ -59,7 +59,7 @@
   box-shadow: 0 3px 8px rgb(30 35 42 / 5%), 0 16px 40px rgb(30 35 42 / 10%), inset 0 1px 0 white;
 }
 .app-workspace.app-monitor-nav .app-sidebar-header { margin-bottom: 0; }
-.app-workspace.app-monitor-nav .app-brand-logo { width: 108px; height: 29px; }
+.app-workspace.app-monitor-nav .app-brand-logo { width: 98.92px; height: 29px; }
 .app-workspace.app-monitor-nav .app-nav-item { min-height: 34px; padding: 7px 9px; gap: 9px; color: #393b40; font-size: 13px; }
 .app-workspace.app-monitor-nav .app-sidebar-rail .app-nav-item { padding-inline: 0; }
 .app-workspace.app-monitor-nav .app-nav-item > svg { width: 16px; height: 16px; stroke-width: 1.65; color: #55585f; }
