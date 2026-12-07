@@ -36,6 +36,15 @@ export function applyCustomerDefaults(input: PricingOrderInput, c?: Customer, pr
       return { ...s, ...(replacePickup ? { ...addressChange(warehouse), ...c.warehouse } : {}), instructions: s.instructions || c.instructions };
     }) };
 }
+/** A cancelled Order's booking as a fresh draft: new stop and item ids, no old times, windows or progress. */
+export function rebookOrderInput(input: PricingOrderInput, scheduledAt: string | null, newId: () => string = () => crypto.randomUUID()): PricingOrderInput {
+  const ids = new Map(input.stops.map(stop => [stop.id, newId()]));
+  const relink = (id?: string) => id ? ids.get(id) ?? id : id;
+  return { ...input, scheduledAt, scheduledEndAt: null, source: 'DISPATCHER', externalSource: null, externalReference: null,
+    stops: input.stops.map(({ windowStart: _start, windowEnd: _end, stopStatus: _status, plannedArrival: _pa, plannedDeparture: _pd, actualArrival: _aa, actualDeparture: _ad, ...stop }) =>
+      ({ ...stop, id: ids.get(stop.id)!, pickupIds: stop.pickupIds?.map(id => relink(id)!) })),
+    packages: input.packages.map(item => ({ ...item, id: newId(), pickupStopId: relink(item.pickupStopId), deliveryStopId: relink(item.deliveryStopId) })) };
+}
 export function removeOrderStop(input: PricingOrderInput, id: string): PricingOrderInput {
   return { ...input, stops: input.stops.filter(s => s.id !== id).map(s => ({ ...s, pickupIds: s.pickupIds?.filter(p => p !== id) })),
     packages: input.packages.map(p => ({ ...p, pickupStopId: p.pickupStopId === id ? undefined : p.pickupStopId, deliveryStopId: p.deliveryStopId === id ? undefined : p.deliveryStopId })) };

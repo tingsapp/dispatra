@@ -460,7 +460,7 @@ test('zone-priced orders infer destination zones from postal codes without zone 
   assert.ok(screen.getByText(/No pricing zone matches this postal code/));
   await user.clear(screen.getAllByLabelText('Stop address')[1]);
   await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1V4');
-  assert.ok(screen.getByText('Pricing zone: Zone 1'));
+  assert.equal(screen.queryByText(/No pricing zone matches|Pricing zone:/),null);
   await user.click(screen.getByRole('button',{name:'Create Order'}));
   assert.ok(created,notices.join(' ')); assert.equal(created.pricingInput.stops[1].zoneId,'zone_1'); assert.equal(created.pricing.status,'PRICED');
 });
@@ -643,6 +643,26 @@ test('dispatcher completes an assigned order from order details after confirming
   await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Complete order'}),null));
 });
 
+
+test('dispatcher cancels an assigned order from order details after confirming', async()=>{
+  const {MonitorOrderDetails}=await import('../src/components/orders/MonitorOrderDetails');
+  const {ConfirmDialogHost}=await import('../src/components/ui/ConfirmDialog');
+  const {INITIAL_JOBS}=await import('../src/data/mockData');
+  const ctx=loadPricingContext(); const input={...createDefaultOrderInput(ctx),routeKm:15,estimatedMinutes:40};
+  const job:any={...INITIAL_JOBS[0],lifecycleStatus:'IN_PROGRESS',assignedDriverId:'drv',version:3,pricingInput:input,pricing:priceOrder(input,ctx)};
+  const user=userEvent.setup({document}); let updated:any; const notices:string[]=[];
+  function Host(){const [jobs,setJobs]=React.useState([job]);return React.createElement(React.Fragment,null,React.createElement(ConfirmDialogHost),
+    React.createElement(MonitorOrderDetails,{job,jobs,drivers:[],onClose:()=>{},onEdit:()=>{},onUpdateJob:j=>{updated=j;setJobs([j]);},onNotification:m=>notices.push(m)}));}
+  render(React.createElement(Host));
+  await user.click(screen.getByRole('button',{name:'Cancel order'}));
+  const confirm=screen.getByRole('alertdialog'); assert.match(confirm.textContent!,/removed from its driver's route/);
+  await user.click(within(confirm).getByRole('button',{name:'Keep order'})); assert.equal(updated,undefined);
+  await user.click(screen.getByRole('button',{name:'Cancel order'}));
+  await user.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Cancel order'}));
+  assert.equal(updated.lifecycleStatus,'CANCELLED'); assert.equal(updated.version,4); assert.match(notices.at(-1)!,/cancelled/);
+  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Cancel order'}),null));
+  assert.equal(screen.queryByRole('button',{name:'Complete order'}),null);
+});
 
 test('shipper standing assignment round-trips and becomes a booking constraint', async()=>{
   const {shipperToCustomer,customerToShipper}=await import('../src/operations/adapters');

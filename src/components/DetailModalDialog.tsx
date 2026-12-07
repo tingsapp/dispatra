@@ -206,7 +206,6 @@ const DriverDetailView: React.FC<{
   onMessageDriver?: (driver: Driver) => void;
   onEditDriver?: (driver: Driver) => void;
 }> = ({ driver, jobs, timeZone, onClose, onSelectJob, onEditDriver, onMessageDriver }) => {
-  const active = jobs.filter(job => job.assignedDriverId === driver.id && ['ASSIGNED', 'IN_PROGRESS'].includes(job.lifecycleStatus ?? ''));
   const phone = formatPhone(driver.phone);
   return (
     <>
@@ -236,14 +235,6 @@ const DriverDetailView: React.FC<{
             Duty: driver.dutyStatus === 'ON_DUTY' ? 'On duty' : driver.dutyStatus ? 'Off duty' : undefined,
             'Attached vehicle': driver.vehicle,
           }} />
-        </section>
-
-        <section aria-label="Active orders" className="space-y-3">
-          <h3 className="app-section-title">Active orders</h3>
-          {active.length ? <ul className="space-y-2">{active.map(job => <li key={job.id} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 text-xs">
-            <div className="min-w-0"><div className="font-medium text-slate-900">{job.jobNumber} · {lifecycleLabel(job)}</div><div className="text-slate-500 truncate">{job.pickupAddress.split(',')[0]} → {job.dropoffAddress.split(',')[0]}</div></div>
-            {onSelectJob && <button type="button" onClick={() => { onSelectJob(job.jobNumber); onClose(); }} className="shrink-0 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 font-medium">Track &rarr;</button>}
-          </li>)}</ul> : <p className="text-xs text-slate-500">No assigned orders.</p>}
         </section>
 
         <DriverActivity driver={driver} jobs={jobs} />

@@ -18,6 +18,11 @@ const Companies = createLucideIcon('WorkspaceCompanies', [
   ['rect', { x: '4', y: '3', width: '16', height: '18', rx: '3', key: 'building' }],
   ['path', { d: 'M8 7h1m6 0h1M8 11h1m6 0h1M10 21v-5h4v5', key: 'windows' }],
 ]);
+const Shippers = createLucideIcon('WorkspaceShippers', [
+  ['path', { d: 'M13.9 3.6a1.8 1.8 0 0 1 1.7 0l5.4 3A1.8 1.8 0 0 1 22 8.2v6.6a1.8 1.8 0 0 1-1 1.6l-5.4 3a1.8 1.8 0 0 1-1.7 0l-5.4-3a1.8 1.8 0 0 1-1-1.6V8.2a1.8 1.8 0 0 1 1-1.6Z', key: 'parcel' }],
+  ['path', { d: 'M7.8 7.4l7 3.9 7-3.9M14.8 11.3v8.6', key: 'edges' }],
+  ['path', { d: 'M2 10h3M3 14h2', key: 'motion' }],
+]);
 const Chat = createLucideIcon('WorkspaceChat', [
   ['path', { d: 'M7 4h10a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H9l-5 3v-4a4 4 0 0 1-1-3V8a4 4 0 0 1 4-4Z', key: 'bubble' }],
 ]);
@@ -26,7 +31,7 @@ const Analytics = createLucideIcon('WorkspaceAnalytics', [
 ]);
 
 const navigationIcons: Record<string, LucideIcon> = {
-  Orders, Drivers, Vehicles, Shippers: Companies, Companies, Chat, Analytics,
+  Orders, Drivers, Vehicles, Shippers, Companies, Chat, Analytics,
 };
 
 export function WorkspaceIcon({ label, fallback: Fallback }: { label: string; fallback: LucideIcon }) {

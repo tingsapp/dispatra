@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeOrderInput, removeOrderStop, snapshotCustomer, applyCustomerDefaults } from '../src/domain/orderAdapters';
+import { normalizeOrderInput, rebookOrderInput, removeOrderStop, snapshotCustomer, applyCustomerDefaults } from '../src/domain/orderAdapters';
 import { validateOrderFacts, validateDriver, validateVehicle, validateCustomer, orderEditable, orderLifecycle, orderAttention } from '../src/domain/validation';
 import { validateLoad, validateOperationalAssignment } from '../src/domain/assignment';
 import { loadDrivers, saveDrivers, normalizeDriver, syncDriver, connectivity } from '../src/lib/driverStorage';
@@ -24,6 +24,20 @@ test('vehicle public IDs follow normalized unit numbers while preserving interna
   saveVehicles([renamed]); assert.equal(loadVehicles()[0].vehicleNumber, 'DAV-V14');
   store.clear();
 });
+test('rebooking a cancelled order keeps its booking with new ids, relinked items and no old times or progress', () => {
+  const input = normalizeOrderInput(facts());
+  const [pickup, drop] = input.stops;
+  const old = { ...input, externalReference: 'TMS-9', source: 'IMPORT' as const, stops: [{ ...pickup, windowStart: '2026-11-27T18:00:00Z', windowEnd: '2026-11-27T19:00:00Z', stopStatus: 'ARRIVED' as const }, { ...drop, windowEnd: '2026-11-27T23:00:00Z', actualArrival: '2026-11-27T22:00:00Z' }] };
+  let n = 0;
+  const next = rebookOrderInput(old, '2026-12-04T09:00', () => `new-${++n}`);
+  assert.equal(next.scheduledAt, '2026-12-04T09:00'); assert.equal(next.source, 'DISPATCHER'); assert.equal(next.externalReference, null);
+  assert.deepEqual(next.stops.map(s => [s.id, s.label, s.windowStart, s.windowEnd, s.stopStatus, s.actualArrival]), [['new-1', pickup.label, undefined, undefined, undefined, undefined], ['new-2', drop.label, undefined, undefined, undefined, undefined]]);
+  assert.deepEqual(next.stops[1].pickupIds, ['new-1']);
+  assert.deepEqual(next.packages.map(p => [p.pickupStopId, p.deliveryStopId]), input.packages.map(() => ['new-1', 'new-2']));
+  assert.ok(next.packages.every(p => p.id.startsWith('new-')) && next.customerId === input.customerId && next.serviceId === input.serviceId);
+  assert.deepEqual(validateOrderFacts({ ...next, scheduledAt: '2026-12-04T09:00' }), validateOrderFacts({ ...input, scheduledAt: '2026-12-04T09:00' }));
+});
+
 test('default order has valid stable movement links; removing a stop clears dangling item and movement links', () => {
   const input = facts(); assert.deepEqual(validateOrderFacts(input), []);
   const removed = removeOrderStop(input,input.stops[0].id); assert.equal(removed.packages[0].pickupStopId, undefined); assert.deepEqual(removed.stops[0].pickupIds, []); assert.ok(validateOrderFacts(removed).length);
@@ -146,6 +160,6 @@ test('order action rules distinguish booking edits from driver changes', async (
   for (const lifecycleStatus of ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const) {
     const job = { ...INITIAL_JOBS[0], lifecycleStatus, pricing: undefined };
     assert.equal(orderAssignable(job), lifecycleStatus === 'NEW' || lifecycleStatus === 'ASSIGNED');
-    assert.equal(orderEditable(job), true);
+    assert.equal(orderEditable(job), lifecycleStatus !== 'CANCELLED', 'Every stage but Cancelled is editable');
   }
 });

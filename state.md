@@ -10,6 +10,30 @@ Checks: tsc ok; new tests/directHold.test.tsx 2/2; appActionLoading menu tests p
 2026-12-03 Service time windows: Settings → Service Level has a Time window (none or 1–12 h); the order form locks Deliver by to pickup + window (kept in sync when shipper, load size or a saved order changes it), marks both times optional for services without one, and books an untimed order or quote as ready now.
 Checks: tsc and build ok; tests/serviceWindow.test.tsx 5/5 and settings time-window test pass; pricing/settings/entityForms/shipperOrders/emailDraftForm failures identical on clean HEAD. Checked in the local app. Not released.
 
+2026-12-03 Edit Order, Rebook and the shipper portal's order edit now match each saved stop's postal code to its pricing zone on open; saved order facts carry no zone, so a covered address (e.g. V5C in Zone 2) wrongly showed "No pricing zone matches this postal code". The matched "Pricing zone: …" line under addresses is removed; only the no-match warning remains.
+Checks: tsc ok; emailOrders 12/12 incl. new saved-order zone test; pricing/shipperOrders/entityForms failures (7) also fail on clean HEAD. Not checked in the browser (demo password changed). Not released.
+
+2026-12-03 Dropdowns, menus and popups are opaque white everywhere: Monitor's glass recipe (88% white + blur) no longer applies to `.app-floating-panel`/`.app-dropdown-panel` (driver vehicle picker, Available drivers, Needs Attention, map menus); persistent map panels keep glass.
+Checks: computed styles in browser on the Monitor stylesheet: dropdown and floating panels rgb(255,255,255), no backdrop-filter; monitorLayout 3/3. Full Monitor UI not checked (demo needs sign-in). Not released.
+
+2026-12-03 Driver details popup: removed the duplicate Active orders card from the Details tab (the Orders tab and Activity's Current route cover it); it also stops the Monitor floating-panel CSS, keyed on aria-label "Active orders", leaking onto the popup.
+Checks: lint ok; monitorReview, entityForms, monitorOrderVisibility pass except the earlier-known failures. Not checked in the browser. Not released.
+
+2026-12-03 Cancelled order details: no Edit or Locate on Monitor, "Cancelled orders can’t be changed." and Rebook as new order (`rebookOrderInput`: same shipper/stops/items/service with new ids, default schedule, no windows). Locate is hidden for completed and cancelled rows; shipper messages in closed order details are read-only.
+Checks: lint ok; build ok; entities 20/20, dialogDismissal 21/21, listPages 13/13; entityForms only its 3 earlier-known failures. Not released.
+
+2026-12-03 Orders list: late open Orders show red Pickup missed / Delivery missed (or Delivery at risk) chips under the order number from `/order-attention`, replacing the duplicate Operational risk note, and count in At risk; Scheduled Window shows pickup window and delivery window as date and time, "+N more stops" moved to the address column; order details headline "Pickup and delivery missed — Reschedule or cancel this order."
+Checks: lint ok; build ok; listPages 13/13, dialogDismissal 21/21, notifications, monitorMarkers, todaysPlan, entities pass; shipperOrders/entityForms/monitorOrderVisibility fail only in the earlier-known tests. Not released.
+
+2026-12-03 Order details gains a red "Cancel order" action (confirm dialog) for NEW, ASSIGNED and In Progress orders in Orders and Monitor (`operations.cancelOrder`, `useOrderCancellation`); the API now lets dispatchers cancel at any open status.
+Checks: lint ok; entityForms and dialogDismissal pass; build ok; not checked in the browser (local demo dispatcher password changed). Not released.
+
+2026-12-03 Dispatcher sidebar Shippers icon: replaced the reused building drawing with a rounded parcel-in-motion `WorkspaceShippers` icon (`WorkspaceIcon.tsx`); admin Companies keeps the building.
+Checks: lint ok; build ok; 815/846 unit tests pass, the 31 failures are in pricing/orders/settings/mail suites unrelated to navigation icons; icon checked in a sidebar mock (demo login unavailable locally). Not released.
+
+2026-12-03 Home Connected team Driver tab: map artwork fills the window, the dashboard sidebar/jobs panel (cut from the fixture-backed capture as `driver-dashboard-panels.webp`) float on its left, the notification button sits top-right and the phone is right-aligned; phone width hides the panels and bell.
+Checks: lint ok; publicHome 10/10; build ok; verified in browser at 1024px and 375px (no horizontal scroll). Not released.
+
 2026-12-01 Vehicle form (standalone and driver-inline registration) requires the parking address to include a postal or ZIP code, with hint text on its morning zone role (6d94fd9). Checks: lint ok; vehicleParking/entities/entityForms 54/58, the 4 failing order-form tests fail identically on unchanged HEAD. Published 2026-12-01T02:33Z (see api/state.md vehicle_postal_20261201).
 
 

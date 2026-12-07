@@ -1,5 +1,6 @@
 import { shipperAssignment } from './shipperAssignment';
 import type { Job } from '../types';
+import type { OrderAttentionReason } from '../domain/operations';
 import type { PricingOrderInput, PricingSnapshot, ChargeLine, PricingPackageInput, Zone } from '../types/pricing';
 import type { Order, Shipper, RateCard, CatalogItem, Booking, EmailIntake, DraftBooking, DraftShipment } from './api';
 import { streetAddress } from './adapters';
@@ -13,7 +14,7 @@ const amount = (value: number | string | null | undefined) => Number(value ?? 0)
 const validStatus = (status: string): Job['lifecycleStatus'] =>
   status === 'INVOICED' ? 'COMPLETED' : ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(status) ? status as Job['lifecycleStatus'] : 'NEW';
 
-/** Email drafts already carry verified postal codes; initialize their zone match before the first edit. */
+/** Saved orders and email drafts carry postal codes but no zone; initialize the match before the first edit. */
 export function withMatchedZones(input: PricingOrderInput, zones: Zone[]): PricingOrderInput {
   return { ...input, stops: input.stops.map(stop => ({ ...stop, zoneId: zoneForAddress(stop.label ?? '', zones) })) };
 }
@@ -131,18 +132,20 @@ export function priceToUi(price: Order['pricing'], facts: Booking, createdAt: st
   };
 }
 
-export function orderToUi(order: Order, shippers: Shipper[], catalog: CatalogItem[], rates: RateCard[], assignment?: { driver_id: string }): Job {
+export function orderToUi(order: Order, shippers: Shipper[], catalog: CatalogItem[], rates: RateCard[], assignment?: { driver_id: string }, attention?: OrderAttentionReason[]): Job {
   const shipper = shippers.find(row => row.id === order.shipper_id);
   const service = catalog.find(row => row.id === order.service_id);
   const pickup = order.facts.stops.find(stop => stop.kind === 'PICKUP');
   const drop = [...order.facts.stops].reverse().find(stop => stop.kind === 'DROPOFF');
   const status = validStatus(order.status);
-  const visualStatus = status === 'COMPLETED' ? 'completed' : status === 'NEW' ? 'no_driver' : 'on_time';
+  // A missed delivery outranks a missed pickup, which outranks a delivery only planned late; none changes the lifecycle.
+  const late = attention?.find(row => row.kind === 'AT_RISK' && row.deadline) ?? attention?.find(row => row.kind === 'LATE_START') ?? attention?.find(row => row.kind === 'AT_RISK');
+  const visualStatus = late ? late.kind === 'AT_RISK' ? 'at_risk' : 'late_start' : status === 'COMPLETED' ? 'completed' : status === 'NEW' ? 'no_driver' : 'on_time';
   return {
     id: order.id, version: order.version, jobNumber: order.number, lifecycleStatus: status,
     creationSource: order.source, externalReference: order.facts.external_reference,
-    status: visualStatus, statusLabel: status === 'NEW' ? 'No Driver' : status === 'COMPLETED' ? 'Completed' : 'On Time',
-    riskText: order.pricing.review_reason ?? undefined,
+    status: visualStatus, statusLabel: late ? late.kind === 'LATE_START' ? 'Pickup Missed' : late.deadline ? 'Delivery Missed' : 'Delivery at Risk' : status === 'NEW' ? 'No Driver' : status === 'COMPLETED' ? 'Completed' : 'On Time',
+    riskText: late?.description ?? order.pricing.review_reason ?? undefined, attention,
     customerName: shipper?.name ?? 'Unknown shipper', customerPhone: shipper?.phone ?? '', customerEmail: shipper?.email,
     pickupAddress: pickup?.address.text ?? '', dropoffAddress: drop?.address.text ?? '',
     scheduledTime: order.scheduled_at, jobType: service?.data.name ?? (loadSizeLabel(order.facts.load_size) || 'Delivery'), serviceLevel: service?.data.name,

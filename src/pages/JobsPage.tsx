@@ -1,6 +1,6 @@
 import { RecordDialogBoundary } from '../components/monitor/RecordDialogBoundary';
 import { usePendingAction } from '../components/ui/usePendingAction';
-import { clockText } from '../lib/dateTimeFormat';
+import { clockText, clockTime, dateTime } from '../lib/dateTimeFormat';
 import { DriverAvatar } from '../components/DriverAvatar';
 import { ListSummary } from '../components/layout/ListSummary';
 import { DriverAssignmentMenu } from '../components/entities/DriverAssignmentMenu';
@@ -34,7 +34,7 @@ import { ArchivedOrders } from '../components/orders/ArchivedOrders';
 import { EMAIL_DRAFT_STATUSES } from '../components/orders/EmailIntake';
 import { EmailDraftSection, OriginalEmail } from '../components/orders/EmailDraftSection';
 import type { EmailIntakeDetail } from '../operations/api';
-import { useCompanyPricingContext, useOrderAssignment, useOrderCompletion } from '../components/orders/useOrderDetails';
+import { useCompanyPricingContext, useOrderAssignment, useOrderCancellation, useOrderCompletion } from '../components/orders/useOrderDetails';
 import { useOrderPreview } from '../components/orders/useOrderPreview';
 import { useEntityDialog } from '../components/entities/useEntityDialog';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -50,9 +50,9 @@ import { buildQuotation } from '../lib/quotation';
 import { SearchInput } from '../components/ui/SearchInput';
 import { Select } from '../components/ui/Select';
 import { companyRateRows, travelRows } from '../lib/companyTax';
-import { normalizeOrderInput,snapshotCustomer } from '../domain/orderAdapters';
-import { lifecycleLabel,orderAttention,orderEditable,orderLifecycle,validateOrderFacts } from '../domain/validation';
-import { ORDER_LIFECYCLES, ORDER_LIFECYCLE_LABELS } from '../domain/operations';
+import { normalizeOrderInput,rebookOrderInput,snapshotCustomer } from '../domain/orderAdapters';
+import { lifecycleLabel,orderAttention,orderEditable,orderLifecycle,orderLocatable,validateOrderFacts } from '../domain/validation';
+import { LATE_ATTENTION, ORDER_LIFECYCLES, ORDER_LIFECYCLE_LABELS } from '../domain/operations';
 import {
 createBookingInput,
 describePrice,
@@ -97,6 +97,18 @@ const scheduleText = (value: string | undefined, timeZone: string) => {
   if (!value || Number.isNaN(new Date(value).getTime())) return clockText(value ?? '');
   const wall = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.exec(value.slice(0, 16));
   return /[zZ]$|[+-]\d\d:\d\d$/.test(value) || !wall ? formatWhen(value, timeZone) : formatWhen(`${wall[0]}Z`, 'UTC');
+};
+const instant = (value?: string | null): value is string => !!value && /[zZ]$|[+-]\d\d:\d\d$/.test(value);
+const dayOf = (value: string, timeZone: string) => new Date(value).toLocaleDateString('en-CA', { timeZone });
+/** A delivery window in the pickup line's date-and-time form; a same-day end shows only its time. */
+const windowText = (start: string | undefined, end: string | undefined, timeZone: string) => {
+  if (instant(start) && instant(end)) return `${dateTime(start, timeZone)}–${dayOf(start, timeZone) === dayOf(end, timeZone) ? clockTime(end, timeZone) : dateTime(end, timeZone)}`;
+  return instant(end) ? `by ${dateTime(end, timeZone)}` : instant(start) ? `from ${dateTime(start, timeZone)}` : '';
+};
+/** Missed pickup/delivery chips replace the Operational risk alerts that describe the same lateness. */
+const statusNotes = (job: Job) => {
+  const notes = orderAttention(job);
+  return notes.some(a => LATE_ATTENTION.has(a.flag)) ? notes.filter(a => a.flag !== 'OPERATIONAL') : notes;
 };
 const nextJobNumber = (jobs: Job[]) => `#${jobs.reduce((max, job) => Math.max(max, Number(job.jobNumber.replace(/\D/g, '')) || 0), 1000) + 1}`;
 export function JobsPage({
@@ -179,10 +191,22 @@ export function JobsPage({
 
   const openEditOrder = (job: Job) => {
     if (!orderEditable(job) || !job.pricingInput) return;
-    setCreateMode('order'); setPricingCtx(slug && livePricingCtx ? livePricingCtx : loadPricingContext()); setEditingOrder(job); setEmailSource(null); setOrderFields({ ...job }); setFormErrors([]);
-    setNewOrderInput(normalizeOrderInput({ ...structuredClone(job.pricingInput), taxCalculation: 'COMPANY' }));
+    const ctx = slug && livePricingCtx ? livePricingCtx : loadPricingContext();
+    setCreateMode('order'); setPricingCtx(ctx); setEditingOrder(job); setEmailSource(null); setOrderFields({ ...job }); setFormErrors([]);
+    setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(structuredClone(job.pricingInput), ctx.pricing.zones), taxCalculation: 'COMPANY' }));
     setNewInstructions(job.handlingInstructions ?? '');
     setNewScheduledTime(job.scheduledTime); setNewDriverId(job.assignedDriverId ?? 'unassigned'); setActiveJobDossier(null); setShowCreateModal(true);
+  };
+
+  /** A cancelled job booked again: its shipper, stops, items and service in a new Order with a fresh schedule. */
+  const openRebookOrder = (job: Job) => {
+    const ctx = slug ? livePricingCtx : loadPricingContext();
+    if (!ctx || !job.pricingInput) { onNotification('Pricing data is still loading. Try again in a moment.', 'warning'); return; }
+    setCreateMode('order'); setEditingOrder(null); setEmailSource(null); setOrderFields({}); setFormErrors([]); pendingQuote.current = null;
+    setPricingCtx(ctx);
+    setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(rebookOrderInput(structuredClone(job.pricingInput), createBookingInput(ctx).scheduledAt), ctx.pricing.zones), taxCalculation: 'COMPANY' }));
+    setNewInstructions(job.handlingInstructions ?? '');
+    setNewDriverId('unassigned'); setActiveJobDossier(null); setShowCreateModal(true);
   };
 
   useEffect(() => {
@@ -313,8 +337,9 @@ export function JobsPage({
     return true;
   };
   const complete = useOrderCompletion({ slug, onUpdateJob, onNotification });
-  const handleCompleteOrder = async (job: Job) => {
-    const result = await complete(job);
+  const cancel = useOrderCancellation({ slug, onUpdateJob, onNotification });
+  const handleCloseOrder = (close: typeof complete) => async (job: Job) => {
+    const result = await close(job);
     if (!result) return;
     if (!result.updated) setActiveJobDossier(null);
     else if (activeJobDossier?.id === job.id) setActiveJobDossier(result.updated);
@@ -608,10 +633,10 @@ export function JobsPage({
                         <span className="w-2 h-2 rounded-full bg-app-accent mt-1 flex-none" />
                         <span className="truncate">{draft.dropoff}</span>
                       </div>
+                      {draft.stops > 2 && <div className="mt-0.5 pl-3.5 text-xs text-slate-400">+{draft.stops - 2} more stops</div>}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-1 text-slate-700 font-medium"><Clock className="w-3.5 h-3.5 text-slate-400" />{scheduleText(draft.scheduledAt, pricingCtx.billing.general.timeZone)}</div>
-                      <div className="text-xs text-slate-400 mt-0.5">{draft.stops} stops on manifest</div>
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap" />
                     <td className="py-3.5 px-4 whitespace-nowrap"><span className="font-medium text-slate-800">{draft.service}</span></td>
@@ -635,9 +660,11 @@ export function JobsPage({
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-slate-900">{job.jobNumber}</span>
                           <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">{lifecycleLabel(job)}</span>
-                          {orderAttention(job).map(a => <span key={a.flag} className="text-xs text-amber-700" title={a.detail}>{a.label}</span>)}
                         </div>
-                        {job.riskText && (
+                        {statusNotes(job).length > 0 && <div className="mt-1 flex items-center gap-1.5">
+                          {statusNotes(job).map(a => LATE_ATTENTION.has(a.flag) ? <span key={a.flag} className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200" title={a.detail}><AlertTriangle className="h-3 w-3" aria-hidden="true" />{a.label}</span> : <span key={a.flag} className="text-xs text-amber-700" title={a.detail}>{a.label}</span>)}
+                        </div>}
+                        {job.riskText && job.status !== 'at_risk' && job.status !== 'late_start' && (
                           <div className="text-xs text-slate-500 mt-0.5 font-normal">
                             {job.riskText}
                           </div>
@@ -663,17 +690,29 @@ export function JobsPage({
                           <span className="w-2 h-2 rounded-full bg-app-accent mt-1 flex-none" />
                           <span className="truncate">{job.dropoffAddress}</span>
                         </div>
+                        {(job.pricingInput?.stops.length ?? job.stopsCount) > 2 && <div className="mt-0.5 pl-3.5 text-xs text-slate-400">+{(job.pricingInput?.stops.length ?? job.stopsCount) - 2} more stops</div>}
                       </td>
 
                       {/* Scheduled Window */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1 text-slate-700 font-medium">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          {scheduleText(job.pricingInput?.scheduledAt ?? job.scheduledTime, pricingCtx.billing.general.timeZone)}
-                        </div>
-                        <div className="text-xs text-slate-400 mt-0.5">
-                          {job.pricingInput?.stops.length ?? job.stopsCount} stops on manifest
-                        </div>
+                        {(() => {
+                          // Pickup time with its window end, then the last delivery's window, dotted like Pickup → Delivery (which also holds the stop count).
+                          const zone = pricingCtx.billing.general.timeZone, scheduled = job.pricingInput?.scheduledAt ?? job.scheduledTime;
+                          const pickup = job.pricingInput?.stops.find(stop => stop.type === 'PICKUP');
+                          const drop = [...(job.pricingInput?.stops ?? [])].reverse().find(stop => stop.type === 'DROPOFF');
+                          const pickupEnd = instant(scheduled) && instant(pickup?.windowEnd) && dayOf(pickup.windowEnd, zone) === dayOf(scheduled, zone) && pickup.windowEnd !== scheduled ? `–${clockTime(pickup.windowEnd, zone)}` : '';
+                          const delivery = drop ? windowText(drop.windowStart, drop.windowEnd, zone) : '';
+                          return <>
+                            <div className="flex items-center gap-1.5 text-slate-700 font-medium" title="Pickup">
+                              <span className="w-2 h-2 rounded-full bg-emerald-500 flex-none" aria-hidden="true" />
+                              {scheduleText(scheduled, zone)}{pickupEnd}
+                            </div>
+                            {delivery && <div className="mt-1 flex items-center gap-1.5 text-slate-500" title="Delivery">
+                              <span className="w-2 h-2 rounded-full bg-app-accent flex-none" aria-hidden="true" />
+                              {delivery}
+                            </div>}
+                          </>;
+                        })()}
                       </td>
 
                       {/* Assigned Driver */}
@@ -728,7 +767,7 @@ export function JobsPage({
                         <div className="inline-flex items-center gap-1">
                           {slug && trackable(job.lifecycleStatus) && <button type="button" onClick={() => setTrackingJob(job)} title="Track order" aria-label={`Track ${job.jobNumber}`}
                             className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"><Navigation className="w-4 h-4" /></button>}
-                          {orderLifecycle(job) !== 'COMPLETED' && <button
+                          {orderLocatable(job) && <button
                             onClick={() => onSelectJob(job.jobNumber)}
                             title="Locate on Monitor"
                             className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
@@ -760,7 +799,7 @@ export function JobsPage({
 
       {/* ORDER DETAILS DIALOG */}
       {activeJobDossier && <OrderDetailsDialog job={jobs.find(row => row.id === activeJobDossier.id) ?? activeJobDossier} ctx={pricingCtx} drivers={drivers} jobs={jobs} onClose={() => setActiveJobDossier(null)}
-        onReassign={async (job, driverId) => { await handleReassignDriver(job, driverId); }} onEdit={openEditOrder} onComplete={handleCompleteOrder} onLocate={job => { onSelectJob(job.jobNumber); setActiveJobDossier(null); }} />}
+        onReassign={async (job, driverId) => { await handleReassignDriver(job, driverId); }} onEdit={openEditOrder} onComplete={handleCloseOrder(complete)} onCancel={handleCloseOrder(cancel)} onRebook={openRebookOrder} onLocate={job => { onSelectJob(job.jobNumber); setActiveJobDossier(null); }} />}
 
       {trackingJob && slug && <OrderTrackingDialog slug={slug} orderId={trackingJob.id} orderNumber={trackingJob.jobNumber} timeZone={pricingCtx.billing.general.timeZone}
         version={jobs.find(job => job.id === trackingJob.id)?.version} onClose={() => setTrackingJob(null)}

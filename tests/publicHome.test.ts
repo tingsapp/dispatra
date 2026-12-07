@@ -128,7 +128,7 @@ test('plan paths and FAQ answers reuse the established public destinations and c
   assert.ok(questions.textContent?.includes('Both modes optimize routes after assignment'));
 });
 
-test('connected team driver tab renders the map backdrop behind the mobile frame', () => {
+test('connected team driver tab renders the map dashboard behind the mobile frame', () => {
   api.me = anonymous;
   render(React.createElement(PublicHome));
   const team = screen.getByRole('region', { name: /AI keeps your whole team in sync/ });
@@ -136,7 +136,7 @@ test('connected team driver tab renders the map backdrop behind the mobile frame
   fireEvent.click(within(team).getByRole('tab', { name: 'Driver' }));
   const backdrop = team.querySelector('img.home-team-backdrop');
   assert.ok(backdrop);
-  assert.equal(backdrop.getAttribute('src'), '/home/driver-portal-map.webp');
+  assert.equal(backdrop.getAttribute('src'), '/home/driver-dashboard-panels.webp');
   assert.equal(backdrop.getAttribute('aria-hidden'), 'true');
   assert.equal(backdrop.getAttribute('alt'), '');
   const phone = within(team).getByRole('img', { name: /Driver app showing today's jobs/ });

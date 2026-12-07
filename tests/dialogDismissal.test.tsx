@@ -7,7 +7,7 @@ for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInput
   Object.defineProperty(globalThis, name, { configurable: true, value: dom.window[name as keyof Window] });
 }
 HTMLElement.prototype.scrollIntoView = () => {};
-const { render, screen, within, cleanup, act } = await import('@testing-library/react');
+const { render, screen, within, cleanup, act, fireEvent } = await import('@testing-library/react');
 const { default: userEvent } = await import('@testing-library/user-event');
 const { ConfirmDialogHost, confirmDialog } = await import('../src/components/ui/ConfirmDialog');
 const { DialogHeader } = await import('../src/components/ui/Dialog');
@@ -177,16 +177,36 @@ test('assignment errors render as red inline alerts', async () => {
   assert.ok(alert.classList.contains('bg-red-50'));
 });
 
+test('a late open order explains the missed windows in its details until it closes', async () => {
+  const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
+  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { loadPricingContext } = await import('../src/lib/orderPricing');
+  const attention = [{ kind: 'LATE_START', description: 'Pickup deadline passed; no arrival.', deadline: '2026-11-27T19:00:00Z' }, { kind: 'AT_RISK', description: 'Delivery deadline missed or arrival late.', deadline: '2026-11-27T23:00:00Z' }, { kind: 'DUE', description: 'Scheduled pickup time reached; pickup is still pending.' }];
+  const job = { ...INITIAL_JOBS[0], status: 'at_risk' as const, lifecycleStatus: 'ASSIGNED' as const, assignedDriverId: INITIAL_DRIVERS[0].id, attention };
+  const view = render(<OrderDetailsDialog job={job} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => {}} onReassign={() => {}} onEdit={() => {}} onCancel={() => {}} />);
+  const alert = screen.getByRole('alert');
+  assert.equal(alert.textContent, 'Pickup and delivery missedReschedule or cancel this order.');
+  view.rerender(<OrderDetailsDialog job={{ ...job, lifecycleStatus: 'CANCELLED' }} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => {}} onReassign={() => {}} onEdit={() => {}} onCancel={() => {}} />);
+  assert.equal(screen.queryByRole('alert'), null);
+});
+
 for (const lifecycleStatus of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const) {
-  test(`${lifecycleStatus} order details keep reassignment read-only but allow dispatcher editing`, async () => {
+  test(`${lifecycleStatus} order details keep reassignment read-only; only a cancelled order is locked and rebooked`, async () => {
     const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
     const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
     const { loadPricingContext } = await import('../src/lib/orderPricing');
-    render(<OrderDetailsDialog job={{ ...INITIAL_JOBS[0], lifecycleStatus, assignedDriverId: INITIAL_DRIVERS[0].id }} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => {}} onReassign={() => { throw new Error('Closed order reassigned'); }} onEdit={() => {}} onComplete={() => {}} />);
+    const { createDefaultOrderInput } = await import('../src/lib/orderPricing');
+    const rebooked: string[] = [];
+    render(<OrderDetailsDialog job={{ ...INITIAL_JOBS[0], lifecycleStatus, assignedDriverId: INITIAL_DRIVERS[0].id, pricingInput: createDefaultOrderInput(loadPricingContext()) }} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => {}} onReassign={() => { throw new Error('Closed order reassigned'); }} onEdit={() => {}} onComplete={() => {}} onCancel={() => {}} onLocate={() => {}} onRebook={job => rebooked.push(job.id)} />);
     assert.equal(screen.queryByRole('combobox', { name: 'Reassign driver' }), null);
     assert.equal(screen.queryByRole('button', { name: 'Confirm' }), null);
-    assert.ok(screen.getByRole('button', { name: 'Edit order' }));
+    assert.equal(!!screen.queryByRole('button', { name: 'Edit order' }), lifecycleStatus !== 'CANCELLED', 'A cancelled order stays as it was cancelled');
+    assert.equal(!!screen.queryByRole('button', { name: /Locate on Monitor/ }), lifecycleStatus === 'IN_PROGRESS', 'Only open orders are on the Monitor');
+    assert.equal(!!screen.queryByText('Cancelled orders can’t be changed.'), lifecycleStatus === 'CANCELLED');
+    if (lifecycleStatus === 'CANCELLED') { fireEvent.click(screen.getByRole('button', { name: 'Rebook as new order' })); assert.deepEqual(rebooked, [INITIAL_JOBS[0].id]); }
+    else assert.equal(screen.queryByRole('button', { name: 'Rebook as new order' }), null);
     if (lifecycleStatus !== 'IN_PROGRESS') assert.equal(screen.queryByRole('button', { name: 'Complete order' }), null);
+    assert.equal(!!screen.queryByRole('button', { name: 'Cancel order' }), lifecycleStatus === 'IN_PROGRESS', 'Only an open order can be cancelled');
     assert.ok(screen.getByText(INITIAL_DRIVERS[0].name));
   });
 }

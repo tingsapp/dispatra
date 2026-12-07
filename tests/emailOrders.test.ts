@@ -90,6 +90,12 @@ test('email drafts match an existing zone as soon as their verified address is o
   assert.equal(matched.stops[1].zoneId, 'zone_2');
 });
 
+test('saved orders reopen with their stops matched to zones, since stored facts carry no zone', () => {
+  const saved = draftToInput({ ...draft, stops: [draft.stops[0], { ...draft.stops[1], address: { ...warehouse, text: '4398 Hastings St, Burnaby, BC V5C 2J9, Canada' } }] });
+  const matched = withMatchedZones(saved, [{ id: 'zone_1', code: 'ZONE1', name: 'Zone 1', postalCodes: ['V5Y'] }, { id: 'zone_2', code: 'ZONE2', name: 'Zone 2', postalCodes: ['V5A', 'V5C'] }]);
+  assert.deepEqual(matched.stops.map(stop => stop.zoneId), ['zone_1', 'zone_2']);
+});
+
 
 test('two pallets retain one pallet per item, not quantity squared', () => {
   const input = draftToInput({ ...draft, items: [{ ...draft.items[0], quantity: 2, pallets: 1 }] });

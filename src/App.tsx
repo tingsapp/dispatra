@@ -66,7 +66,7 @@ import { Driver,Job,MapLayerConfig,ModalDialogState,NeedsAttentionItem } from '.
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then(module => ({ default: module.ReportsPage })));
 
 /** API attention kinds as dispatcher-facing labels. */
-const attentionLabel = (kind: string) => ({ OVERDUE: 'Overdue', LATE_START: 'Late start', AT_RISK: 'At risk', PRICING: 'Pricing review', OPEN_ISSUE: 'Open issue', OPERATIONAL: 'Operational risk', NO_DRIVER: 'No driver', DUE: 'Pickup due' } as Record<string, string>)[kind] ?? kind.charAt(0) + kind.slice(1).toLowerCase().replace(/_/g, ' ');
+const attentionLabel = (kind: string) => ({ OVERDUE: 'Overdue', LATE_START: 'Pickup missed', AT_RISK: 'Delivery at risk', PRICING: 'Pricing review', OPEN_ISSUE: 'Open issue', OPERATIONAL: 'Operational risk', NO_DRIVER: 'No driver', DUE: 'Pickup due' } as Record<string, string>)[kind] ?? kind.charAt(0) + kind.slice(1).toLowerCase().replace(/_/g, ' ');
 
 export default function App({ onSignOut, loggingOut = false, logoutError }: { onSignOut?: () => void; loggingOut?: boolean; logoutError?: unknown } = {}) {
   const savedTmsWorkspace = useWorkspaceAccount()?.settings.data.tms_workspace === true;
@@ -76,7 +76,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = usePageNavigation();
   const unreadMessages = useUnreadMessages(slug);
-  const {count:ordersAttentionCount,capped:ordersAttentionCapped} = useOrdersAttentionCount(slug);
+  const {count:ordersAttentionCount,capped:ordersAttentionCapped,attention:orderAttentionReasons} = useOrdersAttentionCount(slug);
   const [chatTarget] = useState<ChatTarget | null>(() => {
     const id = new URLSearchParams(location.search).get('conversation');
     return id ? { conversationId: id } : null;
@@ -105,7 +105,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   }, [activeTab]);
   // Every order carries a PricingSnapshot from the shared engine, including the static mocks.
   const [localJobs, setJobs] = useState<Job[]>(() => slug ? [] : loadSavedOrders(INITIAL_JOBS));
-  const jobs = slug ? (orderQuery.data ?? []).map(row => orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], rateQuery.data ?? [], routeQuery.data?.find(route => route.id === row.route_id))) : localJobs;
+  const jobs = slug ? (orderQuery.data ?? []).map(row => orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], rateQuery.data ?? [], routeQuery.data?.find(route => route.id === row.route_id), orderAttentionReasons.get(row.id))) : localJobs;
   const [hiddenOrderIds, setHiddenOrderIds] = useState<ReadonlySet<string>>(() => new Set());
   const monitorTimeZone = settingsQuery.data?.data.time_zone ?? loadPricingContext().billing.general.timeZone;
   const { day: monitorDay } = useCompanyDay(monitorTimeZone);
@@ -833,7 +833,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
               onSelectReference={reference => {
                 if (reference.kind === 'ORDER' && reference.order_number) {
                   if (jobs.some(job => job.id === reference.id)) handleSelectJob(reference.order_number);
-                  else if (slug) void operations.getOrder(slug, reference.id).then(row => setDossierJob(orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], rateQuery.data ?? []))).catch(error => showToast(error instanceof Error ? error.message : 'Order details are unavailable.', 'error'));
+                  else if (slug) void operations.getOrder(slug, reference.id).then(row => setDossierJob(orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], rateQuery.data ?? [], undefined, orderAttentionReasons.get(row.id)))).catch(error => showToast(error instanceof Error ? error.message : 'Order details are unavailable.', 'error'));
                 } else if (reference.kind === 'DRIVER') {
                   if (drivers.some(driver => driver.id === reference.id)) handleSelectDriver(reference.id);
                   else openRecordOverlay('driver', reference.id);

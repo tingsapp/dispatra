@@ -74,15 +74,28 @@ export function validateVehicle(v: VehicleAsset, all: VehicleAsset[]): string[] 
 export const orderLifecycle = (o: Order): OrderLifecycle => normalizeLifecycle(o.lifecycleStatus) ?? (o.status === 'completed' ? 'COMPLETED' : o.assignedDriverId ? 'ASSIGNED' : 'NEW');
 export const orderClosed = (o: Order) => ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(orderLifecycle(o));
 export const orderAssignable = (o: Order) => ['NEW', 'ASSIGNED'].includes(orderLifecycle(o));
-export const orderEditable = (_o: Order) => true;
+/** Dispatchers edit at every stage except Cancelled, which stays as cancelled; a cancelled job is rebooked as a new Order. */
+export const orderEditable = (o: Order) => orderLifecycle(o) !== 'CANCELLED';
+/** Only open Orders are on the Monitor. */
+export const orderLocatable = (o: Order) => !['COMPLETED', 'CANCELLED'].includes(orderLifecycle(o));
 export const lifecycleLabel = (o: Order) => ORDER_LIFECYCLE_LABELS[orderLifecycle(o)];
 /** Exceptions overlaying the status; each clears itself when its cause goes away. */
 export const orderAttention = (o: Order): { flag: OrderAttentionFlag; label: string; detail?: string }[] => {
   const flags: { flag: OrderAttentionFlag; label: string; detail?: string }[] = [];
   const open = !['COMPLETED', 'CANCELLED'].includes(orderLifecycle(o));
   if (open && o.pricing && o.pricing.status !== 'PRICED') flags.push({ flag: 'PRICING', label: ORDER_ATTENTION_LABELS.PRICING, detail: o.pricing.errors[0]?.message });
-  if (open && o.status === 'at_risk') flags.push({ flag: 'AT_RISK', label: ORDER_ATTENTION_LABELS.AT_RISK, detail: o.riskText });
-  if (open && o.status === 'late_start') flags.push({ flag: 'LATE_START', label: ORDER_ATTENTION_LABELS.LATE_START, detail: o.riskText });
+  if (open && o.attention) for (const reason of o.attention) {
+    const flag = reason.kind as OrderAttentionFlag;
+    // A missed pickup window already says the pickup is due.
+    if (flag === 'DUE' && o.attention.some(row => row.kind === 'LATE_START')) continue;
+    // A delivery deadline that already passed is missed, not merely at risk.
+    const label = flag === 'AT_RISK' && reason.deadline ? 'Delivery missed' : ORDER_ATTENTION_LABELS[flag];
+    if (flag !== 'PRICING' && flag in ORDER_ATTENTION_LABELS && !flags.some(row => row.flag === flag)) flags.push({ flag, label, detail: reason.description });
+  }
+  else {
+    if (open && o.status === 'at_risk') flags.push({ flag: 'AT_RISK', label: ORDER_ATTENTION_LABELS.AT_RISK, detail: o.riskText });
+    if (open && o.status === 'late_start') flags.push({ flag: 'LATE_START', label: ORDER_ATTENTION_LABELS.LATE_START, detail: o.riskText });
+  }
   if (o.pricingInput?.stops.some(s => s.stopStatus === 'FAILED')) flags.push({ flag: 'FAILED_ATTEMPT', label: ORDER_ATTENTION_LABELS.FAILED_ATTEMPT });
   return flags;
 };

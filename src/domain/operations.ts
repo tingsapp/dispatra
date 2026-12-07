@@ -45,14 +45,18 @@ export const ORDER_LIFECYCLE_LABELS: Record<OrderLifecycle, string> = { NEW: 'Ne
 /** Retired statuses from older saved records collapse onto the five current ones. */
 const LEGACY_LIFECYCLES: Record<string, OrderLifecycle> = { INVOICED: 'COMPLETED', DRAFT: 'NEW', SUBMITTED: 'NEW', PRICED: 'NEW', READY_FOR_DISPATCH: 'NEW', NEEDS_ATTENTION: 'NEW', IN_EXECUTION: 'IN_PROGRESS', BILLING_FINALIZATION: 'COMPLETED', FAILED: 'CANCELLED' };
 export const normalizeLifecycle = (value?: string | null): OrderLifecycle | undefined => value ? (ORDER_LIFECYCLES as string[]).includes(value) ? value as OrderLifecycle : LEGACY_LIFECYCLES[value] : undefined;
-export type OrderAttentionFlag = 'PRICING' | 'AT_RISK' | 'LATE_START' | 'FAILED_ATTEMPT' | 'OPERATIONAL';
-export const ORDER_ATTENTION_LABELS: Record<OrderAttentionFlag, string> = { PRICING: 'Pricing needs review', AT_RISK: 'At risk', LATE_START: 'Late start', FAILED_ATTEMPT: 'Failed attempt', OPERATIONAL: 'Operational risk' };
+export type OrderAttentionFlag = 'PRICING' | 'AT_RISK' | 'LATE_START' | 'DUE' | 'NO_DRIVER' | 'ISSUE' | 'FAILED_ATTEMPT' | 'OPERATIONAL';
+export const ORDER_ATTENTION_LABELS: Record<OrderAttentionFlag, string> = { PRICING: 'Pricing needs review', AT_RISK: 'Delivery at risk', LATE_START: 'Pickup missed', DUE: 'Pickup due', NO_DRIVER: 'No driver', ISSUE: 'Open issue', FAILED_ATTEMPT: 'Failed attempt', OPERATIONAL: 'Operational risk' };
+/** A missed pickup window or delivery deadline: the dispatcher must reschedule, reassign or cancel. */
+export const LATE_ATTENTION: ReadonlySet<OrderAttentionFlag> = new Set(['AT_RISK', 'LATE_START']);
+/** Server reasons an open Order needs a dispatcher (GET /order-attention); pricing is derived locally. */
+export interface OrderAttentionReason { kind: string; description: string; deadline?: string | null }
 export interface OrderOperations extends AuditFields {
   lifecycleStatus?: OrderLifecycle; completedAt?: string; priority?: 'NORMAL' | 'HIGH' | 'URGENT'; orderType?: 'DELIVERY' | 'PICKUP' | 'RETURN' | 'TRANSFER' | 'SERVICE_CALL';
   billingCustomerId?: string | null; customerSnapshot?: { id: string | null; name: string; phone: string; email: string; billingEmail: string; legalName?: string; address?: string };
   billingCustomerSnapshot?: OrderOperations['customerSnapshot']; referenceNumbers?: string; commodityDescription?: string;
   requiredSkills?: string[]; requiredEquipment?: string[]; serviceAreaId?: string; tags?: string[]; dispatcherNotes?: string;
-  notificationPreferences?: Communications; version?: number; cancellationReason?: string; cancelledAt?: string; metadata?: Record<string, unknown>;
+  attention?: OrderAttentionReason[]; notificationPreferences?: Communications; version?: number; cancellationReason?: string; cancelledAt?: string; metadata?: Record<string, unknown>;
 }
 export interface StopOperations {
   countryCode?: string; city?: string; provinceCode?: string; postalCode?: string;

@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, ChevronRight, CircleCheck, Clock, MapPin, Package, Pencil, Truck } from 'lucide-react';
 import { allOperations, operations, type Order } from '../operations/api';
-import { orderToUi } from '../operations/orderAdapters';
+import { orderToUi, withMatchedZones } from '../operations/orderAdapters';
 import { shipperPricingContext } from '../operations/pricingAdapters';
 import { applyCustomerDefaults, normalizeOrderInput, shipperLoadSize } from '../domain/orderAdapters';
 import { prefillPackageTypes } from '../lib/packageTypes';
@@ -180,6 +180,6 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
       onClose={() => onNavigate(`/${slug}/shipper`)} onSubmitted={() => { setMessage('Details sent to your dispatcher for review.'); onNavigate(`/${slug}/shipper`); }} />}
     {ctx && profile.data && (open || editing) && <ShipperOrderDialog key={editing?.id ?? 'new'} slug={slug} ctx={ctx} editing={editing ?? undefined} onClose={closeForm} onSaved={saved}
       drivers={drivers.data ?? []} rateCardName={profile.data.rate_card_name ?? null}
-      initial={editingJob?.pricingInput ? normalizeOrderInput({ ...structuredClone(editingJob.pricingInput), taxCalculation: 'COMPANY' }) : newOrderInput(ctx)} />}
+      initial={editingJob?.pricingInput ? normalizeOrderInput({ ...withMatchedZones(structuredClone(editingJob.pricingInput), ctx.pricing.zones), taxCalculation: 'COMPANY' }) : newOrderInput(ctx)} />}
   </div>;
 }

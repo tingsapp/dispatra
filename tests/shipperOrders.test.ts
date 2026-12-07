@@ -15,6 +15,7 @@ const { shipperPricingContext, catalogueFromApi } = await import('../src/operati
 const { shipperToCustomer, customerToShipper } = await import('../src/operations/adapters');
 const { applyCustomerDefaults } = await import('../src/domain/orderAdapters');
 const { inputToShipperBooking, orderToInput, orderToUi } = await import('../src/operations/orderAdapters');
+const { orderAttention } = await import('../src/domain/validation');
 const { ShipperOrderDialog } = await import('../src/portal/ShipperOrderDialog');
 const { TrackingDetails } = await import('../src/components/orders/TrackingSections');
 const { companyRateRows, travelRows } = await import('../src/lib/companyTax');
@@ -164,6 +165,23 @@ test('the optional preferred driver travels with the booking and back from the o
     assert.equal(job.creationSource, source);
     assert.equal(job.externalReference, 'TMS-482');
   }
+});
+
+test('server attention marks a late open order without changing its lifecycle', () => {
+  const ctx = shipperPricingContext(preferences, options, shipper);
+  const booking = inputToShipperBooking(bookable(ctx), 'America/Toronto');
+  const order = { id: 'o1', version: 1, number: 'O-1', shipper_id: 'S', billing_shipper_id: 'S', service_id: booking.service_id, route_id: null, source: 'DISPATCHER', status: 'ASSIGNED',
+    scheduled_at: booking.scheduled_at, completed_at: null, created_at: '2026-01-01T00:00:00Z', booking: {}, facts: { ...booking, adjustments: [], accessorials: [] }, pricing: { status: 'PRICED', stage: 'ESTIMATE', lines: [], context: {} } } as never;
+  assert.equal(orderToUi(order, [], [], []).status, 'on_time');
+  const late = orderToUi(order, [], [], [], undefined, [{ kind: 'DUE', description: 'Scheduled pickup time reached; pickup is still pending.' }, { kind: 'LATE_START', description: 'Pickup deadline passed; no arrival.' }]);
+  assert.deepEqual([late.status, late.statusLabel, late.lifecycleStatus, late.riskText], ['late_start', 'Pickup Missed', 'ASSIGNED', 'Pickup deadline passed; no arrival.']);
+  assert.deepEqual(orderAttention(late).map(row => row.flag), ['LATE_START']);
+  const planned = orderToUi(order, [], [], [], undefined, [{ kind: 'LATE_START', description: 'Pickup deadline passed; no arrival.', deadline: '2026-11-27T19:00:00Z' }, { kind: 'AT_RISK', description: 'Planned arrival is after the deadline.' }]);
+  assert.deepEqual([planned.status, planned.statusLabel], ['late_start', 'Pickup Missed'], 'A missed pickup outranks a delivery only planned late');
+  assert.deepEqual(orderAttention(planned).map(row => row.label), ['Pickup missed', 'Delivery at risk']);
+  const missed = orderToUi(order, [], [], [], undefined, [{ kind: 'LATE_START', description: 'Pickup deadline passed; no arrival.', deadline: '2026-11-27T19:00:00Z' }, { kind: 'AT_RISK', description: 'Delivery deadline passed.', deadline: '2026-11-27T23:00:00Z' }, { kind: 'NO_DRIVER', description: 'No driver fits.' }]);
+  assert.deepEqual([missed.status, missed.statusLabel, missed.riskText], ['at_risk', 'Delivery Missed', 'Delivery deadline passed.']);
+  assert.deepEqual(orderAttention(missed).map(row => row.label), ['Pickup missed', 'Delivery missed', 'No driver']);
 });
 
 test('shipper order form offers an optional "Preferred driver" choice and names its rate card only in the live estimate', async () => {

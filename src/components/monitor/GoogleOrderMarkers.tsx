@@ -26,7 +26,7 @@ export function GoogleOrderMarkers({ job, stops, onSelect }: GoogleOrderMarkersP
   const late = job.status === 'late_start';
   const unassigned = job.status === 'no_driver';
   const color = risk ? 'bg-rose-600' : late ? 'bg-amber-500' : unassigned ? 'bg-slate-700' : 'bg-app-accent';
-  const label = risk ? 'At Risk' : late ? 'Late Start' : unassigned ? 'No Driver' : job.statusLabel;
+  const label = unassigned ? 'No Driver' : job.statusLabel;
   const tone: MapMarkerTone = risk ? 'risk' : late ? 'late' : unassigned ? 'muted' : 'accent';
   const Icon = risk ? Package : late ? Clock3 : unassigned ? UserX : Package;
 

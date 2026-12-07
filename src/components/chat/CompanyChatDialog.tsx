@@ -3,12 +3,13 @@ import { ChatPopup } from './ChatPopup';
 import { ChatThread } from './ChatThread';
 import { Button } from '../ui/button';
 
-type Target = { slug: string; driverId?: string; shipperId?: string; timeZone?: string };
+/** `closedReason` shows the conversation read-only here, e.g. from a closed Order; the Chat page keeps it open. */
+type Target = { slug: string; driverId?: string; shipperId?: string; timeZone?: string; closedReason?: string };
 type Query = ReturnType<typeof useCompanyChannel>;
-function CompanyThread({ slug, driverId, shipperId, query, page, timeZone }: Target & { query: Query; page?: boolean }) {
+function CompanyThread({ slug, driverId, shipperId, query, page, timeZone, closedReason }: Target & { query: Query; page?: boolean }) {
   return query.isPending ? <p role="status" className={page ? 'm-auto text-sm text-app-muted' : undefined}>Loading company conversation…</p>
     : query.error ? <div className={page ? 'm-auto text-center' : undefined}><p role="alert">This company conversation could not be loaded.</p><Button variant="outline" onClick={() => query.refetch()}>Try again</Button></div>
-    : query.data ? <ChatThread key={shipperId ?? driverId} slug={slug} driverId={driverId} shipperId={shipperId} channel={query.data} page={page} timeZone={timeZone} /> : null;
+    : query.data ? <ChatThread key={shipperId ?? driverId} slug={slug} driverId={driverId} shipperId={shipperId} channel={closedReason ? { ...query.data, can_send: false, closed_reason: closedReason } : query.data} page={page} timeZone={timeZone} /> : null;
 }
 /** Embedded company conversation; the host controls when it is visible. */
 export function CompanyChatPanel(target: Target) {

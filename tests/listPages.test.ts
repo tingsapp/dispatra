@@ -20,9 +20,38 @@ const { INITIAL_DRIVERS, INITIAL_JOBS } = await import('../src/data/mockData');
 const { loadVehicles } = await import('../src/lib/vehicleStorage');
 const { VehicleTable } = await import('../src/components/entities/VehicleTable');
 const { formatDateValue } = await import('../src/lib/dateValues');
+const { loadPricingContext, createDefaultOrderInput } = await import('../src/lib/orderPricing');
 const { loadCustomers, saveCustomers } = await import('../src/lib/customerStorage');
 const noop = () => {};
 afterEach(() => { cleanup(); localStorage.clear(); });
+test('late orders carry missed pickup and delivery chips under the order number and both windows under Scheduled Window', () => {
+  const attention = [{ kind: 'LATE_START', description: 'Pickup window ended Nov 27, 12:00 PM MST; no pickup recorded.', deadline: '2026-11-27T19:00:00Z' }, { kind: 'AT_RISK', description: 'Delivery deadline Nov 27, 4:00 PM MST passed; not delivered.', deadline: '2026-11-27T23:00:00Z' },
+    { kind: 'OPERATIONAL', description: 'Arrival deadline passed.' }, { kind: 'NO_DRIVER', description: 'No driver fits.' }];
+  const input = createDefaultOrderInput(loadPricingContext());
+  const stops = [{ ...input.stops[0], type: 'PICKUP' as const, windowStart: '2026-11-27T18:00:00Z', windowEnd: '2026-11-27T19:00:00Z' }, { ...input.stops[1], type: 'DROPOFF' as const, windowStart: undefined, windowEnd: '2026-11-27T23:00:00Z' }];
+  const late = { ...INITIAL_JOBS[0], id: 'late-order', jobNumber: '#9801', status: 'at_risk' as const, lifecycleStatus: 'ASSIGNED' as const, riskText: 'Delivery deadline Nov 27, 4:00 PM MST passed; not delivered.', attention,
+    pricingInput: { ...input, scheduledAt: '2026-11-27T18:00:00Z', stops } };
+  const fine = { ...INITIAL_JOBS[1], id: 'fine-order', jobNumber: '#9802', status: 'no_driver' as const, lifecycleStatus: 'NEW' as const, assignedDriverId: undefined, pricingInput: undefined, stopsCount: 4 };
+  render(React.createElement(JobsPage, { jobs: [late, fine], drivers: INITIAL_DRIVERS, onSelectJob: noop, onUpdateJob: noop, onCreateJob: noop, onNotification: noop }));
+  const rows = Array.from(screen.getByRole('table', { name: 'Orders' }).querySelectorAll('tbody tr')) as HTMLElement[];
+  const [lateRow, fineRow] = ['#9801', '#9802'].map(number => rows.find(row => row.textContent?.includes(number))!);
+  const cells = lateRow.querySelectorAll('td');
+  const status = cells[0] as HTMLElement, schedule = cells[3] as HTMLElement;
+  assert.deepEqual(['Pickup missed', 'Delivery missed'].map(label => within(status).getByText(label).getAttribute('title')), ['Pickup window ended Nov 27, 12:00 PM MST; no pickup recorded.', 'Delivery deadline Nov 27, 4:00 PM MST passed; not delivered.']);
+  assert.ok(within(status).getByText('No driver'));
+  assert.equal(within(status).queryByText('Operational risk'), null, 'The missed chips already say what the operational alerts report');
+  assert.equal(within(status).queryByText(/passed; not delivered/), null);
+  assert.equal(within(schedule).queryByText(/missed/), null);
+  const zone = loadPricingContext().billing.general.timeZone;
+  const clock = (value: string) => new Date(value).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone });
+  const full = (value: string) => new Date(value).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: zone });
+  assert.equal(within(schedule).getByTitle('Pickup').textContent, `${full('2026-11-27T18:00:00Z')}–${clock('2026-11-27T19:00:00Z')}`);
+  assert.equal(within(schedule).getByTitle('Delivery').textContent, `by ${full('2026-11-27T23:00:00Z')}`, 'Delivery shows its date and time like the pickup');
+  assert.equal(document.body.textContent?.includes('stops on manifest'), false);
+  assert.ok(within(fineRow.querySelectorAll('td')[2] as HTMLElement).getByText('+2 more stops'));
+  assert.equal(within(fineRow.querySelectorAll('td')[0] as HTMLElement).queryByText(/missed/), null);
+});
+
 test('order details dismiss through the header X without redundant Close or completed-order location controls', async () => {
   const user = userEvent.setup({ document });
   const done = { ...INITIAL_JOBS[0], id: 'completed-order', jobNumber: '#9901', priority: 'URGENT' as const, status: 'completed' as const, lifecycleStatus: 'COMPLETED' as const };

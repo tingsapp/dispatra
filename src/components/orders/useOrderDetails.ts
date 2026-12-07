@@ -8,7 +8,7 @@ import { companySettingsKey } from '../../portal/WorkspaceAccount';
 import { loadPricingContext } from '../../lib/orderPricing';
 import { validateAssignment } from '../../lib/organizationWorkflows';
 import { orderAssignable, orderLifecycle } from '../../domain/validation';
-import { confirmDialog } from '../ui/ConfirmDialog';
+import { confirmDialog, type ConfirmOptions } from '../ui/ConfirmDialog';
 import type { Driver, Job } from '../../types';
 import type { Notify } from '../ui/popupFeedback';
 
@@ -76,31 +76,46 @@ export function useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotific
 
 /** A dispatcher can complete an assigned or in-progress Order by hand, without driver proof of delivery. */
 export const orderCompletable = (job: Job) => ['ASSIGNED', 'IN_PROGRESS'].includes(orderLifecycle(job));
+/** A dispatcher can cancel any open Order; an assigned one leaves its driver's route. */
+export const orderCancellable = (job: Job) => ['NEW', 'ASSIGNED', 'IN_PROGRESS'].includes(orderLifecycle(job));
 
-/** Manual completion shared by the Orders list and the Monitor. Resolves like `useOrderAssignment`. */
-export function useOrderCompletion({ slug, onUpdateJob, onNotification }: {
-  slug: string | null | undefined; onUpdateJob: (job: Job) => void; onNotification: Notify;
-}) {
+type Notifier = { slug: string | null | undefined; onUpdateJob: (job: Job) => void; onNotification: Notify };
+type Closing = { allowed: (job: Job) => boolean; open: string[]; confirm: (job: Job) => ConfirmOptions; send: typeof operations.completeOrder;
+  local: Pick<Job, 'lifecycleStatus' | 'status' | 'statusLabel'>; verb: string; failure: string };
+
+const COMPLETE: Closing = { allowed: orderCompletable, open: ['ASSIGNED', 'IN_PROGRESS'], send: (slug, order) => operations.completeOrder(slug, order),
+  confirm: job => ({ title: 'Complete order?', message: `${job.jobNumber} will be marked Completed.`, confirmLabel: 'Complete order' }),
+  local: { lifecycleStatus: 'COMPLETED', status: 'completed', statusLabel: 'Completed' }, verb: 'completed', failure: 'Could not complete the order.' };
+const CANCEL: Closing = { allowed: orderCancellable, open: ['NEW', 'ASSIGNED', 'IN_PROGRESS'], send: (slug, order) => operations.cancelOrder(slug, order),
+  confirm: job => ({ title: 'Cancel order?', tone: 'danger', confirmLabel: 'Cancel order', cancelLabel: 'Keep order',
+    message: job.assignedDriverId ? `${job.jobNumber} will be cancelled and removed from its driver's route. The driver is notified.` : `${job.jobNumber} will be cancelled.` }),
+  local: { lifecycleStatus: 'CANCELLED', status: 'completed', statusLabel: 'Cancelled' }, verb: 'cancelled', failure: 'Could not cancel the order.' };
+
+/** Confirmed dispatcher close (complete or cancel) shared by the Orders list and the Monitor. Resolves like `useOrderAssignment`. */
+function useOrderClosing(closing: Closing, { slug, onUpdateJob, onNotification }: Notifier) {
   const queryClient = useQueryClient();
   const orders = useQuery({ queryKey: ['operations', slug, 'orders'], queryFn: () => allOperations.orders(slug!), enabled: !!slug });
   return async (job: Job): Promise<{ updated?: Job } | null> => {
-    if (!orderCompletable(job)) return null;
-    if (!(await confirmDialog({ title: 'Complete order?', message: `${job.jobNumber} will be marked Completed.`, confirmLabel: 'Complete order' }))) return null;
+    if (!closing.allowed(job)) return null;
+    if (!(await confirmDialog(closing.confirm(job)))) return null;
     if (slug) {
       const record = orders.data?.find(row => row.id === job.id);
       if (!record) return null;
-      if (!['ASSIGNED', 'IN_PROGRESS'].includes(record.status)) { onNotification('This order can no longer be completed.', 'warning'); return null; }
+      if (!closing.open.includes(record.status)) { onNotification(`This order can no longer be ${closing.verb}.`, 'warning'); return null; }
       try {
-        await operations.completeOrder(slug, record);
-        onNotification(`${job.jobNumber} completed.`, 'success');
+        await closing.send(slug, record);
+        onNotification(`${job.jobNumber} ${closing.verb}.`, 'success');
         return {};
       }
-      catch (error) { onNotification(error instanceof Error ? error.message : 'Could not complete the order.', 'error'); return null; }
+      catch (error) { onNotification(error instanceof Error ? error.message : closing.failure, 'error'); return null; }
       finally { await Promise.all([queryClient.invalidateQueries({ queryKey: ['operations', slug, 'orders'] }), queryClient.invalidateQueries({ queryKey: ['operations', slug, 'routes'] }), queryClient.invalidateQueries({ queryKey: ['operations', slug, 'monitor'] })]); }
     }
-    const updated: Job = { ...job, lifecycleStatus: 'COMPLETED', status: 'completed', statusLabel: 'Completed', version: (job.version ?? 1) + 1 };
+    const updated: Job = { ...job, ...closing.local, version: (job.version ?? 1) + 1 };
     onUpdateJob(updated);
-    onNotification(`${job.jobNumber} completed.`, 'success');
+    onNotification(`${job.jobNumber} ${closing.verb}.`, 'success');
     return { updated };
   };
 }
+
+export const useOrderCompletion = (options: Notifier) => useOrderClosing(COMPLETE, options);
+export const useOrderCancellation = (options: Notifier) => useOrderClosing(CANCEL, options);
