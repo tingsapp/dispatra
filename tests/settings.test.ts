@@ -1289,7 +1289,8 @@ test('Zone retains editable dimensional divisors and validation', async () => {
     await user.click(screen.getByRole('button', { name }));
     assert.ok(screen.getByRole('region', { name: 'Dimensional Weight' }));
     const divisor = screen.getByLabelText('Dimensional Divisor');
-    await user.clear(divisor); await user.type(divisor, String(4000 + index * 1000));
+    // Replace by selection: clearing re-renders the number field as 0 first on slower hosts.
+    await user.type(divisor, String(4000 + index * 1000), { initialSelectionStart: 0, initialSelectionEnd: (divisor as HTMLInputElement).value.length });
     await user.click(screen.getByRole('tab', { name: 'Fuel Surcharge' }));
     assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional Divisor' }), null);
     await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
