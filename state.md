@@ -1,5 +1,5 @@
 2026-12-08 Client test suite green (84 files): stale tests updated to current behavior (Same-Day name, Direct-hold wording, three starter zone rates, inline save errors, shortened help texts, empty new-order packages, editable completed orders, FSA zones, split original email); shipper form keeps no driver picker and follows Load size rules for Vehicle type (spec corrected). Fixes: /prototype New Order links single-stop packages before validating (normalizeOrderInput, as the API path does); rate card ids use crypto.randomUUID (Date.now ids collided).
-Checks: tsc ok; build ok; every package.json test file passes, 711 s wall in total. Not released.
+Checks: tsc ok; build ok; every package.json test file passes, 711 s wall in total. Published 2026-12-08T17:26Z (see api/state.md client_fixes_20261208).
 2026-12-08 Suite runs on the VM too: waitFor null checks compare `=== null` (a failing assert.equal(element, null) formatted the React fiber on every retry: monitorReview 3.2 GB, OOM-killed on the VM; now 343 MB); number fields are replaced by selection (clear re-rendered 0 first on the VM: "0115"); service-window DST checks use Toronto (tz data 2026e keeps BC on UTC−7 all year, Node 20 still has 2025b).
 Checks: npm test on the VM as code repair runs it (Node 24, /opt/dispatra/client at 013cf65): 841 pass, 0 fail, 571 s; tsc and build ok.
 
