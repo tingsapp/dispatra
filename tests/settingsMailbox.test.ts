@@ -63,7 +63,7 @@ test('the default service is chosen in Service Level, not in Mailbox', async () 
     assert.equal(setDefault.textContent, 'Default'); assert.equal(setDefault.querySelector('svg'), null);
     await user.click(setDefault);
     assert.equal((saved[0] as { default_service_id: string }).default_service_id, 'svc_a');
-    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Set Same-Day Standard as default' }), null));
+    await waitFor(() => assert.equal(screen.queryByRole('button', { name: 'Set Same-Day Standard as default' }) === null, true, 'still present'));
   } finally {
     Object.assign(api, { companySettings: async () => settings });
     Object.assign(allOperations, { catalog: async () => [] });

@@ -40,7 +40,7 @@ test('review stays visible when the plan is collapsed and clears only when intak
  assert.ok(screen.getByText('1 order needs review'));
  rows=[];
  await act(async()=>{for(const queryKey of syncInvalidations('DISPATCHER','acme',[{entity:'intake'} as never])) await cache.invalidateQueries({queryKey});});
- await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Review'}),null));
+ await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Review'}) === null, true, 'still present'));
  assert.equal(location.pathname,'/acme/');
 });
 

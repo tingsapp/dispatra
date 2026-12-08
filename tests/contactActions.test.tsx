@@ -43,7 +43,7 @@ test('the order chat popup is portalled and closes by Escape',async()=>{
  mount(<Host/>);
  assert.ok(await screen.findByRole('textbox',{name:'Message Dana'}));const popup=screen.getByRole('dialog',{name:'Chat with Dana'});
  assert.equal(popup.parentElement,document.body);assert.equal(document.body.style.overflow,'hidden');
- fireEvent.keyDown(document,{key:'Escape'});await waitFor(()=>assert.equal(screen.queryByRole('dialog'),null));assert.equal(document.body.style.overflow,'');
+ fireEvent.keyDown(document,{key:'Escape'});await waitFor(()=>assert.equal(screen.queryByRole('dialog') === null, true, 'still present'));assert.equal(document.body.style.overflow,'');
 });
 test('the requested shipper or driver conversation gets the built-in send action',async()=>{
  const sent:unknown[]=[];chat.channels=async()=>[{...channel,kind:'DISPATCH_SHIPPER',driver_id:null,title:'Shipper'},channel];

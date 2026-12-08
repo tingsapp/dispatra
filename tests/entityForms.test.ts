@@ -643,7 +643,7 @@ test('dispatcher completes an assigned order from order details after confirming
   await user.click(screen.getByRole('button',{name:'Complete order'}));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Complete order'}));
   assert.equal(updated.lifecycleStatus,'COMPLETED'); assert.equal(updated.status,'completed'); assert.equal(updated.version,4); assert.match(notices.at(-1)!,/completed/);
-  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Complete order'}),null));
+  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Complete order'}) === null, true, 'still present'));
 });
 
 
@@ -663,7 +663,7 @@ test('dispatcher cancels an assigned order from order details after confirming',
   await user.click(screen.getByRole('button',{name:'Cancel order'}));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Cancel order'}));
   assert.equal(updated.lifecycleStatus,'CANCELLED'); assert.equal(updated.version,4); assert.match(notices.at(-1)!,/cancelled/);
-  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Cancel order'}),null));
+  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Cancel order'}) === null, true, 'still present'));
   assert.equal(screen.queryByRole('button',{name:'Complete order'}),null);
 });
 

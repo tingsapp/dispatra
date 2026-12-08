@@ -193,7 +193,7 @@ test('unassigned previews draw road geometry and assignment refresh replaces the
   assert.ok(screen.getByText('Road preview · no vehicle assigned'));
   operations.orderRoadPath = async () => ({ points:[[49.2,-123.1],[49.25,-123.25],[49.3,-123.2]],provider:'TOMTOM',preview:false,truck_profile_applied:true,attribution:'© TomTom' });
   view.rerender(<QueryClientProvider client={cache}><APIProviderContext.Provider value={context}><MonitorMapContent {...props} jobs={[{...orders[0],version:2,assignedDriverId:'assigned'}]}/></APIProviderContext.Provider></QueryClientProvider>);
-  await waitFor(()=>assert.equal(screen.queryByText('Road preview · no vehicle assigned'),null));
+  await waitFor(()=>assert.equal(screen.queryByText('Road preview · no vehicle assigned') === null, true, 'still present'));
   assert.equal(screen.queryByText(/TomTom/),null);
   await waitFor(()=>assert.ok(pane.querySelector('svg[data-shipper-route] path')?.getAttribute('d')?.includes('Q'), 'Refreshed three-point road geometry draws its rounded bend'));
 });

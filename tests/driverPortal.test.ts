@@ -305,7 +305,7 @@ test('the order’s next stop reports several reasons at once in a popup', async
     assert.ok(within(dialog).getByText('Describe the issue when choosing Another issue.'));
     await user.type(within(dialog).getByRole('textbox', { name: /Additional details/ }), 'The gate is blocked');
     await user.click(within(dialog).getByRole('button', { name: 'Send report' }));
-    await waitFor(() => assert.equal(screen.queryByRole('dialog'), null));
+    await waitFor(() => assert.equal(screen.queryByRole('dialog') === null, true, 'still present'));
     assert.deepEqual(submitted, ['acme', 's1', ['ITEMS_NOT_READY', 'UNSAFE', 'OTHER'], 'The gate is blocked']);
   } finally { operations.reportStopIssue = original; stub('driverOrders', [order]); stub('driverRoutes', [route]); }
 });

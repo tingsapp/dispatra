@@ -203,7 +203,7 @@ test('company names show saved logos and use a fallback for missing or failed im
   assert.equal(screen.getByRole('cell', { name: 'No Logo' }).querySelector('img'), null);
   assert.ok(screen.getByRole('cell', { name: 'No Logo' }).querySelector('svg'));
   fireEvent.error(image);
-  await waitFor(() => assert.equal(cell.querySelector('img'), null));
+  await waitFor(() => assert.equal(cell.querySelector('img') === null, true, 'still present'));
   assert.ok(cell.querySelector('svg'));
   logo = 'https://example.com/replaced.png';
   await cache.invalidateQueries({ queryKey: ['platform', 'companies'] });
@@ -535,7 +535,7 @@ test('admin bell has an empty state and closes with Escape', async () => {
   await screen.findByText("You're all caught up.");
   assert.equal((screen.getByRole('button', { name: 'Mark all read' }) as HTMLButtonElement).disabled, true);
   await user.keyboard('{Escape}');
-  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Notifications' }), null));
+  await waitFor(() => assert.equal(screen.queryByRole('dialog', { name: 'Notifications' }) === null, true, 'still present'));
 });
 
 test('admin bell shows a notification loading error', async () => {
