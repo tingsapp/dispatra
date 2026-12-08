@@ -396,33 +396,35 @@ export function JobsPage({
       } catch (error) { const message = error instanceof Error ? error.message : 'Could not save order.'; setFormErrors([message]); onNotification(message); }
       return;
     }
+    // A single pickup and drop-off link the packages the form left unlinked, as the API booking does.
+    const localInput = normalizeOrderInput(newOrderInput);
     const customerName = selectedCustomer?.name ?? '';
-    const pickups = newOrderInput.stops.filter((st) => st.type === 'PICKUP');
-    const drops = newOrderInput.stops.filter((st) => st.type === 'DROPOFF');
+    const pickups = localInput.stops.filter((st) => st.type === 'PICKUP');
+    const drops = localInput.stops.filter((st) => st.type === 'DROPOFF');
     if (!selectedCustomer) {
       onNotification('Choose a shipper. Walk-ins are added under Shippers first.', 'warning');
       return;
     }
-    if (!pickups.length || !drops.length || newOrderInput.stops.some((st) => !st.label?.trim())) {
+    if (!pickups.length || !drops.length || localInput.stops.some((st) => !st.label?.trim())) {
       onNotification('Every stop needs an address, with at least one pickup and one drop-off', 'warning');
       return;
     }
 
     // Order numbers are assigned in the background; the API will own the sequence later.
     const normalizedNumber = editingOrder?.jobNumber ?? nextJobNumber(jobs);
-    const factsErrors = validateOrderFacts(newOrderInput);
+    const factsErrors = validateOrderFacts(localInput);
     if (selectedCustomer && ['Inactive','On Hold'].includes(selectedCustomer.status)) factsErrors.push('Choose an active shipper.');
     const latest = editingOrder && jobs.find(j => j.id === editingOrder.id);
     if (editingOrder && (!latest || !orderEditable(latest) || (latest.version ?? 1) !== (editingOrder.version ?? 1))) factsErrors.push('Order changed while editing. Close and reopen it before saving.');
     setFormErrors(factsErrors);
     if (factsErrors.length) { onNotification(factsErrors.join(' '), 'warning'); return; }
-    const bookingErrors = validateBooking(newOrderInput, pricingCtx);
+    const bookingErrors = validateBooking(localInput, pricingCtx);
     if (bookingErrors.length) { onNotification(bookingErrors.join(' '), 'warning'); return; }
     const assignedDriver = drivers.find((d) => d.id === newDriverId);
-    const service = pricingCtx.catalogue.services.find((sv) => sv.id === newOrderInput.serviceId);
-    const snapshot = priceOrder(newOrderInput, pricingCtx);
-    if (assignedDriver) { const errors = validateAssignment({ ...orderFields, version: (editingOrder?.version ?? 0) + 1, id: editingOrder?.id ?? 'new', status: 'no_driver', pricing: snapshot, pricingInput: newOrderInput }, assignedDriver, jobs, pricingCtx); if (errors.length) { onNotification(errors.join(' '), 'warning'); return; } }
-    const totalKg = newOrderInput.packages.reduce((n, p) => n + p.quantity * p.weightKg, 0);
+    const service = pricingCtx.catalogue.services.find((sv) => sv.id === localInput.serviceId);
+    const snapshot = priceOrder(localInput, pricingCtx);
+    if (assignedDriver) { const errors = validateAssignment({ ...orderFields, version: (editingOrder?.version ?? 0) + 1, id: editingOrder?.id ?? 'new', status: 'no_driver', pricing: snapshot, pricingInput: localInput }, assignedDriver, jobs, pricingCtx); if (errors.length) { onNotification(errors.join(' '), 'warning'); return; } }
+    const totalKg = localInput.packages.reduce((n, p) => n + p.quantity * p.weightKg, 0);
     const mapStop = drops[drops.length - 1];
 
     const newJob: Job = {
@@ -434,32 +436,32 @@ export function JobsPage({
       version: (editingOrder?.version ?? 0) + 1,
       createdAt: editingOrder?.createdAt ?? new Date().toISOString(),
       updatedAt: new Date().toISOString(),
-      customerSnapshot: editingOrder && editingOrder.customerId === newOrderInput.customerId ? editingOrder.customerSnapshot : snapshotCustomer(selectedCustomer)!,
+      customerSnapshot: editingOrder && editingOrder.customerId === localInput.customerId ? editingOrder.customerSnapshot : snapshotCustomer(selectedCustomer)!,
       billingCustomerSnapshot: editingOrder && editingOrder.billingCustomerId === orderFields.billingCustomerId ? editingOrder.billingCustomerSnapshot : snapshotCustomer(pricingCtx.customers.find(c => c.id === orderFields.billingCustomerId)),
       jobNumber: normalizedNumber,
       status: assignedDriver ? 'on_time' : 'no_driver',
       statusLabel: assignedDriver ? 'On Time' : 'No Driver',
       riskText: assignedDriver ? `Assigned to ${assignedDriver.name}` : 'Needs dispatch',
-      customerName: editingOrder && editingOrder.customerId === newOrderInput.customerId ? editingOrder.customerName : customerName,
-      customerPhone: editingOrder && editingOrder.customerId === newOrderInput.customerId ? editingOrder.customerPhone : selectedCustomer.phone,
-      customerEmail: editingOrder && editingOrder.customerId === newOrderInput.customerId ? editingOrder.customerEmail : selectedCustomer?.email,
+      customerName: editingOrder && editingOrder.customerId === localInput.customerId ? editingOrder.customerName : customerName,
+      customerPhone: editingOrder && editingOrder.customerId === localInput.customerId ? editingOrder.customerPhone : selectedCustomer.phone,
+      customerEmail: editingOrder && editingOrder.customerId === localInput.customerId ? editingOrder.customerEmail : selectedCustomer?.email,
       pickupAddress: pickups[0].label!,
       dropoffAddress: drops[drops.length - 1].label!,
-      scheduledTime: [newOrderInput.scheduledAt, newOrderInput.scheduledEndAt].filter(Boolean).join(' – ') || 'Unscheduled',
+      scheduledTime: [localInput.scheduledAt, localInput.scheduledEndAt].filter(Boolean).join(' – ') || 'Unscheduled',
       jobType: service?.name ?? 'Delivery',
       serviceLevel: service?.name,
       assignedDriverId: assignedDriver ? assignedDriver.id : undefined,
       driverName: assignedDriver ? assignedDriver.name : undefined,
       cargoWeight: formatWeight(totalKg, pricingCtx.billing.general),
-      palletCount: newOrderInput.packages.reduce((n, p) => n + p.quantity, 0),
+      palletCount: localInput.packages.reduce((n, p) => n + p.quantity, 0),
       handlingInstructions: newInstructions || undefined,
-      stopsCount: newOrderInput.stops.length,
+      stopsCount: localInput.stops.length,
       lat: mapStop?.latitude ?? editingOrder?.lat ?? 49.2827,
       lng: mapStop?.longitude ?? editingOrder?.lng ?? -123.1207,
-      customerId: newOrderInput.customerId,
-      serviceId: newOrderInput.serviceId,
-      vehicleId: newOrderInput.vehicleId,
-      pricingInput: newOrderInput,
+      customerId: localInput.customerId,
+      serviceId: localInput.serviceId,
+      vehicleId: localInput.vehicleId,
+      pricingInput: localInput,
       pricing: snapshot
     };
 

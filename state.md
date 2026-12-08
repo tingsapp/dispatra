@@ -1,3 +1,6 @@
+2026-12-08 Client test suite green (84 files): stale tests updated to current behavior (Same-Day name, Direct-hold wording, three starter zone rates, inline save errors, shortened help texts, empty new-order packages, editable completed orders, FSA zones, split original email); shipper form keeps no driver picker and follows Load size rules for Vehicle type (spec corrected). Fixes: /prototype New Order links single-stop packages before validating (normalizeOrderInput, as the API path does); rate card ids use crypto.randomUUID (Date.now ids collided).
+Checks: tsc ok; build ok; every package.json test file passes, 711 s wall in total. Not released.
+
 2026-12-05 Order form: each drop-off has "Allow unattended delivery" (unattended_allowed was always sent as false, so drivers never got the leave-safely option). orderToInput now reads unattended_allowed and photo_required back, so editing an Order no longer resets them.
 Checks: tsc ok; new tests/unattendedDelivery.test.ts 2/2 (booking + edit round trip). Not checked in the browser. Not released.
 

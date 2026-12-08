@@ -18,7 +18,7 @@ export function RateCardFormula({ card, config, billing, catalogue }: { card: Ra
   const units = billing.general;
   const example = useMemo(() => {
     const services = catalogue.services.filter(service => service.active);
-    // The example prices a normal order on the default service (Same-Day Standard).
+    // The example prices a normal order on the default service (Same-Day).
     const service = services.find(item => item.id === defaultServiceId(catalogue.services));
     const usable = catalogue.accessorials.filter(item => item.active && item.autoRule === 'NONE' && item.rate > 0 && !item.calculationType.startsWith('PERCENT') && item.calculationType !== 'PER_MINUTE' && item.calculationType !== 'PER_HOUR');
     const stairs = usable.find(item => /stair/i.test(item.name));

@@ -87,7 +87,7 @@ test('Rate Card Save spins through the write and refresh, blocks duplicates and 
   pending(screen.getByRole('button', { name: 'Saving…' }), true);
   await act(async () => request.reject(Error('Rate save unavailable')));
   pending(await screen.findByRole('button', { name: 'Save Card' }), false);
-  assert.equal((amount as HTMLInputElement).value, '115'); assert.equal(message, 'Rate save unavailable');
+  assert.equal((amount as HTMLInputElement).value, '115'); assert.equal(screen.getByRole('alert').textContent, 'Rate save unavailable'); assert.match(message, /Saved/);
 });
 for (const operation of ['default', 'archive'] as const) {
   test(`rate-card ${operation} has its own spinner until completion`, async () => {

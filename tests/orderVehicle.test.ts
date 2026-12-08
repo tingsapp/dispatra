@@ -41,6 +41,8 @@ async function openOrder(drivers: ReturnType<typeof setup>['drivers']) {
   await user.clear(screen.getAllByLabelText('Stop address')[0]);
   await user.type(screen.getAllByLabelText('Stop address')[0], '100 Main St, Vancouver BC');
   await user.type(screen.getAllByLabelText('Stop address')[1], '200 Main St, Vancouver BC');
+  // New orders start with empty package fields; enter one 10 kg, 40 × 30 × 30 cm package.
+  for (const [field, value] of [['quantity', '1'], ['weight', '22'], ['length', '15.7'], ['width', '11.8'], ['height', '11.8']]) await user.type(screen.getByLabelText(`Package 1 ${field}`), value);
   return { user, created: () => created, notices };
 }
 const required = () => screen.getByRole('combobox', { name: 'Vehicle type' }).textContent;

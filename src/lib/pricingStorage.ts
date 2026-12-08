@@ -36,7 +36,8 @@ export const rateCardCode = (name: string) => name.trim().toUpperCase().replace(
 export const defaultVehicleSurcharge = (method: RateCard['pricingMethod']) => method !== 'ZONE' && method !== 'HOURLY';
 
 export const createEmptyRateCard = (overrides: Partial<RateCard> = {}): RateCard => ({
-  id: `rc_${Date.now()}`,
+  // Unique even for cards created in the same millisecond (a timestamp id made two seeded cards share one).
+  id: `rc_${crypto.randomUUID()}`,
   name: 'New Rate Card',
   code: '',
   status: 'ACTIVE',

@@ -184,22 +184,15 @@ test('server attention marks a late open order without changing its lifecycle', 
   assert.deepEqual(orderAttention(missed).map(row => row.label), ['Pickup missed', 'Delivery missed', 'No driver']);
 });
 
-test('shipper order form offers an optional "Preferred driver" choice and names its rate card only in the live estimate', async () => {
-  const user = userEvent.setup({ document });
+test('shipper order form has no driver choice and names its rate card only in the live estimate', () => {
   const ctx = shipperPricingContext(preferences, options, shipper);
   render(React.createElement(ShipperOrderDialog, { slug: 'demo', ctx, initial: bookable(ctx), drivers: [driverA], rateCardName: 'Fixed Demo', onClose: () => {}, onSaved: () => {} }));
-  const field = screen.getByRole('combobox', { name: 'Preferred driver' });
-  assert.equal(screen.queryByRole('combobox', { name: 'Vehicle type' }), null);
-  assert.match(field.textContent ?? '', /No preference/);
+  assert.equal(screen.queryByRole('combobox', { name: /driver/i }), null);
   assert.equal(screen.queryByText(/Priced with your rate card/), null);
   assert.equal(screen.queryByText('Resolved via'), null); assert.equal(screen.queryByText('Method'), null);
   assert.equal(screen.getByText('GST/HST').nextElementSibling!.textContent, '13%');
   assert.equal(screen.getByText('Fuel Surcharge').nextElementSibling!.textContent, '28.5%');
   assert.ok(screen.getByText('Fixed Demo'), 'the live estimate names the shipper rate card before pricing completes');
-  await user.click(field);
-  assert.deepEqual(screen.getAllByRole('option').map(o => o.textContent), ['No preference', 'Dana Driver']);
-  await user.click(screen.getByRole('option', { name: 'Dana Driver' }));
-  assert.match(screen.getByRole('combobox', { name: 'Preferred driver' }).textContent ?? '', /Dana Driver/);
 });
 
 test('the shipper warehouse prefills the pickup with its map point, for dispatcher and Shipper bookings alike', () => {

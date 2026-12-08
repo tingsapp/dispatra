@@ -61,8 +61,8 @@ test('default order fields accept fractional inches and pounds and store canonic
     return React.createElement(OrderPricingForm, { value, ctx, snapshot: priceOrder(value, ctx), onChange: next => { current = next; setValue(next); } });
   }
   const user = userEvent.setup({ document }); render(React.createElement(Form));
-  assert.ok(screen.getByRole('columnheader', { name: 'Weight (lb)' }));
-  assert.ok(screen.getByRole('columnheader', { name: 'L × W × H (in)' }));
+  const head = screen.getByRole('group', { name: 'Packages' }).querySelector('.package-head')!.textContent!;
+  assert.match(head, /Weight lb/); assert.match(head, /L × W × H in/);
   const length = screen.getByLabelText('Package 1 length') as HTMLInputElement;
   assert.equal(length.value, '15.7');
   assert.equal((screen.getByLabelText('Package 1 weight') as HTMLInputElement).value, '22.0');

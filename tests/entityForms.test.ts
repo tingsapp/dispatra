@@ -300,13 +300,14 @@ test('order create, detail, edit and save retain operational and stop data', asy
   function Page(){const [jobs,setJobs]=React.useState<any[]>([]);return React.createElement(JobsPage,{ jobs, drivers:[], onSelectJob:()=>{}, onNotification:m=>notices.push(m), onCreateJob:j=>{created=j;setJobs([j]);}, onUpdateJob:j=>{updated=j;setJobs([j]);} });}
   render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:/Create Order|New Order/}));
   for (const gone of ['Order Number','Shipper Name (walk-in)','Contact Phone','Reference / PO numbers','Commodity description','Freight tax treatment','Route & Schedule']) assert.equal(screen.queryByText(gone),null,gone);
-  await user.click(screen.getByRole('button',{name:'Create Order'})); assert.equal(created,undefined); assert.match(notices.at(-1)!,/Choose a shipper/);
+  assert.equal((screen.getByRole('button',{name:'Create Order'}) as HTMLButtonElement).disabled,true,'An order without a shipper or packages needs attention and cannot be created'); assert.equal(created,undefined);
   await user.click(screen.getByRole('combobox',{name:'Shipper'})); await user.click(screen.getAllByRole('option')[1]);
   assert.ok((screen.getAllByLabelText('Stop address')[0] as HTMLInputElement).value);
   await user.clear(screen.getAllByLabelText('Stop address')[0]); await user.type(screen.getAllByLabelText('Stop address')[0],'100 Main St, Vancouver BC V6A 2S5'); await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1P3');
   assert.equal(screen.queryByText(/calculated from the stop addresses/) === null,true); assert.equal(screen.queryByLabelText('Route distance'),null);
+  for (const [field, value] of [['quantity', '1'], ['weight', '22'], ['length', '15.7'], ['width', '11.8'], ['height', '11.8']]) await user.type(screen.getByLabelText(`Package 1 ${field}`), value);
   await user.click(screen.getByRole('checkbox',{name:'Package 1 dangerous goods'}));
-  await user.click(screen.getByRole('button',{name:'Create Order'})); assert.ok(created,notices.join(' ')); assert.match(created.jobNumber,/^#\d+$/); assert.equal(created.pricingInput.routeKm,null); assert.equal(created.pricing.status,'NEEDS_ATTENTION'); assert.equal(created.pricing.taxDecision.ruleVersion,'company-tax-v2'); assert.equal(created.lifecycleStatus,'NEW'); assert.equal(created.pricingInput.stops.length,2); assert.deepEqual(created.pricingInput.packages[0].handlingTags,['DANGEROUS_GOODS']); assert.ok(created.customerSnapshot?.id);
+  await user.click(screen.getByRole('button',{name:'Create Order'})); assert.ok(created,notices.join(' ')); assert.match(created.jobNumber,/^#\d+$/); assert.equal(created.pricingInput.routeKm,null); assert.equal(created.pricing.status,'PRICED'); assert.equal(created.pricing.taxDecision.ruleVersion,'company-tax-v2'); assert.equal(created.lifecycleStatus,'NEW'); assert.equal(created.pricingInput.stops.length,2); assert.deepEqual(created.pricingInput.packages[0].handlingTags,['DANGEROUS_GOODS']); assert.ok(created.customerSnapshot?.id);
   assert.ok(created.pricingInput.stops.every((stop: { contactPhone?: string }) => !stop.contactPhone));
   await user.click(screen.getAllByText(created.jobNumber)[0]); assert.ok(screen.getByRole('table',{name:'Order packages'}).textContent?.includes('DG'));
   const detailPrice=screen.getByText('Price').closest('section')!; assert.ok(within(detailPrice).getByText('Total')); assert.equal(within(detailPrice).queryByRole('button',{name:'View calculation'}),null);
@@ -378,7 +379,8 @@ test('completed orders retain prices and have no invoice actions or status', asy
   assert.equal(screen.queryByRole('option',{name:'Invoiced'}),null);
   await user.click(screen.getByText('#900'));
   assert.ok(screen.getByRole('dialog'));
-  assert.equal(screen.queryByRole('button',{name:/invoice|edit order|complete order/i}),null);
+  assert.equal(screen.queryByRole('button',{name:/invoice|complete order/i}),null);
+  assert.ok(screen.getByRole('button',{name:'Edit order'}),'Dispatchers may edit every Order except a cancelled one');
 });
 test('drivers and vehicles can be deleted after confirmation, but not while assigned or attached', async()=>{
   const {ConfirmDialogHost}=await import('../src/components/ui/ConfirmDialog');
@@ -456,11 +458,12 @@ test('zone-priced orders infer destination zones from postal codes without zone 
   await user.click(screen.getByRole('combobox',{name:'Shipper'})); await user.click(screen.getByRole('option',{name:customers[0].name}));
   assert.equal(screen.queryByRole('combobox',{name:/Zone|Delivery zone/}),null);
   await user.clear(screen.getAllByLabelText('Stop address')[0]); await user.type(screen.getAllByLabelText('Stop address')[0],'100 Main St, Vancouver BC V6A 2S5');
-  await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1P3');
+  await user.type(screen.getAllByLabelText('Stop address')[1],'200 Esplanade, North Vancouver BC V7L 1A1');
   assert.ok(screen.getByText(/No pricing zone matches this postal code/));
   await user.clear(screen.getAllByLabelText('Stop address')[1]);
   await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1V4');
   assert.equal(screen.queryByText(/No pricing zone matches|Pricing zone:/),null);
+  for (const [field, value] of [['quantity', '1'], ['weight', '22'], ['length', '15.7'], ['width', '11.8'], ['height', '11.8']]) await user.type(screen.getByLabelText(`Package 1 ${field}`), value);
   await user.click(screen.getByRole('button',{name:'Create Order'}));
   assert.ok(created,notices.join(' ')); assert.equal(created.pricingInput.stops[1].zoneId,'zone_1'); assert.equal(created.pricing.status,'PRICED');
 });

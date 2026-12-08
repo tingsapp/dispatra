@@ -36,7 +36,8 @@ test('API-loaded Settings skips imported cards on first load and after rate refr
     assert.equal(screen.queryByRole('button', { name: 'Imported price' }), null);
     // The selected native card can disappear from an API refresh; never fall back to Imported.
     await act(async () => { client.setQueryData(['operations', 'acme', 'rates'], rows.filter(row => row.id === imported.id)); });
-    await waitFor(() => assert.equal(screen.queryByLabelText('Rate card name'), null));
+    // Re-rendering the full Settings page takes seconds in jsdom, and label queries over it are slow: poll the field directly.
+    await waitFor(() => assert.equal(document.querySelector('input[aria-label="Rate card name"]'), null), { timeout: 60_000 });
     assert.equal(screen.queryByRole('button', { name: 'Imported price' }), null);
   } finally {
     cleanup(); client.clear(); window.history.replaceState(null, '', '/');

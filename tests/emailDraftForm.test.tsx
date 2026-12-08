@@ -7,7 +7,7 @@ for (const name of ['window','document','navigator','HTMLElement','HTMLInputElem
 HTMLElement.prototype.scrollIntoView=()=>{};
 const {render,screen,cleanup,fireEvent}=await import('@testing-library/react');
 const {OrderPricingForm}=await import('../src/components/pricing/OrderPricingForm');
-const {EmailDraftSection,SourceEmailDialog}=await import('../src/components/orders/EmailDraftSection');
+const {EmailDraftSection,OriginalEmail,SourceEmailDialog}=await import('../src/components/orders/EmailDraftSection');
 const {OrderDossierSections}=await import('../src/components/orders/OrderDossierSections');
 const {operations}=await import('../src/operations/api');
 const {QueryClient,QueryClientProvider}=await import('@tanstack/react-query');
@@ -36,15 +36,16 @@ test('email measurements render blank, accept entries, and remain blank when cle
  assert.equal(inputToDraftBooking(current).items[0].weight_kg,null);
 });
 
-test('review summary is above the collapsed email and email HTML stays inert',()=>{
+test('review summary stays separate from the collapsed original email and email HTML stays inert',()=>{
  const email={body:'<script>window.compromised=true</script>',summary:'Two pallets of books',missing:['Package 1: weight'],sender_verified:false,from_address:'shipper@example.com',subject:'Delivery',received_at:'2026-11-09T09:00:00Z'} as EmailIntakeDetail;
- const{container}=render(<EmailDraftSection email={email} timeZone="UTC" />);
+ const review=render(<EmailDraftSection email={email} timeZone="UTC" />).container;
+ assert.equal(review.querySelector('details'),null);
+ assert.ok(screen.getByText('Sender not verified'));
+ assert.ok(screen.getByText('Package 1: weight'));
+ const{container}=render(<OriginalEmail email={email} timeZone="UTC" />);
  const details=container.querySelector('details')!;
  assert.equal(details.open,false);
  assert.equal(container.querySelector('script'),null);
- assert.ok(screen.getByText('Sender not verified'));
- assert.ok(screen.getByText('Package 1: weight'));
- assert.ok(container.querySelector('section')!.compareDocumentPosition(details)&Node.DOCUMENT_POSITION_FOLLOWING);
  fireEvent.click(screen.getByText('Original email'));
  assert.equal(details.open,true);
 });

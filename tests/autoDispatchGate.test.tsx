@@ -12,7 +12,7 @@ const {render,screen,cleanup,within,waitFor,act}=await import('@testing-library/
 const {default:userEvent}=await import('@testing-library/user-event');
 const {connectors}=await import('../src/integrations/connectors');
 const {ConfirmDialogHost}=await import('../src/components/ui/ConfirmDialog');
-const {changeDispatchMode}=await import('../src/operations/changeDispatchMode');
+const {changeDispatchMode,AUTO_DISPATCH_UNAVAILABLE}=await import('../src/operations/changeDispatchMode');
 const {api}=await import('../src/portal/api');
 const {Sidebar}=await import('../src/components/Sidebar');
 import type {SettingsView} from '../src/portal/WorkspaceAccount';
@@ -42,7 +42,7 @@ for (const status of ['ACTIVATION_REQUIRED','NOT_CONNECTED','CONNECTING','RECONN
   connectors.list=async()=>[{...row,status,last_sync_at:null}];const user=mount();
   await user.click(screen.getByRole('switch',{name:'Auto dispatch'}));
   const popup=await screen.findByRole('alertdialog',{name:'Auto dispatch unavailable'});
-  assert.ok(within(popup).getByText(/Use Dispatra's built-in TMS.*unchecked.*no TMS connector is connected/));
+  assert.ok(within(popup).getByText(AUTO_DISPATCH_UNAVAILABLE));
   assert.equal(screen.getByRole('switch').getAttribute('aria-checked'),'false');assert.equal(writes,0);
   await user.click(within(popup).getByRole('button',{name:'Open Integration'}));
   assert.equal(opened,1);assert.equal(writes,0);

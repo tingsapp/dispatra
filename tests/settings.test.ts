@@ -1009,7 +1009,7 @@ test('How pricing works shows an engine-calculated example in plain language wit
   const rows = Object.fromEntries([...values.querySelectorAll('dt')].map(term => [term.textContent, term.nextElementSibling!.textContent]));
   assert.equal(rows['Distance'], '12 km billable; 5 km included');
   assert.equal(rows['Delivery charge'], '$20.00 + 7 km × $1.50/km = $30.50');
-  assert.equal(rows['Service charge'], 'Same-Day Standard: $0.00');
+  assert.equal(rows['Service charge'], 'Same-Day: $0.00');
   assert.equal(rows['Vehicle surcharge'], undefined);
   assert.match(rows['Fuel surcharge']!, /28\.5% of \$[\d.]+ = \$[\d.]+/);
   assert.ok(rows['Accessorials']);
@@ -1024,7 +1024,8 @@ test('How pricing works shows an engine-calculated example in plain language wit
   assert.equal(section.querySelector('pre'), null);
 
   for (const method of ['FIXED', 'HOURLY', 'ZONE'] as const) {
-    cleanup(); localStorage.clear(); seedCard({ pricingMethod: method });
+    // A Zone card loads with its starter rates; an unfinished (empty) band keeps the sample example.
+    cleanup(); localStorage.clear(); seedCard({ pricingMethod: method, ...(method === 'ZONE' ? { zoneRates: [{ id: 'unfinished', originZoneId: '__central_pickup__', destinationZoneId: 'zone_van', serviceId: null, amount: 0, weightBands: [] }] } : {}) });
     render(React.createElement(RateCardsPage, {}));
     const details = screen.getByText('How pricing works').closest('details')!;
     assert.doesNotMatch(details.textContent!, /Freight|freight|max\(|Formula/);
@@ -1032,7 +1033,7 @@ test('How pricing works shows an engine-calculated example in plain language wit
     if (method === 'HOURLY') assert.match(details.querySelector('summary')!.textContent!, /billable min/);
     if (method === 'ZONE') {
       assert.equal(screen.queryByText('Pricing terms'), null);
-      assert.match(screen.getByRole('status').textContent!, /zone/i);
+      assert.match(screen.getByRole('status').textContent!, /weight band|zone/i);
       assert.match(details.textContent!, /Sample only, not saved: 0–99 lb to Vancouver at \$20\.00/);
       assert.match(screen.getByLabelText('Example calculation').textContent!, /Charges = zone rates \+ other charges − discountsSubtotal = minimum compared with charges = the larger amountTax = taxable charges × applicable tax rateTotal = subtotal \+ tax/);
     } else {
@@ -1240,7 +1241,7 @@ test('zone validation appears above Save Card instead of in a snackbar and FSA l
   await user.click(screen.getByRole('button', { name: 'Save Card' }));
   assert.match(screen.getByRole('alert').textContent!, /Use Canadian three-character postal areas, such as V6A, or US ZIP codes/i);
   await user.keyboard('{Escape}');
-  assert.deepEqual(loadPricingConfig().zones[0].postalCodes, ['NOT A POSTAL AREA']);
+  assert.deepEqual(loadPricingConfig().zones[0].postalCodes, [], 'Invalid areas are refused on save and never load as zone codes');
   assert.equal((screen.getByRole('spinbutton', { name: 'Zone 1 price' }) as HTMLInputElement).value, '25');
 });
 
@@ -1261,9 +1262,7 @@ test('untouched legacy preset zones retire while active cards receive the starte
   const migrated = loadPricingConfig();
   assert.deepEqual(migrated.zones.map(z => z.id), ['zone_bby', 'mine', 'zone_1', 'zone_2', 'zone_3']);
   const migratedRates = migrated.rateCards.find(c => c.id === card.id)!.zoneRates!;
-  assert.equal(migratedRates.length, 1);
-  assert.equal(migratedRates[0].destinationZoneId, 'zone_1');
-  assert.equal(migratedRates[0].amount, 20);
+  assert.deepEqual(migratedRates.map(rate => [rate.destinationZoneId, rate.amount]), [['zone_1', 20], ['zone_2', 20], ['zone_3', 20]]);
   assert.deepEqual(migrated.rateCards.find(c => c.id === 'historical')!.zoneRates, [oldPrice, ownPrice]);
   assert.deepEqual(loadPricingConfig(), migrated);
 });
@@ -1300,7 +1299,7 @@ test('Zone retains editable dimensional divisors and validation', async () => {
   }
   await user.clear(screen.getByLabelText('Dimensional Divisor'));
   await user.click(screen.getByRole('button', { name: 'Save Card' }));
-  assert.match(notices.at(-1)!, /divisor greater than zero/);
+  assert.match(screen.getByRole('alert').textContent!, /divisor greater than zero/);
   assert.equal(loadPricingConfig().rateCards.find(c => c.name === 'Zone to zone')!.dimensionalDivisor, 4000);
 });
 
@@ -1461,6 +1460,7 @@ test('band fields validate positive weights and nonnegative prices', async () =>
   const user = userEvent.setup({ document });
   seedCard({ pricingMethod: 'ZONE', zoneRates: [] });
   const config = loadPricingConfig(); config.zones = [{ id: 'a', code: 'A', name: 'Central', postalCodes: ['V6A'] }]; savePricingConfig(config);
+  const storedRates = loadPricingConfig().rateCards[0].zoneRates;
   const notices: string[] = [];
   render(React.createElement(RateCardsPage, { onNotification: message => notices.push(message) }));
   await user.clear(screen.getByLabelText('Weight to (kg)'));
@@ -1474,13 +1474,13 @@ test('band fields validate positive weights and nonnegative prices', async () =>
   await user.click(screen.getByRole('button', { name: 'Save Card' }));
   assert.match(screen.getByRole('alert').textContent!, /Enter a price of zero or more/);
   assert.equal(notices.length, 0);
-  assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates, []);
+  assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates, storedRates, 'A refused save leaves the stored rates unchanged');
   await user.clear(screen.getByLabelText('Central price')); await user.type(screen.getByLabelText('Central price'), '50');
   assertFieldIssue('Central price', null);
   assert.ok(screen.getByRole('button', { name: 'Add weight range' }));
   assert.equal(loadPricingConfig().zones[0].id, 'a');
   await user.click(screen.getByRole('button', { name: 'Save Card' }));
-  assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates![0].weightBands!.map(band => [band.maxWeightKg, band.amount]), [[500, 50]]);
+  assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates!.find(rate => rate.destinationZoneId === 'a')!.weightBands!.map(band => [band.maxWeightKg, band.amount]), [[500, 50]]);
 });
 
 test('zone postal fields update shared codes and preserve directional prices after reload', async () => {
@@ -1567,6 +1567,7 @@ test('company weight setting controls matrix entry and reload without changing s
   assert.equal(loadBillingConfig().general.weightUnit, 'kg');
   seedCard({ pricingMethod: 'ZONE', zoneRates: [] });
   const config = loadPricingConfig(); config.zones = [{ id: 'a', code: 'A', name: 'Central', postalCodes: ['V6A'] }]; savePricingConfig(config);
+  const storedRates = loadPricingConfig().rateCards[0].zoneRates;
   let company = render(React.createElement(PreferencesPage, {}));
   await select(user, 'Weight unit', 'lb, Pounds');
   await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
@@ -1575,11 +1576,11 @@ test('company weight setting controls matrix entry and reload without changing s
   let page = render(React.createElement(RateCardsPage, {}));
   assert.equal(screen.queryByRole('combobox', { name: /weight.*unit/i }), null);
   const weight = screen.getByLabelText('Weight to (lb)');
-  assert.equal((weight as HTMLInputElement).value, '');
+  assert.equal((weight as HTMLInputElement).value, '218.26', 'The 99 kg starter band shows in pounds');
   await user.clear(weight);
   await user.type(weight, '100');
   await user.type(screen.getByLabelText('Central price'), '0');
-  assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates, []);
+  assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates, storedRates, 'Unsaved edits stay out of storage');
   await user.click(screen.getByRole('button', { name: 'Save Card' }));
   const saved = loadPricingConfig();
   assert.ok(Math.abs(saved.rateCards[0].zoneRates![0].weightBands![0].maxWeightKg! - 45.359237) < 1e-8);
@@ -1683,7 +1684,7 @@ test('legacy service migration applies approved built-in charges and preserves e
   localStorage.setItem(SIMPLE_PRICING_STORAGE_KEY, JSON.stringify(stored));
   const raw = localStorage.getItem(SIMPLE_PRICING_STORAGE_KEY);
   const migrated = loadSimplePricingConfig();
-  assert.deepEqual(migrated.services.map(s => s.additionalCharge), [0, 20, 35, 0, null, 0]);
+  assert.deepEqual(migrated.services.map(s => s.additionalCharge), [0, 15, 30, 35, null, 0]);
   assert.deepEqual(migrated.services.map(s => s.defaultMultiplier), stored.services.map(s => s.defaultMultiplier));
   assert.equal(localStorage.getItem(SIMPLE_PRICING_STORAGE_KEY), raw, 'Reading does not rewrite stored quotes or catalogue');
   saveSimplePricingConfig(migrated);

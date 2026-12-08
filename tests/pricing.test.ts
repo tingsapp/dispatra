@@ -192,13 +192,13 @@ test('every card method obeys its Apply fuel and Apply vehicle surcharge setting
     assert.equal(allIn.lines.some(line => line.group === 'FUEL' || line.group === 'VEHICLE'), false, method);
   }
 });
-test('new orders default to Same-Day Standard and no requested vehicle', () => {
+test('new orders default to Same-Day and no requested vehicle', () => {
   const s = setup(); const ctx = { ...s.ctx, catalogue: { ...s.ctx.catalogue, services: [...s.ctx.catalogue.services].reverse() } };
   const input = createDefaultOrderInput(ctx);
-  assert.equal(ctx.catalogue.services.find(service => service.id === input.serviceId)!.name, 'Same-Day Standard');
+  assert.equal(ctx.catalogue.services.find(service => service.id === input.serviceId)!.name, 'Same-Day');
   assert.equal(input.vehicleId, null);
-  const chosen = { ...ctx, catalogue: { ...ctx.catalogue, services: ctx.catalogue.services.map(service => ({ ...service, isDefault: service.name === 'Scheduled Economy' })) } };
-  assert.equal(chosen.catalogue.services.find(service => service.id === createDefaultOrderInput(chosen).serviceId)!.name, 'Scheduled Economy');
+  const chosen = { ...ctx, catalogue: { ...ctx.catalogue, services: ctx.catalogue.services.map(service => ({ ...service, isDefault: service.name === 'Rush — 4 Hour' })) } };
+  assert.equal(chosen.catalogue.services.find(service => service.id === createDefaultOrderInput(chosen).serviceId)!.name, 'Rush — 4 Hour');
 });
 test('the suggested vehicle type is the smallest general type the load fits; refrigerated and flatbed are never suggested', async () => {
   const { suggestVehicleType, meetsBodyRequirement } = await import('../src/lib/vehicleTypes');
@@ -249,7 +249,7 @@ test('manual and recommendation assignments enforce maximum and exclusive work',
   const active = { ...job, id: 'old', assignedDriverId: 'd' }; s.billing.dispatch.maxActiveOrdersPerDriver = 1;
   assert.match(validateAssignment(job, driver, [active], s.ctx, s.ctx.asOf)[0], /maximum/);
   s.billing.dispatch.maxActiveOrdersPerDriver = 3; s.ctx.catalogue.services[0].exclusiveVehicle = true;
-  assert.match(validateAssignment(job, driver, [active], s.ctx, s.ctx.asOf)[0], /Exclusive/);
+  assert.match(validateAssignment(job, driver, [active], s.ctx, s.ctx.asOf)[0], /Direct order takes no other orders/);
 });
 
 test('revised settings and shared order form render without a browser', async () => {
@@ -288,7 +288,7 @@ test('legacy time rates retire on load and stored discounts normalise to None / 
   } finally { if (original) Object.defineProperty(globalThis, 'localStorage', original); else Reflect.deleteProperty(globalThis, 'localStorage'); }
 });
 
-test('saved Base + Distance and Zone cards migrate once, seeding only the first Zone rate', async () => {
+test('saved Base + Distance and Zone cards migrate once, seeding one starter rate per starter zone', async () => {
   const { loadPricingConfig, savePricingConfig, PRICING_STORAGE_KEY, INITIAL_ZONES } = await import('../src/lib/pricingStorage');
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   const data = new Map<string, string>();
@@ -302,7 +302,7 @@ test('saved Base + Distance and Zone cards migrate once, seeding only the first 
       const loaded = loadPricingConfig(); const migrated = loaded.rateCards[0];
       assert.equal(migrated.minuteRate, 0); assert.equal(migrated.includedMinutes, 0); assert.equal(migrated.version, method === 'ZONE' ? 9 : 8);
       assert.equal(migrated.fuelPercent, null); assert.deepEqual(migrated.vehicleSurchargeOverrides, {}); assert.equal(migrated.applyServiceMultiplier, true);
-      assert.equal(migrated.baseFee, 83); assert.deepEqual(migrated.discount, { ...card.discount, scope: 'TRANSPORT_ONLY' }); assert.deepEqual(migrated.zoneRates, method === 'ZONE' ? [{ id: `${migrated.id}_central_zone_1`, originZoneId: '__central_pickup__', destinationZoneId: 'zone_1', serviceId: null, amount: 20, weightBands: [{ id: `${migrated.id}_zone_1_first_band`, maxWeightKg: 99 * 0.45359237, amount: 20 }] }] : card.zoneRates); assert.equal(migrated.scope, 'ORGANIZATION');
+      assert.equal(migrated.baseFee, 83); assert.deepEqual(migrated.discount, { ...card.discount, scope: 'TRANSPORT_ONLY' }); assert.deepEqual(migrated.zoneRates, method === 'ZONE' ? ['zone_1', 'zone_2', 'zone_3'].map(zone => ({ id: `${migrated.id}_central_${zone}`, originZoneId: '__central_pickup__', destinationZoneId: zone, serviceId: null, amount: 20, weightBands: [{ id: `${migrated.id}_${zone}_first_band`, maxWeightKg: 99 * 0.45359237, amount: 20 }] })) : card.zoneRates); assert.equal(migrated.scope, 'ORGANIZATION');
       assert.deepEqual(loaded.rateCards[1], hourly);
       const saved = data.get(PRICING_STORAGE_KEY)!;
       assert.equal(JSON.parse(saved).schemaVersion, 14); assert.equal(JSON.parse(saved).rateCards[0].minuteRate, 0);
@@ -514,7 +514,7 @@ test('automatic precision uses cents and hundredths of a kilometre despite legac
   assert.equal(applyDistanceRules(10.234, s.billing), 15);
 });
 
-test('zone cards that inherited the organization matrix receive only the first Zone rate on load', async () => {
+test('zone cards that inherited the organization matrix receive the starter zone rates on load', async () => {
   const { loadPricingConfig, PRICING_STORAGE_KEY, INITIAL_ZONES } = await import('../src/lib/pricingStorage');
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage'); const data = new Map<string, string>();
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) } });
@@ -523,7 +523,7 @@ test('zone cards that inherited the organization matrix receive only the first Z
     const inherited = createEmptyRateCard({ ...s.card, id: 'inherited', scope: 'ORDER', pricingMethod: 'ZONE', zoneMatrixMode: 'INHERIT', zoneRates: [] });
     data.set(PRICING_STORAGE_KEY, JSON.stringify({ ...s.ctx.pricing, zones: INITIAL_ZONES, zoneRates: [{ id: 'ab', originZoneId: 'a', destinationZoneId: 'b', serviceId: null, amount: 40 }], rateCards: [s.card, inherited], schemaVersion: 6 }));
     const loaded = loadPricingConfig(); const card = loaded.rateCards[1];
-    assert.equal(card.zoneMatrixMode, 'CONTRACT'); assert.equal(card.zoneRates.length, 1); assert.equal(card.zoneRates[0].destinationZoneId, 'zone_1'); assert.equal(card.zoneRates[0].amount, 20); assert.deepEqual(loaded.zoneRates, []); assert.equal(card.version, inherited.version + 2);
+    assert.equal(card.zoneMatrixMode, 'CONTRACT'); assert.deepEqual(card.zoneRates.map(rate => [rate.destinationZoneId, rate.amount]), [['zone_1', 20], ['zone_2', 20], ['zone_3', 20]]); assert.deepEqual(loaded.zoneRates, []); assert.equal(card.version, inherited.version + 2);
     assert.deepEqual(loadPricingConfig(), loaded);
   } finally { if (original) Object.defineProperty(globalThis, 'localStorage', original); else Reflect.deleteProperty(globalThis, 'localStorage'); }
 });
