@@ -1,7 +1,7 @@
 import { Lock, Plus, Trash2 } from 'lucide-react';
 import type { components } from '../../portal/schema';
 import { Select } from '../ui/Select';
-import { cardClass, fieldClass } from './BillingFields';
+import { cardClass, checkboxClass, fieldClass } from './BillingFields';
 
 export type ReasonPolicy = components['schemas']['ReasonPolicy'];
 
@@ -11,6 +11,9 @@ const STOPS = [{ value: 'BOTH', label: 'Pickup and drop-off' }, { value: 'PICKUP
 const SIDES = [{ value: 'SHIPPER', label: 'Shipper' }, { value: 'CARRIER', label: 'Carrier (us)' }, { value: 'UNDECIDED', label: 'Decide per order' }];
 const CHARGES = [{ value: 'AUTO', label: 'Charge automatically' }, { value: 'REVIEW', label: 'Review first' }, { value: 'NEVER', label: 'Don’t charge' }];
 const isCustom = (row: ReasonPolicy) => row.code.startsWith('CUSTOM_');
+// A custom reason files like its base built-in. Holding: Another issue (drivers describe it); not holding: a plain delay.
+const HOLD_BASE = 'OTHER', DELAY_BASE = 'WAITING_FOR_STAFF';
+const holds = (row: ReasonPolicy) => HOLDS_COMPLETION.has(row.base ?? HOLD_BASE);
 
 export function stopReasonsError(rows: ReasonPolicy[]) {
   // An empty list is the built-in defaults (the API fills it on read).
@@ -24,15 +27,14 @@ export function stopReasonsError(rows: ReasonPolicy[]) {
 const GRID = 'lg:grid-cols-[minmax(13rem,1.6fr)_repeat(3,minmax(10rem,1fr))_2rem]';
 
 /** The company's complete stop reason list, in Dispatra's fixed order: name, where it shows, who is responsible and how
- * Extra time is charged. Deleting a reason removes it for drivers; custom reasons sit on a built-in meaning. */
+ * Extra time is charged. Deleting a reason removes it for drivers; a custom reason either holds the order or is a plain delay. */
 export function StopReasonSettings({ rows, onChange }: { rows: ReasonPolicy[]; onChange: (rows: ReasonPolicy[]) => void }) {
-  const builtIns = rows.filter(row => !isCustom(row));
   const update = (index: number, change: Partial<ReasonPolicy>) => onChange(rows.map((row, i) => i === index ? { ...row, ...change } : row));
   // A new reason goes before Another issue, which stays last; the API keeps the fixed order on save.
   const add = () => {
     const at = rows.findIndex(row => row.code === 'OTHER');
     const next = [...rows];
-    next.splice(at < 0 ? rows.length : at, 0, { code: `CUSTOM_${Date.now().toString(36).toUpperCase()}`, base: 'OTHER', label: '', stops: 'BOTH', responsibility: 'UNDECIDED', charge: 'REVIEW' });
+    next.splice(at < 0 ? rows.length : at, 0, { code: `CUSTOM_${Date.now().toString(36).toUpperCase()}`, base: DELAY_BASE, label: '', stops: 'BOTH', responsibility: 'UNDECIDED', charge: 'REVIEW' });
     onChange(next);
   };
   return <section aria-label="Delay reasons" className={`${cardClass} app-panel-plain space-y-4`}>
@@ -53,8 +55,8 @@ export function StopReasonSettings({ rows, onChange }: { rows: ReasonPolicy[]; o
             <div className="space-y-1.5">
               <input aria-label="Reason name" maxLength={60} className={fieldClass} value={row.label} placeholder="Reason name" onChange={event => update(index, { label: event.target.value })} />
               {isCustom(row)
-                ? <div className="flex items-center gap-2"><span className="shrink-0 text-xs text-slate-500">Treated as</span>
-                    <Select aria-label={`What ${name} means`} className="w-full" value={row.base ?? 'OTHER'} onValueChange={base => update(index, { base: base as ReasonPolicy['base'] })} options={builtIns.map(b => ({ value: b.code, label: b.label }))} /></div>
+                ? <label className="flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" className={checkboxClass} checked={holds(row)}
+                    onChange={event => update(index, { base: event.target.checked ? HOLD_BASE : DELAY_BASE })} />Hold the order until dispatch resolves it</label>
                 : HOLDS_COMPLETION.has(row.code) && <p className="flex items-center gap-1 text-xs text-slate-500"><Lock className="h-3 w-3" aria-hidden />Holds order completion until resolved</p>}
             </div>
             <Select className="w-full" aria-label={`Where ${name} shows`} value={row.stops} onValueChange={stops => update(index, { stops: stops as ReasonPolicy['stops'] })} options={STOPS} />
@@ -70,6 +72,6 @@ export function StopReasonSettings({ rows, onChange }: { rows: ReasonPolicy[]; o
         })}
       </ul>
     </div>
-    <p className="text-xs text-slate-500">A custom reason files and holds completion like the reason it is treated as. Reports already filed keep their reason name, even after it is deleted.</p>
+    <p className="text-xs text-slate-500">Checking “Hold the order” also asks drivers to describe the problem. Reports already filed keep their reason name, even after it is deleted.</p>
   </section>;
 }

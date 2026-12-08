@@ -119,14 +119,15 @@ test('Delay reasons: rename, a carrier reason is never charged, add a custom rea
     assert.equal(save.disabled, true, 'a new reason needs a name');
     assert.deepEqual(names(), ['Freight not ready', 'Traffic delay', '', 'Another issue']);
     await user.type(screen.getAllByLabelText('Reason name')[2], 'Dock busy');
-    await user.click(screen.getByRole('combobox', { name: 'What Dock busy means' }));
-    await user.click(await screen.findByRole('option', { name: 'Traffic delay' }));
+    const hold = screen.getByRole('checkbox', { name: 'Hold the order until dispatch resolves it' }) as HTMLInputElement;
+    assert.equal(hold.checked, false, 'a new reason is a plain delay');
+    await user.click(hold); assert.equal(hold.checked, true);
     await user.click(screen.getByRole('button', { name: 'Delete Traffic delay' }));
     await user.click(save);
     await waitFor(() => assert.equal(saved.length, 1));
     const rows = saved[0].stop_reasons as ReturnType<typeof reason>[];
     assert.deepEqual(rows.map(row => [row.label, row.responsibility, row.charge]), [['Freight not ready', 'CARRIER', 'NEVER'], ['Dock busy', 'UNDECIDED', 'REVIEW'], ['Another issue', 'UNDECIDED', 'AUTO']]);
-    assert.match(String(rows[1].code), /^CUSTOM_[A-Z0-9]+$/); assert.equal(rows[1].base, 'TRAFFIC');
+    assert.match(String(rows[1].code), /^CUSTOM_[A-Z0-9]+$/); assert.equal(rows[1].base, 'OTHER', 'a holding reason files as Another issue');
     assert.equal('extra_time_review_above' in saved[0], false);
   } finally { Object.assign(api, { companySettings: async () => settings }); }
 });
