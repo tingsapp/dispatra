@@ -29,10 +29,12 @@ test('a service window sets each drop-off from its pickup, exactly across a dayl
  assert.equal(windowedStops(stops,4,zone).find(s=>s.type==='DROPOFF')!.windowEnd,'2026-12-03T14:15');
  assert.equal(windowedStops(stops.map(s=>({...s,windowStart:undefined})),4,zone).find(s=>s.type==='DROPOFF')!.windowEnd,undefined);
  assert.equal(windowedStops(stops,null,zone),stops);
+ // Toronto, not Vancouver: tz data 2026e keeps British Columbia on UTC−7 all year, so its offsets differ between Node versions.
+ const eastern='America/Toronto';
  // Like the API, a pickup without a ready time counts from the scheduled pickup; saved instants read as company wall time.
- assert.equal(windowedStops(stops.map(s=>({...s,windowStart:undefined})),2,zone,'2026-12-03T18:15:00Z').find(s=>s.type==='DROPOFF')!.windowEnd,'2026-12-03T12:15');
+ assert.equal(windowedStops(stops.map(s=>({...s,windowStart:undefined})),2,eastern,'2026-12-03T18:15:00Z').find(s=>s.type==='DROPOFF')!.windowEnd,'2026-12-03T15:15');
  // Clocks fall back at 02:00 on 2026-11-01: two real hours after 00:30 is 01:30 wall time.
- assert.equal(addHours('2026-11-01T00:30',2,zone),'2026-11-01T01:30');
+ assert.equal(addHours('2026-11-01T00:30',2,eastern),'2026-11-01T01:30');
 });
 
 test('only a service with no window books an untimed order as ready now',()=>{
