@@ -487,6 +487,39 @@ test('Suspend/Activate is inside Overview only, updates the title badge and conf
   assert.ok(within(screen.getByRole('heading', { level: 1 }).parentElement!).getByText('Active'));
 });
 
+test('a deleted company is read only and Recover account reopens it with the chosen dispatcher email', async () => {
+  const user = userEvent.setup({ document });
+  const deleted = company({ active: false, workspace_enabled: false, deleted_at: '2026-12-09T10:00:00Z', deletion_reason: 'SWITCHING', deletion_note: 'Trying another tool', deleted_login_id: 'dispatcher@acme.test' });
+  let latest = deleted;
+  const sent: unknown[] = [];
+  api.company = async () => latest;
+  api.recoverCompany = async (_id, body) => {
+    sent.push(body);
+    if (sent.length === 1) throw new ApiError(409, 'That email is already used by a dispatcher.');
+    latest = company({ version: 3 }); return latest;
+  };
+  mount(`/admin/companies/${ACME}`);
+  const recover = await screen.findByRole('button', { name: 'Recover account' });
+  assert.ok(within(screen.getByRole('heading', { level: 1 }).parentElement!).getByText('Deleted'));
+  assert.ok(screen.getByText('dispatcher@acme.test'));
+  assert.ok(screen.getByText('We are moving to another tool'));
+  assert.ok(screen.getByText('Trying another tool'));
+  assert.equal(screen.queryByLabelText('Company name'), null);
+  assert.equal(screen.queryByRole('button', { name: 'Activate' }), null);
+  await user.click(recover);
+  const dialog = (await screen.findByText('Recover Acme Dispatch?')).closest('[data-entity-dialog]') as HTMLElement;
+  const email = within(dialog).getByLabelText('Dispatcher email') as HTMLInputElement;
+  assert.equal(email.value, 'dispatcher@acme.test');
+  await user.click(within(dialog).getByRole('button', { name: 'Recover account' }));
+  await within(dialog).findByText('That email is already used by a dispatcher.');
+  await user.clear(email); await user.type(email, 'Desk@Acme.test');
+  await user.click(within(dialog).getByRole('button', { name: 'Recover account' }));
+  await screen.findByRole('button', { name: 'Suspend' });
+  assert.deepEqual(sent, [{ version: 1, login_id: 'dispatcher@acme.test' }, { version: 1, login_id: 'desk@acme.test' }]);
+  assert.equal(screen.queryByText('Recover Acme Dispatch?'), null);
+  assert.ok(within(screen.getByRole('heading', { level: 1 }).parentElement!).getByText('Active'));
+});
+
 test('admin bell shows an inbox, marks all read and follows company notifications', async () => {
   const user = userEvent.setup({ document });
   const note = (id: string) => ({ id, version: 1, created_at: new Date().toISOString(), kind: 'settings.updated', severity: 'INFO' as const,

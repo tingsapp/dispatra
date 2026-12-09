@@ -12,6 +12,7 @@ const AUDIT_LABELS: Record<string, string> = {
   'organization.suspended': 'Company suspended',
   'organization.activated': 'Company activated',
   'organization.deleted': 'Company account deleted by the dispatcher',
+  'organization.recovered': 'Deleted company account recovered',
   'subscription.company_payment_saved': 'Company payment method saved',
   'subscription.company_payment_removed': 'Company payment method removed',
   'subscription.company_card_consent': 'Company card setup authorized',

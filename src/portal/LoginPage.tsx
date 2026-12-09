@@ -7,7 +7,7 @@ import { WorkspaceRoleSelector } from '../components/home/WorkspaceRoleSelector'
 import { workspacePortals, type WorkspaceRole } from '../lib/workspaceEntry';
 import { ArrowLeft } from 'lucide-react';
 export function LoginPage({ portal, onLogin }: { portal: LoginInput['portal']; onLogin: (account: Account) => void }) {
-  const [deleted] = useState(() => new URLSearchParams(location.search).get('account') === 'deleted');
+  const [deleted] = useState(() => new URLSearchParams(window.location.search).get('account') === 'deleted');
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<WorkspaceRole>(portal === 'customer' ? 'shipper' : portal === 'driver' ? 'driver' : 'dispatcher');

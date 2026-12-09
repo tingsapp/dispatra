@@ -1,3 +1,6 @@
+2026-12-09 Admin recovery of deleted company accounts: deleted companies show a read-only Overview with a Recover account popup (prefilled dispatcher email, editable when taken). schema.d.ts regenerated.
+Checks: tsc ok; build ok; platformAdmin 40/40, deleteAccount 2/2, companyLogin 4/4 (the sign-in notice now reads window.location); per-file scan: addressAutocomplete driver-suggestion test fails, not touched here; agentMonitor flaky under load. Browser: read-only deleted Overview, Recover popup at 375 px, normal Overview after recovery.
+
 2026-12-09 Delete account on Profile → Security and the expired-trial account page: one button opens a popup that checks pending work (lists it and stops) or asks reason + password, then redirects to /login?account=deleted with a notice; admin shows "Deleted" with date and reason and hides Suspend/Activate. schema.d.ts regenerated.
 Checks: tsc ok; deleteAccount 2/2, platformAdmin 39/39, companyPayments 13/13; in the browser against a disposable DB: dialog, deletion and sign-in notice (the popup-check layout is covered by the component test only). Not deployed.
 

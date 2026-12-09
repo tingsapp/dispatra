@@ -1776,6 +1776,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/organizations/{organization_id}/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recover Company
+         * @description Recover a company account its dispatcher deleted: reopens the workspace and its sign-ins. API keys stay revoked; resume the subscription separately.
+         */
+        post: operations["recover_company_api_v1_platform_organizations__organization_id__recover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/organizations/{organization_id}/audit": {
         parameters: {
             query?: never;
@@ -5053,6 +5073,8 @@ export interface components {
              * @default
              */
             deletion_note: string;
+            /** Deleted Login Id */
+            deleted_login_id?: string | null;
             /** Version */
             version: number;
             /**
@@ -5205,6 +5227,13 @@ export interface components {
             /** Exp Year */
             exp_year?: number | null;
         };
+        /** CompanyRecovery */
+        CompanyRecovery: {
+            /** Version */
+            version: number;
+            /** Login Id */
+            login_id?: string | null;
+        };
         /** CompanySubscriptionSummary */
         CompanySubscriptionSummary: {
             /**
@@ -5330,6 +5359,8 @@ export interface components {
              * @default
              */
             deletion_note: string;
+            /** Deleted Login Id */
+            deleted_login_id?: string | null;
             /** Version */
             version: number;
             /**
@@ -22061,6 +22092,106 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VersionCommand"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyDetail"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    recover_company_api_v1_platform_organizations__organization_id__recover_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                organization_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompanyRecovery"];
             };
         };
         responses: {
