@@ -36,6 +36,8 @@ export type DispatcherInput = components['schemas']['DispatcherCreate'];
 export type AuditEntry = components['schemas']['AuditEntry'];
 export type CompanyFilter = { search?: string; status?: 'ACTIVE' | 'SUSPENDED' };
 export type PasswordInput = components['schemas']['PasswordChange'];
+export type AccountDeletionCheck = components['schemas']['AccountDeletionCheck'];
+export type AccountDeletionInput = components['schemas']['AccountDeletion'];
 export const client = createClient<paths>({ credentials: 'same-origin', headers: { 'X-Requested-With': 'Dispatra' }, fetch: createReadRecovery() });
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -87,6 +89,8 @@ export const api = {
   login: async (body: LoginInput) => unwrap(await client.POST('/api/v1/auth/login', { body })),
   logout: async () => unwrap(await client.POST('/api/v1/auth/logout')),
   password: async (body: PasswordInput) => unwrap(await client.POST('/api/v1/auth/password', { body })),
+  accountDeletionCheck: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/account/deletion', { params: { path: { slug } } })),
+  deleteAccount: async (slug: string, body: AccountDeletionInput, key: string) => unwrap(await client.POST('/api/v1/companies/{slug}/account/deletion', { body, params: { path: { slug }, header: { 'Idempotency-Key': key } } })),
   organizations: async (filter: CompanyFilter = {}, after?: string) => unwrap(await client.GET('/api/v1/platform/organizations', { params: { query: { limit: 50, after, search: filter.search || undefined, status: filter.status } } })),
   monthlyPlan: async () => unwrap(await client.GET('/api/v1/platform/billing/plan')),
   companySubscription: async (id: string) => unwrap(await client.GET('/api/v1/platform/organizations/{organization_id}/subscription', { params: { path: { organization_id: id } } })),

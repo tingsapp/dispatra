@@ -3,11 +3,15 @@ import { ApiError } from '../api';
 
 export const formatWhen = (value?: string | null, empty = 'Never') => dateTime(value) || empty;
 
+type CompanyStatus = { deleted_at?: string | null; workspace_enabled?: boolean; payment_required?: boolean };
+export const companyInactiveLabel = (org: CompanyStatus) => org.deleted_at ? 'Deleted' : org.workspace_enabled && org.payment_required ? 'Payment required' : 'Suspended';
+
 const AUDIT_LABELS: Record<string, string> = {
   'organization.created': 'Company created',
   'organization.updated': 'Company details edited',
   'organization.suspended': 'Company suspended',
   'organization.activated': 'Company activated',
+  'organization.deleted': 'Company account deleted by the dispatcher',
   'subscription.company_payment_saved': 'Company payment method saved',
   'subscription.company_payment_removed': 'Company payment method removed',
   'subscription.company_card_consent': 'Company card setup authorized',

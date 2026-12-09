@@ -3,6 +3,7 @@ import { Building2, Settings } from 'lucide-react';
 import type { Account } from './api';
 import { CompanyBillingContent } from './CompanyBillingContent';
 import { PasswordPage } from './PasswordPage';
+import { DeleteAccount } from './DeleteAccount';
 import { PortalShell } from './PortalShell';
 import { Field, Notice } from './ui';
 
@@ -43,6 +44,6 @@ export function CompanyAccountPortal({ account, onLogout, loggingOut, logoutErro
           <Field label="Company name" readOnly value={company.name} />
           <Field label="Email" readOnly value={account.login_id} />
           <Field label="Role" readOnly value="Dispatcher" />
-        </section><PasswordPage plain /></div>}
+        </section><PasswordPage plain /><div className="border-t border-slate-200 pt-8"><DeleteAccount slug={company.slug} company={company.name} /></div></div>}
   </PortalShell>;
 }

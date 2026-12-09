@@ -293,6 +293,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{slug}/account/deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Account Deletion Check */
+        get: operations["account_deletion_check_api_v1_companies__slug__account_deletion_get"];
+        put?: never;
+        /**
+         * Delete Account
+         * @description Delete the company account. Refused while orders, routes, issues or email orders are open; requires the dispatcher password.
+         */
+        post: operations["delete_account_api_v1_companies__slug__account_deletion_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{slug}/customers": {
         parameters: {
             query?: never;
@@ -3676,6 +3697,42 @@ export interface components {
              */
             quantity: string;
         };
+        /** AccountDeletion */
+        AccountDeletion: {
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "NOT_NEEDED" | "TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHING" | "BUSINESS_CLOSED" | "OTHER";
+            /**
+             * Details
+             * @default
+             */
+            details: string;
+            /** Password */
+            password: string;
+        };
+        /** AccountDeletionCheck */
+        AccountDeletionCheck: {
+            /** Open Orders */
+            open_orders: number;
+            /** Open Routes */
+            open_routes: number;
+            /** Unresolved Issues */
+            unresolved_issues: number;
+            /** Email Orders To Review */
+            email_orders_to_review: number;
+            /** Can Delete */
+            can_delete: boolean;
+        };
+        /** AccountDeletionResult */
+        AccountDeletionResult: {
+            /**
+             * Deleted At
+             * Format: date-time
+             */
+            deleted_at: string;
+        };
         /** AccountView */
         AccountView: {
             /**
@@ -4987,6 +5044,15 @@ export interface components {
             trial_ends_at?: string | null;
             /** Trial Activated At */
             trial_activated_at?: string | null;
+            /** Deleted At */
+            deleted_at?: string | null;
+            /** Deletion Reason */
+            deletion_reason?: ("NOT_NEEDED" | "TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHING" | "BUSINESS_CLOSED" | "OTHER") | null;
+            /**
+             * Deletion Note
+             * @default
+             */
+            deletion_note: string;
             /** Version */
             version: number;
             /**
@@ -5255,6 +5321,15 @@ export interface components {
             trial_ends_at?: string | null;
             /** Trial Activated At */
             trial_activated_at?: string | null;
+            /** Deleted At */
+            deleted_at?: string | null;
+            /** Deletion Reason */
+            deletion_reason?: ("NOT_NEEDED" | "TOO_EXPENSIVE" | "MISSING_FEATURES" | "SWITCHING" | "BUSINESS_CLOSED" | "OTHER") | null;
+            /**
+             * Deletion Note
+             * @default
+             */
+            deletion_note: string;
             /** Version */
             version: number;
             /**
@@ -11661,6 +11736,200 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    account_deletion_check_api_v1_companies__slug__account_deletion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionCheck"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    delete_account_api_v1_companies__slug__account_deletion_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionResult"];
+                };
             };
             /** @description Bad Request */
             400: {

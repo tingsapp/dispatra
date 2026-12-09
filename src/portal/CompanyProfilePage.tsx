@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Building2, Shield } from 'lucide-react';
 import { Field } from './ui';
 import { PasswordPage } from './PasswordPage';
+import { DeleteAccount } from './DeleteAccount';
+import { useWorkspaceAccount } from './WorkspaceAccount';
 import { PageHeader } from '../components/layout/PageHeader';
 import { CompanyIdentity } from '../components/settings/CompanyIdentity';
 import { companyAddress } from '../lib/serverCompanySettings';
@@ -37,6 +39,8 @@ function CompanyEditor() {
 
 export function CompanyProfilePage({ initialSection = 'company' }: { initialSection?: 'company' | 'security' }) {
   const [section, setSection] = useState<'company' | 'security'>(initialSection);
+  const workspace = useWorkspaceAccount()!;
+  const company = workspace.account.organization!;
   return <div className="app-page app-page-profile app-page-reading h-full w-full flex flex-col overflow-hidden font-sans">
     <PageHeader title="Profile" description="Company details and account security." />
     <div className="page-content h-12 bg-app-canvas flex items-center gap-2 shrink-0 overflow-x-auto">
@@ -45,7 +49,7 @@ export function CompanyProfilePage({ initialSection = 'company' }: { initialSect
     </div>
     <main className="page-content flex-1 overflow-y-auto py-6 space-y-6">
       <div hidden={section !== 'company'} className={section === 'company' ? 'profile-company-content flex flex-1 flex-col' : 'hidden'}><CompanyEditor /></div>
-      {section === 'security' && <PasswordPage plain />}
+      {section === 'security' && <div className="space-y-10"><PasswordPage plain /><div className="border-t border-slate-200 pt-8"><DeleteAccount slug={company.slug} company={company.name} /></div></div>}
     </main>
   </div>;
 }

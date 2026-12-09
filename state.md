@@ -1,3 +1,6 @@
+2026-12-09 Delete account on Profile → Security and the expired-trial account page: one button opens a popup that checks pending work (lists it and stops) or asks reason + password, then redirects to /login?account=deleted with a notice; admin shows "Deleted" with date and reason and hides Suspend/Activate. schema.d.ts regenerated.
+Checks: tsc ok; deleteAccount 2/2, platformAdmin 39/39, companyPayments 13/13; in the browser against a disposable DB: dialog, deletion and sign-in notice (the popup-check layout is covered by the component test only). Not deployed.
+
 2026-12-08 Delay reasons: custom reasons show a "Hold the order until dispatch resolves it" checkbox instead of the "Treated as" built-in dropdown. New reasons start unchecked (base Waiting for staff: plain delay, no hold, no notes); checking saves base Another issue (holds, driver describes it); a saved base is kept until toggled. No API change.
 Checks: tsc ok; build ok; settingsMailbox 6/6 (checkbox default and saved base), settings 85/85; checked in the dev server on a preview page at desktop and 375 px (toggles save OTHER / WAITING_FOR_STAFF, no horizontal scroll). Published 2026-12-08T18:47Z (api/state.md reason_hold_20261208).
 

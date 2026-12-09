@@ -601,3 +601,7 @@ Needs Attention shows a driver report's photos (Monitor sidebar: a photo count; 
 ## Driver-chosen next stop on the Monitor (2026-11-27)
 
 A driver's `route.resequenced` change refreshes routes, orders and the Monitor through the existing route sync, so the driver list's next stop, approaches and paths follow the new order. Dispatchers receive the "Stop order changed" notification, and the activity log names it. In an Order's Stops tab, a stop listed in the route's `plan.driver_moves` shows "Moved up by driver at HH:mm" (company time zone, accent text). The web driver portal keeps its planned-order flow.
+
+## Dispatcher account deletion (2026-12-09)
+
+Profile → Security (and the expired-trial account page) ends with a single Delete account button. It opens a popup that checks for pending work first: open orders, routes, unresolved issues or email orders awaiting review are listed with a Close button and no way to continue. With no pending work the popup asks why (six reasons; "Another reason" requires details, otherwise optional) and for the password, confirmed with "Confirm deletion"; a 409 re-runs the check. On success the browser cache is cleared and the user lands on `/login?account=deleted`, which shows a confirmation. Platform administration labels deleted companies "Deleted", shows the date and reason, and hides Suspend/Activate.

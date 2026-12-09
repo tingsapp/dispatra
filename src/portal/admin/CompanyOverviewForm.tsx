@@ -8,6 +8,7 @@ import { CompanyAccessButton } from './CompanyAccessButton';
 import { DispatcherDialog } from './DispatcherDialog';
 import { QueryState } from './QueryState';
 import { formatWhen, isConflict } from './format';
+import { DELETION_REASONS } from '../DeleteAccount';
 import { auditKey, companiesKey, companyKey, dispatchersKey } from './queryKeys';
 
 export function CompanyOverviewForm({ company }: { company: CompanyDetail }) {
@@ -79,8 +80,9 @@ function OverviewEditor({ company, account, onReload }: {
   return <form aria-label="Company overview" className="space-y-5" onSubmit={event => { event.preventDefault(); submit(); }}>
     <fieldset disabled={busy} className="space-y-5">
       <section className="space-y-5" aria-label="Company details">
-        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="app-section-title">Company details</h2><CompanyAccessButton company={company} disabled={dirty || save.isPending || reload.isPending} onBusyChange={setAccessBusy} /></div>
-        {company.trial_ends_at && !company.trial_activated_at && <p className="text-sm text-app-muted">{new Date(company.trial_ends_at).getTime() <= Date.now()
+        <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="app-section-title">Company details</h2>{!company.deleted_at && <CompanyAccessButton company={company} disabled={dirty || save.isPending || reload.isPending} onBusyChange={setAccessBusy} />}</div>
+        {company.deleted_at && <DeletionNotice company={company} />}
+        {!company.deleted_at && company.trial_ends_at && !company.trial_activated_at && <p className="text-sm text-app-muted">{new Date(company.trial_ends_at).getTime() <= Date.now()
           ? 'The 30-day trial has ended. Activate this company to restore access.'
           : `30-day trial ends ${formatWhen(company.trial_ends_at)}.`}</p>}
         <div className="grid gap-5 sm:grid-cols-2">
@@ -121,4 +123,12 @@ function OverviewEditor({ company, account, onReload }: {
 
 function Record({ label, value }: { label: string; value: string }) {
   return <div className="min-w-0 space-y-1"><dt className="text-app-muted">{label}</dt><dd className="break-words">{value}</dd></div>;
+}
+
+function DeletionNotice({ company }: { company: CompanyDetail }) {
+  const reason = DELETION_REASONS.find(option => option.value === company.deletion_reason)?.label ?? 'No reason recorded';
+  return <div role="status" className="rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
+    <p>The dispatcher deleted this company account {formatWhen(company.deleted_at)}. It can’t be activated again.</p>
+    <p className="mt-1">Reason: {reason}{company.deletion_note ? ` — “${company.deletion_note}”` : ''}</p>
+  </div>;
 }

@@ -7,6 +7,7 @@ import { WorkspaceRoleSelector } from '../components/home/WorkspaceRoleSelector'
 import { workspacePortals, type WorkspaceRole } from '../lib/workspaceEntry';
 import { ArrowLeft } from 'lucide-react';
 export function LoginPage({ portal, onLogin }: { portal: LoginInput['portal']; onLogin: (account: Account) => void }) {
+  const [deleted] = useState(() => new URLSearchParams(location.search).get('account') === 'deleted');
   const [login, setLogin] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<WorkspaceRole>(portal === 'customer' ? 'shipper' : portal === 'driver' ? 'driver' : 'dispatcher');
@@ -107,6 +108,7 @@ export function LoginPage({ portal, onLogin }: { portal: LoginInput['portal']; o
         <>
         <h1 id="login-title" className="text-center text-2xl font-medium tracking-tight">Sign in</h1>
         <p className="mt-2 text-center text-sm text-app-muted">Choose your role to access your workspace.</p>
+        {deleted && <p role="status" className="mt-4 rounded-lg bg-green-50 p-3 text-sm text-green-800">Your company account was deleted and everyone was signed out. Thank you for using Dispatra.</p>}
         <form onSubmit={submit} className="mt-6 space-y-5">
           <WorkspaceRoleSelector role={role} onChange={chooseRole} disabled={mutation.isPending} />
           <fieldset disabled={mutation.isPending} className="min-w-0 space-y-5">{credentials}</fieldset>

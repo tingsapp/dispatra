@@ -9,7 +9,7 @@ import { QueryState, StatusBadge } from './QueryState';
 import { CompanyLogo } from './CompanyLogo';
 import { CreateCompanyDialog } from './CreateCompanyDialog';
 import { companyPlanLabel } from '../../lib/workspaceEntry';
-import { formatWhen } from './format';
+import { companyInactiveLabel, formatWhen } from './format';
 import { companiesKey } from './queryKeys';
 
 type Status = NonNullable<CompanyFilter['status']> | 'ALL';
@@ -51,7 +51,7 @@ export function CompaniesPage({ creating, onCreatingChange, onOpen }: { creating
           <td className="font-medium"><div className="flex items-center gap-3"><CompanyLogo src={org.logo_url} /><span>{org.name}</span></div></td>
           <td className="text-app-muted">/{org.slug}/</td>
           <td className="text-app-muted">{companyPlanLabel(org.tms_workspace)}</td>
-          <td><StatusBadge active={org.active} inactiveLabel={org.workspace_enabled && org.payment_required ? "Payment required" : "Suspended"} /></td>
+          <td><StatusBadge active={org.active} inactiveLabel={companyInactiveLabel(org)} /></td>
           <td>{org.active_dispatcher_count} active{org.dispatcher_count > org.active_dispatcher_count ? ` · ${org.dispatcher_count - org.active_dispatcher_count} inactive` : ''}</td>
           <td className="text-app-muted">{formatWhen(org.created_at)}</td>
           <td><a href={`/admin/companies/${org.id}`} className="text-app-text hover:underline underline-offset-4" aria-label={`Manage ${org.name}`}
