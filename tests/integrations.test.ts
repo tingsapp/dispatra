@@ -194,7 +194,15 @@ test('TMS orders needing review show their reasons and can be retried or dismiss
   assert.ok(review.getByText("Service level 'WHITE GLOVE' does not match a Dispatra service"));
   await user.click(review.getByRole('button', { name: 'Retry TMS order TMS-1' }));
   assert.deepEqual(server.retried, ['a']);
+  // Dismissing asks first; Cancel keeps the order in review.
   await user.click(await screen.findByRole('button', { name: 'Dismiss TMS order TMS-2' }));
+  let popup = await screen.findByRole('alertdialog');
+  assert.ok(within(popup).getByText('Dismiss TMS order TMS-2?'));
+  await user.click(within(popup).getByRole('button', { name: 'Cancel' }));
+  assert.ok(server.inbox.some(row => row.id === 'b'));
+  await user.click(screen.getByRole('button', { name: 'Dismiss TMS order TMS-2' }));
+  popup = await screen.findByRole('alertdialog');
+  await user.click(within(popup).getByRole('button', { name: 'Dismiss order' }));
   await new Promise(resolve => setTimeout(resolve, 0));
   assert.equal(screen.queryByRole('region', { name: 'Orders needing review' }), null);
   assert.match(screen.getByText(/Requests are signed with HMAC-SHA256/).textContent!, /X-Signature/);

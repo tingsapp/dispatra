@@ -122,9 +122,12 @@ export const operations = {
   completeOrder: async (slug: string, order: Order) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/complete', { body: { version: order.version }, params: { path: entity(slug, order.id), header: mutation() } })),
   /** Waives or charges one stop's Extra time on a completed Order; the API reprices it and keeps the previous price. */
   decideExtraTime: async (slug: string, order: { id: string; version: number }, stopId: string, charge: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/extra-time', { body: { version: order.version, stop_id: stopId, charge }, params: { path: entity(slug, order.id), header: mutation() } })),
-  /** Closes a reported issue with the dispatcher's note; the API completes the order when nothing else is outstanding. */
+  /** The Order's unresolved reports; completing the Order resolves them. */
+  openIssues: async (slug: string, orderId: string) => unwrap(await client.GET('/api/v1/companies/{slug}/issues', { params: { path: company(slug), query: { order_id: orderId, resolved: false, limit: 100 } } })),
+  /** Closes a reported issue with the dispatcher's note; an order whose stops are all done completes with it. */
   resolveIssue: async (slug: string, issue: { id: string; version: number }, resolution: string) => unwrap(await client.POST('/api/v1/companies/{slug}/issues/{identity}/resolve', { body: { version: issue.version, resolution }, params: { path: entity(slug, issue.id), header: mutation() } })),
-  releaseRoute: async (slug: string, route: components['schemas']['RouteView']) => unwrap(await client.POST('/api/v1/companies/{slug}/routes/{identity}/release', { body: { version: route.version, generation: route.generation }, params: { path: entity(slug, route.id), header: mutation() } })),
+  /** Takes one Order off its planned route; the driver keeps the route's other Orders and an emptied route is released. */
+  unassignOrder: async (slug: string, order: Order) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/unassign', { body: { version: order.version }, params: { path: entity(slug, order.id), header: mutation() } })),
   orders: async (slug: string, after?: string, archived = false) => unwrap(await client.GET('/api/v1/companies/{slug}/orders', { params: { path: company(slug), query: { limit: 200, after, archived } } })),
   restoreOrder: async (slug: string, order: Order) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/restore', { body: { version: order.version }, params: { path: entity(slug, order.id), header: mutation() } })),
   quotes: async (slug: string, after?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/quotes', { params: { path: company(slug), query: { limit: 200, after } } })),

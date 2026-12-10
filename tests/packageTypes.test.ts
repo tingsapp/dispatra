@@ -32,12 +32,12 @@ test('choosing a type fills its saved size and weight and keeps unset values for
   assert.deepEqual(envelope.missingFields, []);
   const pallet = applyPackageType(blank, palletId, types);
   assert.deepEqual(pallet.missingFields, ['weightKg']);
-  assert.deepEqual([pallet.handlingUnit, pallet.palletsPerUnit], ['PALLET', 1]);
+  assert.equal(pallet.handlingUnit, 'PALLET');
   const fresh = applyPackageType({ ...blank, quantity: 0, missingFields: ['quantity', 'weightKg', 'lengthCm', 'widthCm', 'heightCm'] }, envelopeId, types);
   assert.deepEqual([fresh.quantity, fresh.missingFields], [1, []]);
   assert.equal(applyPackageType({ ...blank, quantity: 5 }, envelopeId, types).quantity, 5);
   const cleared = applyPackageType(pallet, null, types);
-  assert.deepEqual([cleared.packageTypeId, cleared.handlingUnit, cleared.palletsPerUnit, cleared.lengthCm], [null, undefined, 0, 122]);
+  assert.deepEqual([cleared.packageTypeId, cleared.handlingUnit, cleared.lengthCm], [null, undefined, 122]);
 });
 
 test('the package type is sent with the booking and read back from a saved order', () => {

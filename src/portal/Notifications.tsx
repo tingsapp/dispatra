@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertTriangle, Bell, CheckCircle2, Clock } from 'lucide-react';
 import { FloatingPanel } from '../components/ui/FloatingPanel';
 import { DialogCloseButton } from '../components/ui/Dialog';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { operations, type AppNotification } from '../operations/api';
 import { notificationsKey, syncKey, type SyncSummary } from './sync';
 
@@ -58,7 +59,7 @@ export function NotificationInbox<T extends InboxRow>({ rows, unread, loading, l
         {unread > 0 && <span className="px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 font-medium text-xs" aria-label={`${unread} unread`}>{unread}</span>}
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <ActionButton loading={readingAll} type="button" disabled={readingAll || !(unread > 0 || rows.some(row => !row.read_at))} onClick={() => onMarkAllRead()} className="text-xs font-medium text-slate-700 hover:text-slate-900 disabled:opacity-40">Mark all read</ActionButton>
+        <ActionButton loading={readingAll} type="button" disabled={readingAll || !(unread > 0 || rows.some(row => !row.read_at))} onClick={async () => { if (await confirmDialog({ title: 'Mark all notifications read?', message: 'Every notification in this list is marked read. They stay here, without the unread marker.', confirmLabel: 'Mark all read' })) onMarkAllRead(); }} className="text-xs font-medium text-slate-700 hover:text-slate-900 disabled:opacity-40">Mark all read</ActionButton>
         {onClose && <DialogCloseButton label="Close notifications" onClick={onClose} />}
       </div>
     </div>

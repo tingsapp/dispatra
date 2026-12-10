@@ -6,6 +6,7 @@ import { SidebarToggleIcon, WorkspaceIcon } from '../components/layout/Workspace
 import { AccountMenu } from '../components/layout/AccountMenu';
 import { useSidebarDrawer } from '../components/layout/useSidebarDrawer';
 import { NavBadge } from '../components/layout/NavBadge';
+import { ConfirmDialogHost } from '../components/ui/ConfirmDialog';
 
 const initials = (name: string) => name.trim().split(/[\s@.]+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('') || '?';
 
@@ -45,6 +46,7 @@ export function PortalShell({ company, login, primary, icon: Icon, settings, onH
   const menuButton = <button type="button" className={hidden ? 'app-icon-button' : 'hidden'} aria-hidden={!hidden} tabIndex={hidden ? 0 : -1} aria-label="Open menu" onClick={() => setOpen(true)}><SidebarToggleIcon className="h-4.5 w-4.5" strokeWidth={1.5} aria-hidden="true" /></button>;
 
   return <div className={`app-workspace app-portal-workspace ${monitorNav ? 'app-monitor-nav' : ''} ${map ? 'app-portal-map' : ''} relative flex h-dvh overflow-hidden bg-app-canvas text-app-text`} data-sidebar-open={open}>
+    <ConfirmDialogHost />
     {open && mobile && <button type="button" aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/20 sm:hidden" onClick={() => setOpen(false)} />}
     <aside ref={panelRef} role={open && mobile ? 'dialog' : undefined} aria-modal={open && mobile ? true : undefined} aria-label="Workspace sidebar" aria-hidden={hidden} inert={hidden} data-collapsed={collapsed}
       className={`app-workspace-sidebar app-portal-sidebar border-r border-app-border fixed inset-y-0 left-0 z-50 md:sticky md:top-0 transition-[width] duration-300 ${hidden ? 'hidden' : collapsed ? 'app-sidebar-rail' : ''}`}>

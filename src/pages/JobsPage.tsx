@@ -28,7 +28,7 @@ import { companySlugForCurrentPath } from '../lib/pageRoutes';
 import { allOperations, operations, type CatalogItem } from '../operations/api';
 import { catalogFromUi } from '../operations/pricingAdapters';
 import { assignableRoute, assignToDriver } from '../operations/assignment';
-import { draftToInput, emailDraftRow, inputToBooking, inputToDraftBooking, withMatchedZones } from '../operations/orderAdapters';
+import { draftToInput, driverNote, emailDraftRow, inputToBooking, inputToDraftBooking, withDriverNote, withMatchedZones } from '../operations/orderAdapters';
 import { OrderDetailsDialog } from '../components/orders/OrderDetailsDialog';
 import { ArchivedOrders } from '../components/orders/ArchivedOrders';
 import { EMAIL_DRAFT_STATUSES } from '../components/orders/EmailIntake';
@@ -227,8 +227,9 @@ export function JobsPage({
   const openEmailDraft = (email: EmailIntakeDetail) => {
     if (!livePricingCtx) { onNotification('Pricing data is still loading. Try again in a moment.', 'warning'); return; }
     setCreateMode('order'); setEditingOrder(null); setOrderFields({}); setFormErrors([]); pendingQuote.current = null; setPricingCtx(livePricingCtx);
-    setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(draftToInput({ ...email.draft, shipper_id: email.draft?.shipper_id ?? email.shipper_id }, email.extraction, livePricingCtx.billing.general), livePricingCtx.pricing.zones), taxCalculation: 'COMPANY' }));
-    setNewInstructions(String(email.draft?.internal_notes ?? '')); setNewDriverId('unassigned'); setEmailSource(email); setDraftMessage(''); setShowCreateModal(true);
+    const draft = draftToInput({ ...email.draft, shipper_id: email.draft?.shipper_id ?? email.shipper_id }, email.extraction, livePricingCtx.billing.general);
+    setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(draft, livePricingCtx.pricing.zones), taxCalculation: 'COMPANY' }));
+    setNewInstructions(driverNote(String(email.draft?.internal_notes ?? ''), draft.stops)); setNewDriverId('unassigned'); setEmailSource(email); setDraftMessage(''); setShowCreateModal(true);
   };
 
   const openDraft = async (id: string) => {
@@ -250,7 +251,7 @@ export function JobsPage({
     if (!slug || !emailSource || emailAction) return;
     setEmailAction(request ? 'request' : 'save'); setFormErrors([]); setDraftMessage('');
     try {
-      const saved = await operations.saveEmailDraft(slug, emailSource, inputToDraftBooking(newOrderInput, newInstructions, pricingCtx.billing.general.timeZone));
+      const saved = await operations.saveEmailDraft(slug, emailSource, inputToDraftBooking(withDriverNote(newOrderInput, newInstructions), '', pricingCtx.billing.general.timeZone));
       setEmailSource(saved);
       setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(draftToInput(saved.draft ?? {}), pricingCtx.pricing.zones), taxCalculation: 'COMPANY' }));
       if (request) {
@@ -377,7 +378,7 @@ export function JobsPage({
           if (driver.dutyStatus !== 'ON_DUTY' || driver.status === 'offline')
             throw new Error('The selected driver and vehicle must be available before assignment.');
         }
-        const booking = inputToBooking(bookedInput, newInstructions, pricingCtx.billing.general.timeZone);
+        const booking = inputToBooking(withDriverNote(bookedInput, newInstructions), '', pricingCtx.billing.general.timeZone);
         const previous = editingOrder ? orderQuery.data?.find(row => row.id === editingOrder.id) : undefined;
         const saved = previous ? await operations.updateOrder(slug, previous, booking)
           : emailSource ? await operations.createOrderFromEmail(slug, emailSource, booking) : await operations.createOrder(slug, booking);
@@ -698,16 +699,14 @@ export function JobsPage({
                       {/* Scheduled Window */}
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         {(() => {
-                          // Pickup time with its window end, then the last delivery's window, dotted like Pickup → Delivery (which also holds the stop count).
+                          // Pickup ready time, then the last delivery's window, dotted like Pickup → Delivery (which also holds the stop count).
                           const zone = pricingCtx.billing.general.timeZone, scheduled = job.pricingInput?.scheduledAt ?? job.scheduledTime;
-                          const pickup = job.pricingInput?.stops.find(stop => stop.type === 'PICKUP');
                           const drop = [...(job.pricingInput?.stops ?? [])].reverse().find(stop => stop.type === 'DROPOFF');
-                          const pickupEnd = instant(scheduled) && instant(pickup?.windowEnd) && dayOf(pickup.windowEnd, zone) === dayOf(scheduled, zone) && pickup.windowEnd !== scheduled ? `–${clockTime(pickup.windowEnd, zone)}` : '';
                           const delivery = drop ? windowText(drop.windowStart, drop.windowEnd, zone) : '';
                           return <>
                             <div className="flex items-center gap-1.5 text-slate-700 font-medium" title="Pickup">
                               <span className="w-2 h-2 rounded-full bg-emerald-500 flex-none" aria-hidden="true" />
-                              {scheduleText(scheduled, zone)}{pickupEnd}
+                              {scheduleText(scheduled, zone)}
                             </div>
                             {delivery && <div className="mt-1 flex items-center gap-1.5 text-slate-500" title="Delivery">
                               <span className="w-2 h-2 rounded-full bg-app-accent flex-none" aria-hidden="true" />
@@ -850,10 +849,12 @@ export function JobsPage({
                       <p className="text-xs text-slate-500 mt-1">{editingOrder ? 'Driver choice never changes the shipper price.' : 'Uses the vehicle attached to the selected driver.'}</p>
                     </div>
                     <div>
-                      <label className="block font-medium text-slate-700 mb-1">Instructions</label>
+                      <label htmlFor="order-driver-notes" className="block font-medium text-slate-700 mb-1">Notes for driver</label>
                       <textarea
+                        id="order-driver-notes"
                         rows={2}
-                        placeholder="e.g. Liftgate required, call receiver 10m before arrival."
+                        maxLength={2000}
+                        placeholder="e.g. Dock 3, call on arrival. The driver sees this at every stop."
                         value={newInstructions}
                         onChange={(e) => setNewInstructions(e.target.value)}
                         className="app-input w-full"

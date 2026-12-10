@@ -42,8 +42,9 @@ function wallParts(at: string | Date, timeZone: string) {
     clock: wall ? (at as string).slice(11, 16) : `${parts.hour}:${parts.minute}` };
 }
 
-/** Why a pickup at `at` is outside company hours, or undefined when open. Mirrors the API's `closed_reason`, which stays authoritative. */
-export function closedReason(at: string | Date, timeZone: string, workHours: WorkDay[] = DEFAULT_WORK_HOURS, holidays: Holiday[] = []): string | undefined {
+/** Why a pickup at `at` is outside company hours, or undefined when open; `dayOnly` (Same-Day) checks just holidays and closed weekdays.
+ *  Mirrors the API's `closed_reason`, which stays authoritative. */
+export function closedReason(at: string | Date, timeZone: string, workHours: WorkDay[] = DEFAULT_WORK_HOURS, holidays: Holiday[] = [], dayOnly = false): string | undefined {
   const local = wallParts(at, timeZone);
   if (!local || workHours.length !== 7) return undefined;
   const holiday = holidays.find(item => item.date === local.date);
@@ -51,6 +52,7 @@ export function closedReason(at: string | Date, timeZone: string, workHours: Wor
   const day = workHours[local.weekday];
   const name = DAY_NAMES[day.day];
   if (!day.open) return `Closed on ${name}s.`;
+  if (dayOnly) return undefined;
   const start = day.start ?? '06:00', end = clockLabel(day.end ?? '19:00');
   return start <= local.clock && local.clock < end ? undefined : `${name} pickups are ${start}–${end}.`;
 }

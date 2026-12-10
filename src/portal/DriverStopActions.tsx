@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Camera, Check, MapPin, MessageSquare, Route as RouteIcon, TriangleAlert } from 'lucide-react';
 import { operations } from '../operations/api';
+import { confirmDialog, type ConfirmOptions } from '../components/ui/ConfirmDialog';
 import type { DriverDayStop, DriverRoute } from './driverDayPlan';
 import { ARRIVAL_LOCATION_ERROR, driverRouteStep, googleDirections, isCurrentStopNearby, issueReady, nextVisit, pickupQuantities, podReady, stepHere, type DriverFix, type DriverStep, type DriverStepKind } from './driverStopStep';
 import { Button, Notice } from './ui';
@@ -9,6 +10,9 @@ import { Button, Notice } from './ui';
 const STEP_ICONS: Record<DriverStepKind, typeof RouteIcon> = { start: RouteIcon, navigate: RouteIcon, pickup: RouteIcon, arrive: MapPin, finish: Check, sync: RouteIcon };
 const tooLate = (error: unknown) => error instanceof Error && error.message.toLowerCase().includes('too late')
   ? new Error('This order cannot start because its delivery time has passed. Ask dispatch to update it.') : error;
+
+/** Asked before the finished route closes, from the stop step and the order dialog. */
+export const FINISH_ROUTE: ConfirmOptions = { title: 'Complete route?', message: 'All stops are done. The route closes and can’t be reopened.', confirmLabel: 'Complete route' };
 
 export interface DriverStepPort {
   slug: string;
@@ -33,6 +37,9 @@ export function useDriverStopSteps({ slug, shareLocation, locate, onStartRoute, 
   };
   const run = async (row: DriverDayStop, route: DriverRoute, step: DriverStep) => {
     if (busy || step.disabled) return;
+    if (step.kind === 'finish' && !(await confirmDialog(FINISH_ROUTE))) return;
+    if (step.kind === 'pickup' && !(await confirmDialog({ title: `Complete pickup for ${row.order.number}?`,
+      message: 'All items at this pickup are marked loaded and directions open to your next stop. This can’t be undone.', confirmLabel: 'Complete pickup' }))) return;
     // Directions open in a tab reserved during the click, so the browser does not block it after the request.
     const tab = step.kind === 'navigate' || step.kind === 'pickup' ? window.open('', '_blank') : null;
     if (tab) tab.opener = null;

@@ -48,6 +48,13 @@ stub('updateDriverProfile', (_slug: unknown, body: { version: number; phone: str
 const mount = () => render(React.createElement(QueryClientProvider, { client: client() },
   React.createElement(DriverPortal, { slug: 'acme', company: 'Acme Logistics', login: 'dana@example.com', onLogout: () => calls.push('logout'), loggingOut: false, logoutError: null })));
 
+/** Answers the shared confirmation popup after checking its title. */
+const answer = async (user: ReturnType<typeof userEvent.setup>, title: string, label: string) => {
+  const popup = await screen.findByRole('alertdialog');
+  assert.ok(within(popup).getByText(title));
+  await user.click(within(popup).getByRole('button', { name: label }));
+};
+
 test('company timezone controls driver list and stop dates when the browser is in Pakistan', async () => {
   const user = userEvent.setup({ document });
   const scheduled = { ...order, scheduled_at: '2026-10-20T19:30:00Z', stops: order.stops.map((stop, i) => ({ ...stop, window_start: i === 0 ? '2026-10-20T19:30:00Z' : null, window_end: i === 1 ? '2026-10-21T01:00:00Z' : null })) };
@@ -85,7 +92,13 @@ test('driver sidebar lists Orders, Chat and Profile and ends with a Logout card 
   await waitFor(() => assert.equal(toggle.getAttribute('aria-checked'), 'true'));
   const header = screen.getByRole('banner', { name: 'Workspace header' });
   const bell = within(header).getByRole('button', { name: 'Notifications' });
+  // Going off duty asks first; Cancel keeps the driver on duty.
   await user.click(toggle);
+  await answer(user, 'Go off duty?', 'Cancel');
+  assert.equal(calls.includes('endDuty'), false);
+  assert.equal(toggle.getAttribute('aria-checked'), 'true');
+  await user.click(toggle);
+  await answer(user, 'Go off duty?', 'Go off duty');
   await waitFor(() => assert.ok(calls.includes('endDuty')));
   await waitFor(() => assert.equal(screen.getByRole('switch', { name: 'Duty status' }).getAttribute('aria-checked'), 'false'));
   assert.ok(screen.getByText('Off duty'));
@@ -158,6 +171,7 @@ test('location sharing starts from Start route and stops locally even when End D
     await waitFor(() => assert.equal(calls.filter(call => call === 'driverLocation').length, 1));
     assert.equal(calls.includes('startDuty'), false, 'reuse dispatcher-started duty after driver opts in');
     await user.click(screen.getByRole('switch', { name: 'Duty status' }));
+    await answer(user, 'Go off duty?', 'Go off duty');
     await screen.findByRole('alert');
     await new Promise(resolve => setTimeout(resolve, 0));
     assert.equal(calls.filter(call => call === 'driverLocation').length, 1, 'going Off Duty must not trigger another upload');
@@ -354,6 +368,9 @@ test('stop actions run the driver app’s route step: Start, Navigate, confirm a
     const pickup = await within(timeline).findByRole('button', { name: 'Navigate to destination' });
     assert.ok(within(timeline).getByText('Tapping Navigate confirms all items at this pickup are loaded.'));
     await user.click(pickup);
+    // Loading completes the pickup, so it asks before the directions tab opens.
+    assert.equal(loaded, undefined);
+    await answer(user, 'Complete pickup for DCO-1001?', 'Complete pickup');
     await waitFor(() => assert.deepEqual(loaded, ['v0', { quantities: { i1: 2 }, recipient_name: '', unattended: false, safe_placement: false, evidence_ids: [] }]));
 
     assert.equal(tab.location.href.includes('100%20Main'), false, 'directions after loading skip the completed pickup');
@@ -391,6 +408,29 @@ test('an arrived delivery uploads POD from its stop; a completed delivery shows 
     const done = await screen.findByRole('list', { name: "Today's stops" });
     assert.ok(await within(done).findByText('POD submitted'));
     assert.ok(within(done).getByRole('button', { name: 'Complete' }));
+  } finally { stub('driverOrders', [order]); stub('driverRoutes', [route]); }
+});
+
+test('Complete closes the finished route only after the driver confirms', async () => {
+  const user = userEvent.setup({ document }); calls.length = 0;
+  const at = new Date().toISOString();
+  const finished = { ...route, status: 'IN_PROGRESS', started_at: at, plan: { live_updates_supported: true },
+    stops: route.stops.map(visit => ({ ...visit, status: 'COMPLETED', arrived_at: at, completed_at: at })) };
+  stub('driverOrders', [{ ...order, scheduled_at: at }]);
+  stub('driverRoutes', [finished]);
+  stub('finishRoute', finished);
+  history.replaceState(null, '', '/acme/driver');
+  try {
+    mount();
+    const timeline = await screen.findByRole('list', { name: "Today's stops" });
+    const complete = await within(timeline).findByRole('button', { name: 'Complete' });
+    await waitFor(() => assert.equal((complete as HTMLButtonElement).disabled, false));
+    await user.click(complete);
+    await answer(user, 'Complete route?', 'Cancel');
+    assert.equal(calls.includes('finishRoute'), false);
+    await user.click(complete);
+    await answer(user, 'Complete route?', 'Complete route');
+    await waitFor(() => assert.ok(calls.includes('finishRoute')));
   } finally { stub('driverOrders', [order]); stub('driverRoutes', [route]); }
 });
 

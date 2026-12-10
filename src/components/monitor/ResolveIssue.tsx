@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button } from '../ui/button';
+import { confirmDialog } from '../ui/ConfirmDialog';
 import type { NeedsAttentionItem } from '../../types';
 
 export type ResolveIssueHandler = (item: NeedsAttentionItem, resolution: string) => Promise<void>;
@@ -11,6 +12,7 @@ export function ResolveIssue({ item, onResolve }: { item: NeedsAttentionItem; on
   const [error, setError] = useState('');
   if (!item.issue || !onResolve) return null;
   const save = async () => {
+    if (!(await confirmDialog({ title: `Resolve issue on ${item.jobNumber}?`, message: 'The issue closes with your note. If nothing else is outstanding, the order completes.', confirmLabel: 'Mark resolved' }))) return;
     setError('');
     try { await onResolve(item, note.trim()); setOpen(false); setNote(''); }
     catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not resolve this issue. Try again.'); }

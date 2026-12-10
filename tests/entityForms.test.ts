@@ -234,7 +234,8 @@ test('vehicle form combines type pricing, required dimensions and equipment chec
   const {saveVehicleProfile}=await import('../src/lib/vehicleStorage'); saveVehicleProfile(saved,profile,[]); assert.equal(loadVehicles()[0].maxStops,12);
 });
 test('multi-stop editor: inline contact and phone per stop, ready-at sets the schedule, added pickups keep item links', async()=>{
-  const ctx=loadPricingContext(); const initial={...createDefaultOrderInput(ctx),rateCardOverrideId:'rc_org_standard'}; let changed=initial;
+  // Direct keeps an editable delivery time (Same-Day sets it, windowed services derive it).
+  const ctx=loadPricingContext(); const initial={...createDefaultOrderInput(ctx),rateCardOverrideId:'rc_org_standard',serviceId:ctx.catalogue.services.find(s=>s.code==='DIRECT')!.id}; let changed=initial;
   function Form(){const [value,setValue]=React.useState(initial);return React.createElement(OrderPricingForm,{value,ctx,snapshot:priceOrder(value,ctx),showStopAddresses:true,onChange:v=>{changed=v;setValue(v);}});}
   const user=userEvent.setup({document});render(React.createElement(Form));
   for (const heading of ['Shipper, Service & Vehicle', 'Stops', 'Packages']) assert.ok(screen.getByRole('heading',{name:heading}));
@@ -262,7 +263,7 @@ test('multi-stop editor: inline contact and phone per stop, ready-at sets the sc
   assert.equal(changed.accessorials.some(a => a.accessorialId === ctx.catalogue.accessorials.find(item => item.code === 'DG')?.id),false);
 });
 test('new order drop-off calendar begins at its linked pickup date', async()=>{
-  const ctx=loadPricingContext(); const initial=createDefaultOrderInput(ctx);
+  const ctx=loadPricingContext(); const initial={...createDefaultOrderInput(ctx),serviceId:ctx.catalogue.services.find(s=>s.code==='DIRECT')!.id};
   const zone=ctx.billing.general.timeZone ?? 'America/Vancouver';
   const {organizationTime}=await import('../src/lib/organizationWorkflows');
   const today=organizationTime(new Date(),zone)!.day;

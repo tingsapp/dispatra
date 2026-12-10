@@ -173,6 +173,9 @@ test('server attention marks a late open order without changing its lifecycle', 
   const order = { id: 'o1', version: 1, number: 'O-1', shipper_id: 'S', billing_shipper_id: 'S', service_id: booking.service_id, route_id: null, source: 'DISPATCHER', status: 'ASSIGNED',
     scheduled_at: booking.scheduled_at, completed_at: null, created_at: '2026-01-01T00:00:00Z', booking: {}, facts: { ...booking, adjustments: [], accessorials: [] }, pricing: { status: 'PRICED', stage: 'ESTIMATE', lines: [], context: {} } } as never;
   assert.equal(orderToUi(order, [], [], []).status, 'on_time');
+  // A Same-Day Order's times are suggestions: assigned, it reads Assigned rather than On Time.
+  const sameDay = [{ id: (order as { service_id: string }).service_id, kind: 'SERVICE', code: 'SAME_DAY', active: true, version: 1, data: { name: 'Same-Day' } }] as never;
+  assert.deepEqual([orderToUi(order, [], [], []).statusLabel, orderToUi(order, [], sameDay, []).statusLabel], ['On Time', 'Assigned']);
   const late = orderToUi(order, [], [], [], undefined, [{ kind: 'DUE', description: 'Scheduled pickup time reached; pickup is still pending.' }, { kind: 'LATE_START', description: 'Pickup deadline passed; no arrival.' }]);
   assert.deepEqual([late.status, late.statusLabel, late.lifecycleStatus, late.riskText], ['late_start', 'Pickup Missed', 'ASSIGNED', 'Pickup deadline passed; no arrival.']);
   assert.deepEqual(orderAttention(late).map(row => row.flag), ['LATE_START']);

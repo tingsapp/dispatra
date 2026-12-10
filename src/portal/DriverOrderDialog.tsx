@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Phone } from 'lucide-react';
 import { operations } from '../operations/api';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
+import { FINISH_ROUTE } from './DriverStopActions';
 import { ORDER_LIFECYCLE_LABELS, type OrderLifecycle } from '../domain/operations';
 import { formatWhen } from '../components/orders/OrderDossierSections';
 import { evidenceUrl } from '../components/orders/ProofOfDelivery';
@@ -14,7 +16,8 @@ import { DriverChoiceBadges } from './DriverChoiceBadges';
 import { driverReportProblem, reasonsForStop, toggleReason, useReportReasons } from './driverReportOptions';
 import { Button, Notice } from './ui';
 import { formatPhone, phoneHref } from '../lib/phone';
-import type { DriverOrder, DriverRoute as Route, DriverVisit as Visit } from './driverDayPlan';
+import { withOpenIssues } from '../components/orders/openIssues';
+import { openIssuesAt, type DriverOrder, type DriverRoute as Route, type DriverVisit as Visit } from './driverDayPlan';
 
 const statusLabel = (status: string) => ORDER_LIFECYCLE_LABELS[status as OrderLifecycle] ?? status;
 const contentBase64 = (file: File) => new Promise<string>((resolve, reject) => {
@@ -71,9 +74,9 @@ export function DriverOrderDialog({ timeZone, slug, order, orders, route, online
         {!done && route?.status === 'IN_PROGRESS' && needsReview && <div className="space-y-3"><p>When safely stopped, review the remaining stops to enable compatible assignments during delivery.</p><ol className="list-decimal pl-5">{route.stops.filter(v => v.status !== 'COMPLETED').map(v => <li key={v.id}>{v.stop.address.text}</li>)}</ol><Button type="button" disabled={busy} onClick={() => call(() => operations.acknowledgeRoute(slug, route, reviewKey.current))}>Acknowledge updated route</Button></div>}
         {!done && route?.status === 'IN_PROGRESS' && !needsReview && <>
           {nextOrder && <p className="text-slate-600">Next stop is on order <button type="button" className="font-medium text-app-accent hover:underline" onClick={() => onOpen(nextOrder.id)}>{nextOrder.number}</button>. Complete stops in the planned order.</p>}
-          <ol className="space-y-3">{visits.map(visit => <VisitControls key={visit.id} slug={slug} route={route} visit={visit} current={next?.id === visit.id} onChange={refresh} />)}</ol>
+          <ol className="space-y-3">{visits.map(visit => <VisitControls key={visit.id} slug={slug} orderNumber={order.number} openIssues={openIssuesAt(route, order, visit)} route={route} visit={visit} current={next?.id === visit.id} onChange={refresh} />)}</ol>
         </>}
-        {route?.status === 'IN_PROGRESS' && !needsReview && route.stops.every(visit => visit.status === 'COMPLETED') && <Button type="button" disabled={busy} onClick={() => call(() => onFinishRoute(route))}>Complete job</Button>}
+        {route?.status === 'IN_PROGRESS' && !needsReview && route.stops.every(visit => visit.status === 'COMPLETED') && <Button type="button" disabled={busy} onClick={() => void confirmDialog(FINISH_ROUTE).then(ok => { if (ok) void call(() => onFinishRoute(route)); })}>Complete job</Button>}
       </section>
         </div> },
         { id: 'message', label: 'Message', content: <OrderChat slug={slug} orderId={order.id} orderNumber={order.number} driverOnly /> },
@@ -82,7 +85,7 @@ export function DriverOrderDialog({ timeZone, slug, order, orders, route, online
   </Dialog>;
 }
 
-export function VisitControls({ slug, route, visit, current, report = true, onChange }: { slug: string; route: Route; visit: Visit; current: boolean; report?: boolean; onChange: () => Promise<unknown> }) {
+export function VisitControls({ slug, orderNumber, openIssues = [], route, visit, current, report = true, onChange }: { slug: string; orderNumber: string; openIssues?: string[]; route: Route; visit: Visit; current: boolean; report?: boolean; onChange: () => Promise<unknown> }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const [recipient, setRecipient] = useState('');
@@ -138,7 +141,9 @@ export function VisitControls({ slug, route, visit, current, report = true, onCh
         {(unattended || visit.stop.photo_required) && <label className="block text-sm">{unattended ? 'Delivery photo' : 'Required delivery photo'}<input className="app-input mt-1 w-full" type="file" accept="image/png,image/jpeg" capture="environment" disabled={busy} onChange={event => void uploadPhoto(event.target.files?.[0])} /></label>}
         {photo && <img src={evidenceUrl(slug, photo.id)} alt="Saved delivery photo" className="h-24 rounded-lg border border-slate-200 bg-white object-contain" />}
       </>}
-      <Button type="button" disabled={busy || !proofReady} onClick={() => call(() => operations.completeStop(slug, route, visit.id, { quantities, recipient_name: unattended ? '' : recipient.trim(), unattended, safe_placement: unattended && safePlacement, evidence_ids: unattended ? (photo ? [photo.id] : []) : evidenceIds }))}>Confirm {dropoff ? 'delivery' : 'pickup'}</Button>
+      <Button type="button" disabled={busy || !proofReady} onClick={() => void confirmDialog(withOpenIssues(dropoff
+        ? { title: `Complete delivery for ${orderNumber}?`, message: 'Your proof of delivery is submitted and this delivery is marked completed. This can’t be undone.', confirmLabel: 'Complete delivery' }
+        : { title: `Complete pickup for ${orderNumber}?`, message: 'All items at this pickup are marked loaded. This can’t be undone.', confirmLabel: 'Complete pickup' }, openIssues)).then(ok => ok && call(() => operations.completeStop(slug, route, visit.id, { quantities, recipient_name: unattended ? '' : recipient.trim(), unattended, safe_placement: unattended && safePlacement, evidence_ids: unattended ? (photo ? [photo.id] : []) : evidenceIds })))}>Confirm {dropoff ? 'delivery' : 'pickup'}</Button>
     </div>}
   </li>;
 }

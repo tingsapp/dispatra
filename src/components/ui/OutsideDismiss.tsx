@@ -21,11 +21,17 @@ export function useOutsideDismissScope() {
   return useContext(OutsideDismissContext)?.ids.join(' ');
 }
 
+/** A confirmation opened from a menu or popover sits above it; answering it must not close that menu. */
+const inConfirmation = (target: EventTarget | null) => target instanceof Element && !!target.closest('[data-confirm-layer]');
+const confirmationOpen = () => typeof document !== 'undefined' && !!document.querySelector('[data-confirm-layer]');
+
 /** Fallback when map, table or dialog event handlers prevent Radix's bubbling listener from running. */
-export function useOutsideDismissContent({ ref, onPointerDownOutside, onInteractOutside, onCloseAutoFocus }: {
+export function useOutsideDismissContent({ ref, onPointerDownOutside, onInteractOutside, onFocusOutside, onEscapeKeyDown, onCloseAutoFocus }: {
   ref?: Ref<HTMLDivElement>;
   onPointerDownOutside?: (event: OutsideEvent) => void;
   onInteractOutside?: (event: OutsideEvent | CustomEvent<{ originalEvent: FocusEvent }>) => void;
+  onFocusOutside?: (event: CustomEvent<{ originalEvent: FocusEvent }>) => void;
+  onEscapeKeyDown?: (event: KeyboardEvent) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
   const scope = useContext(OutsideDismissContext);
@@ -53,7 +59,7 @@ export function useOutsideDismissContent({ ref, onPointerDownOutside, onInteract
       pointer = undefined;
       const target = event.target;
       const id = latest.current.scope?.ids.at(-1);
-      if (!(target instanceof Element) || !id || target.closest('[data-outside-dismiss-scope]')?.getAttribute('data-outside-dismiss-scope')?.split(' ').includes(id)) return;
+      if (!(target instanceof Element) || !id || inConfirmation(target) || target.closest('[data-outside-dismiss-scope]')?.getAttribute('data-outside-dismiss-scope')?.split(' ').includes(id)) return;
       // Let normal Radix dismissal and the clicked control finish first. Never consume the outside click.
       queueMicrotask(() => {
         if (!node.isConnected || node.dataset.state !== 'open' || handled.current.has(originalEvent)) return;
@@ -70,7 +76,9 @@ export function useOutsideDismissContent({ ref, onPointerDownOutside, onInteract
   return {
     ref: setRef,
     'data-outside-dismiss-scope': scope?.ids.join(' '),
-    onPointerDownOutside: (event: OutsideEvent) => { handled.current.add(event.detail.originalEvent); onPointerDownOutside?.(event); },
+    onPointerDownOutside: (event: OutsideEvent) => { handled.current.add(event.detail.originalEvent); if (inConfirmation(event.detail.originalEvent.target)) event.preventDefault(); onPointerDownOutside?.(event); },
+    onFocusOutside: (event: CustomEvent<{ originalEvent: FocusEvent }>) => { if (inConfirmation(event.detail.originalEvent.target)) event.preventDefault(); onFocusOutside?.(event); },
+    onEscapeKeyDown: (event: KeyboardEvent) => { if (confirmationOpen()) event.preventDefault(); onEscapeKeyDown?.(event); },
     onCloseAutoFocus: (event: Event) => { onCloseAutoFocus?.(event); if (outsideClose.current) event.preventDefault(); },
   };
 }

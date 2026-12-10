@@ -3,6 +3,7 @@ import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '../ui/button';
+import { confirmDialog } from '../ui/ConfirmDialog';
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from '../ui/Dialog';
 import { Select } from '../ui/Select';
 import { Switch } from '../ui/Switch';
@@ -92,7 +93,7 @@ export function IntakeDialog({ slug, id, onClose, onChanged, onNotification, onC
       </>}
     </DialogBody>
     {row && <DialogFooter note={row.status === 'NEEDS_REVIEW' ? 'Completing opens the order form with everything the agent found.' : undefined}>
-      {open && <Button type="button" variant="outline" disabled={busy} onClick={() => act('Email discarded.', () => operations.discardEmailIntake(slug, row))}>Discard</Button>}
+      {open && <Button type="button" variant="outline" disabled={busy} onClick={async () => { if (await confirmDialog({ title: 'Discard this email?', message: 'It leaves the review queue and won’t become an order. Its draft edits are lost.', confirmLabel: 'Discard email', tone: 'danger' })) await act('Email discarded.', () => operations.discardEmailIntake(slug, row)); }}>Discard</Button>}
       {(open || row.status === 'DISCARDED') && row.status !== 'UNKNOWN_SENDER' && <Button type="button" variant="outline" disabled={busy} onClick={() => act('The Order agent is reading the email again.', () => operations.retryEmailIntake(slug, row))}>Read again</Button>}
       {open && row.draft && row.shipper_id && <Button type="button" disabled={busy} onClick={() => onCompleteDraft({ intake: { id: row.id, version: row.version }, draft: row.draft! })}>Complete order</Button>}
       {row.status === 'ORDER_CREATED' && row.order_number && <Button type="button" onClick={() => onShowOrder(row.order_number!)}>Show order</Button>}

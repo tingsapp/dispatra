@@ -1,6 +1,6 @@
 import { shipperAssignment } from './shipperAssignment';
 import type { Job } from '../types';
-import type { OrderAttentionReason } from '../domain/operations';
+import { ORDER_LIFECYCLE_LABELS, type OrderAttentionReason } from '../domain/operations';
 import type { PricingOrderInput, PricingSnapshot, ChargeLine, PricingPackageInput, Zone } from '../types/pricing';
 import type { Order, Shipper, RateCard, CatalogItem, Booking, EmailIntake, DraftBooking, DraftShipment } from './api';
 import { streetAddress } from './adapters';
@@ -28,9 +28,9 @@ export function orderToInput(order: Order): PricingOrderInput {
     stops: facts.stops.map(stop => ({
       id: stop.id, type: stop.kind, label: stop.address.text, zoneId: null, residential: false, waitMinutes: 0,
       contactName: stop.contact_name, contactPhone: stop.phone, instructions: stop.instructions, liftgate: stop.liftgate,
-      // Kept through edits: the booking form has no photo control, so re-saving must not drop either rule.
-      unattendedAllowed: stop.unattended_allowed, ...(stop.photo_required && { podRequirement: 'PHOTO' as const }),
-      windowStart: stop.window_start ?? undefined, windowEnd: stop.window_end ?? undefined,
+      // Kept through edits: the booking form has no photo control, so re-saving must not drop the rule.
+      ...(stop.photo_required && { podRequirement: 'PHOTO' as const }),
+      windowStart: stop.window_start ?? undefined, windowEnd: stop.kind === 'DROPOFF' ? stop.window_end ?? undefined : undefined,
       latitude: stop.address.latitude, longitude: stop.address.longitude, city: stop.address.city, countryCode: stop.address.country, provinceCode: stop.address.province,
       postalCode: stop.address.postal_code,
       pickupIds: stop.kind === 'DROPOFF' ? [...new Set(facts.items.filter(item => item.delivery_id === stop.id).map(item => item.pickup_id))] : undefined,
@@ -39,7 +39,7 @@ export function orderToInput(order: Order): PricingOrderInput {
     packages: facts.items.map(item => ({ id: item.id, quantity: item.quantity, weightKg: Number(item.weight_kg),
       lengthCm: Number(item.length_cm), widthCm: Number(item.width_cm), heightCm: Number(item.height_cm),
       declaredValue: 0, description: item.description, fragile: item.fragile, pickupStopId: item.pickup_id, deliveryStopId: item.delivery_id, packageTypeId: item.package_type_id ?? null,
-      handlingUnit: item.pallets > 0 ? 'PALLET' : undefined, palletsPerUnit: item.pallets,
+      handlingUnit: item.pallets > 0 ? 'PALLET' : undefined,
       handlingTags: item.dangerous_goods ? ['DANGEROUS_GOODS'] : [],
     })),
     accessorials: facts.accessorials.map(a => ({ accessorialId: a.id, quantity: Number(a.quantity) })),
@@ -138,21 +138,23 @@ export function orderToUi(order: Order, shippers: Shipper[], catalog: CatalogIte
   const pickup = order.facts.stops.find(stop => stop.kind === 'PICKUP');
   const drop = [...order.facts.stops].reverse().find(stop => stop.kind === 'DROPOFF');
   const status = validStatus(order.status);
+  // Same-Day times are suggestions: the API never flags it late, and it is not called On Time either.
+  const sameDay = service?.code === 'SAME_DAY';
   // A missed delivery outranks a missed pickup, which outranks a delivery only planned late; none changes the lifecycle.
   const late = attention?.find(row => row.kind === 'AT_RISK' && row.deadline) ?? attention?.find(row => row.kind === 'LATE_START') ?? attention?.find(row => row.kind === 'AT_RISK');
   const visualStatus = late ? late.kind === 'AT_RISK' ? 'at_risk' : 'late_start' : status === 'COMPLETED' ? 'completed' : status === 'NEW' ? 'no_driver' : 'on_time';
   return {
     id: order.id, version: order.version, jobNumber: order.number, lifecycleStatus: status,
     creationSource: order.source, externalReference: order.facts.external_reference,
-    status: visualStatus, statusLabel: late ? late.kind === 'LATE_START' ? 'Pickup Missed' : late.deadline ? 'Delivery Missed' : 'Delivery at Risk' : status === 'NEW' ? 'No Driver' : status === 'COMPLETED' ? 'Completed' : 'On Time',
+    status: visualStatus, statusLabel: late ? late.kind === 'LATE_START' ? 'Pickup Missed' : late.deadline ? 'Delivery Missed' : 'Delivery at Risk' : status === 'NEW' ? 'No Driver' : status === 'COMPLETED' ? 'Completed' : sameDay ? ORDER_LIFECYCLE_LABELS[status] : 'On Time',
     riskText: late?.description ?? order.pricing.review_reason ?? undefined, attention,
     customerName: shipper?.name ?? 'Unknown shipper', customerPhone: shipper?.phone ?? '', customerEmail: shipper?.email,
     pickupAddress: pickup?.address.text ?? '', dropoffAddress: drop?.address.text ?? '',
-    scheduledTime: order.scheduled_at, jobType: service?.data.name ?? (loadSizeLabel(order.facts.load_size) || 'Delivery'), serviceLevel: service?.data.name,
+    scheduledTime: order.scheduled_at, jobType: service?.data.name ?? (loadSizeLabel(order.facts.load_size) || 'Delivery'), serviceLevel: service?.data.name, sameDay,
     assignedDriverId: assignment?.driver_id, serviceId: order.service_id ?? undefined, customerId: order.shipper_id,
     vehicleId: order.facts.vehicle_type_id ?? null, loadSize: order.facts.load_size ?? null, routeId: order.route_id ?? undefined,
     cargoWeight: `${order.facts.items.reduce((sum, item) => sum + item.quantity * Number(item.weight_kg), 0).toFixed(1)} kg`,
-    stopsCount: order.facts.stops.length, handlingInstructions: order.facts.internal_notes,
+    stopsCount: order.facts.stops.length, handlingInstructions: driverNote(order.facts.internal_notes, order.facts.stops),
     lat: drop?.address.latitude ?? NaN, lng: drop?.address.longitude ?? NaN,
     pricingInput: orderToInput(order), pricing: priceToUi(order.pricing, order.facts, order.created_at, rates.find(rate => rate.id === order.pricing.rate_card_id)),
     createdAt: order.created_at, completedAt: order.completed_at ?? undefined,
@@ -160,6 +162,13 @@ export function orderToUi(order: Order, shippers: Shipper[], catalog: CatalogIte
 }
 
 /** Preserve all stop and item links when the form is submitted to the API. */
+/** The order's one note for the driver: its saved order notes and every stop's notes, each text once (2026-12-10). */
+export const driverNote = (notes: string | null | undefined, stops: Array<{ instructions?: string | null }>) =>
+  [...new Set([notes, ...stops.map(stop => stop.instructions)].map(text => text?.trim()).filter((text): text is string => !!text))].join('\n');
+
+/** Drivers read notes per stop, so the order's note goes on every stop. */
+export const withDriverNote = (input: PricingOrderInput, note: string): PricingOrderInput => ({ ...input, stops: input.stops.map(stop => ({ ...stop, instructions: note.trim() })) });
+
 export function inputToBooking(input: PricingOrderInput, notes = '', timeZone = 'America/Vancouver'): Booking {
   if (!input.scheduledAt || Number.isNaN(new Date(input.scheduledAt).getTime())) throw new Error('Choose a valid pickup date and time.');
   const fields = loadFields(input.loadSize);
@@ -198,15 +207,16 @@ function serializeBooking(input: PricingOrderInput, notes: string, timeZone: str
     scheduled_at: instant(input.scheduledAt),
     stops: input.stops.map(stop => ({ id: stopIds.get(stop.id)!, kind: stop.type, address: partial ? { text: stop.label ?? '', city: stop.city ?? '', province: stop.provinceCode ?? '', postal_code: stop.postalCode ?? '', country: stop.countryCode === 'US' || postalCountry(stop.postalCode) === 'US' ? 'US' as const : 'CA' as const, latitude: stop.latitude ?? null, longitude: stop.longitude ?? null } : streetAddress(stop.label ?? '', undefined, { latitude: stop.latitude ?? null, longitude: stop.longitude ?? null, city: stop.city, province: stop.provinceCode, postalCode: stop.postalCode, country: stop.countryCode }),
       contact_name: stop.contactName ?? '', phone: stop.contactPhone ?? '', instructions: stop.instructions ?? '',
-      window_start: stop.windowStart ? bookingInstant(stop.windowStart, timeZone) : null, window_end: stop.windowEnd ? bookingInstant(stop.windowEnd, timeZone) : null,
-      // Without stated minutes the API uses the company's planned stop time for the load size.
-      ...(stop.handlingMinutes != null && { service_minutes: stop.handlingMinutes }), unattended_allowed: stop.type === 'DROPOFF' && !!stop.unattendedAllowed, photo_required: stop.podRequirement === 'PHOTO' || stop.podRequirement === 'PHOTO_AND_SIGNATURE', liftgate: stop.liftgate ?? false })),
+      window_start: stop.windowStart ? bookingInstant(stop.windowStart, timeZone) : null, window_end: stop.type === 'DROPOFF' && stop.windowEnd ? bookingInstant(stop.windowEnd, timeZone) : null,
+      // The API sets each stop's minutes from the company's planned stop time for the load size, and lets every drop-off be left unattended.
+      unattended_allowed: stop.type === 'DROPOFF', photo_required: stop.podRequirement === 'PHOTO' || stop.podRequirement === 'PHOTO_AND_SIGNATURE', liftgate: stop.liftgate ?? false })),
     items: input.packages.map(item => ({ id: /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(item.id) ? item.id : crypto.randomUUID(),
       pickup_id: stopIds.get(item.pickupStopId ?? (pickups.length === 1 ? pickups[0].id : '')) ?? null, delivery_id: stopIds.get(item.deliveryStopId ?? (drops.length === 1 ? drops[0].id : '')) ?? null,
       // A full truckload line is one load whose weight is the line total.
       quantity: fullTruck ? 1 : packageValue(item, 'quantity'), weight_kg: fullTruck ? null : packageValue(item, 'weightKg'),
       length_cm: size(item, 'lengthCm'), width_cm: size(item, 'widthCm'), height_cm: size(item, 'heightCm'),
-      pallets: item.palletsPerUnit ?? (item.handlingUnit === 'PALLET' ? 1 : 0), fragile: item.fragile ?? false,
+      // Qty is the pallet count: each piece of a palletized package is one pallet.
+      pallets: item.handlingUnit === 'PALLET' ? 1 : 0, fragile: item.fragile ?? false,
       dangerous_goods: item.handlingTags?.includes('DANGEROUS_GOODS') ?? false, description: item.description ?? '', package_type_id: fullTruck ? null : item.packageTypeId ?? null })),
     accessorials: input.accessorials.map(a => ({ id: a.accessorialId, quantity: a.quantity })),
     distance_km: input.routeKm, estimated_minutes: input.estimatedMinutes,

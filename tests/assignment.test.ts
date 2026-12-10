@@ -20,12 +20,12 @@ test('a vehicle attached to a different active route cannot be reused', () => {
   assert.throws(() => assignableRoute([route('PLANNED', 'driver-2')], 'driver-1', 'vehicle-1'), /another active route/);
 });
 
-test('closed and executing orders cannot release a route or request assignment', async () => {
+test('closed and executing orders cannot be unassigned or request assignment', async () => {
   const { changeAssignment, assignToDriver } = await import('../src/operations/assignment');
   const { operations, allOperations } = await import('../src/operations/api');
-  const originals = { release: operations.releaseRoute, assign: operations.assignOrder, routes: allOperations.routes };
+  const originals = { unassign: operations.unassignOrder, assign: operations.assignOrder, routes: allOperations.routes };
   let calls = 0;
-  operations.releaseRoute = async () => { calls++; throw new Error('Unexpected release'); };
+  operations.unassignOrder = async () => { calls++; throw new Error('Unexpected unassign'); };
   operations.assignOrder = async () => { calls++; throw new Error('Unexpected assignment'); };
   allOperations.routes = async () => { calls++; return []; };
   try {
@@ -36,22 +36,29 @@ test('closed and executing orders cannot release a route or request assignment',
       await assert.rejects(assignToDriver('acme', order, 'driver-2', 'vehicle-2'), /Only unassigned/);
     }
     assert.equal(calls, 0);
-  } finally { operations.releaseRoute = originals.release; operations.assignOrder = originals.assign; allOperations.routes = originals.routes; }
+  } finally { operations.unassignOrder = originals.unassign; operations.assignOrder = originals.assign; allOperations.routes = originals.routes; }
 });
 
-test('unassigning releases the planned route without requesting a new assignment', async () => {
+test('unassigning takes only this order off its planned route without requesting a new assignment', async () => {
   const { changeAssignment } = await import('../src/operations/assignment');
   const { operations } = await import('../src/operations/api');
-  const originals = { release: operations.releaseRoute, assign: operations.assignOrder };
+  const originals = { unassign: operations.unassignOrder, assign: operations.assignOrder };
   const calls: string[] = [];
-  operations.releaseRoute = (async (_slug: string, released: Route) => { calls.push(`release:${released.id}`); return released; }) as typeof operations.releaseRoute;
+  operations.unassignOrder = (async (_slug: string, order: components['schemas']['OrderView']) => { calls.push(`unassign:${order.id}`); return {}; }) as typeof operations.unassignOrder;
   operations.assignOrder = async () => { calls.push('assign'); throw new Error('Unexpected assignment'); };
   try {
     const order = { id: 'order-1', status: 'ASSIGNED', route_id: 'route-1', booking: {} } as components['schemas']['OrderView'];
     await changeAssignment('acme', order, null, null, route('PLANNED'));
-    assert.deepEqual(calls, ['release:route-1']);
+    assert.deepEqual(calls, ['unassign:order-1']);
     await assert.rejects(changeAssignment('acme', order, null, null, { ...route('PLANNED'), locked: true }), /unlocked planned route/);
     await assert.rejects(changeAssignment('acme', { ...order, status: 'NEW', route_id: null }, null, null), /already unassigned/);
-    assert.deepEqual(calls, ['release:route-1']);
-  } finally { operations.releaseRoute = originals.release; operations.assignOrder = originals.assign; }
+    assert.deepEqual(calls, ['unassign:order-1']);
+  } finally { operations.unassignOrder = originals.unassign; operations.assignOrder = originals.assign; }
+});
+
+test('the confirmation says how many orders stay on the driver’s route', async () => {
+  const { keptOnRoute } = await import('../src/operations/assignment');
+  assert.equal(keptOnRoute(1), '');
+  assert.equal(keptOnRoute(2), ' The driver keeps the other order on the route.');
+  assert.equal(keptOnRoute(4), ' The driver keeps the other 3 orders on the route.');
 });

@@ -9,16 +9,16 @@ const {render,screen,cleanup}=await import('@testing-library/react');
 const {default:userEvent}=await import('@testing-library/user-event');
 const {OrderPricingForm}=await import('../src/components/pricing/OrderPricingForm');
 const {loadPricingContext,priceOrder,createBookingInput}=await import('../src/lib/orderPricing');
-const {addHours,readyNowIfUnscheduled,windowedStops}=await import('../src/lib/serviceWindow');
+const {addHours,readyNowIfUnscheduled,sameDayStops,windowedStops}=await import('../src/lib/serviceWindow');
 const {catalogFromUi,catalogToService}=await import('../src/operations/pricingAdapters');
 import type {PricingOrderInput} from '../src/types/pricing';
 afterEach(()=>{cleanup();localStorage.clear();});
 
 const zone='America/Vancouver', ctx=loadPricingContext();
 const service=(code:string)=>ctx.catalogue.services.find(s=>s.code===code)!;
-function setup(code:string,pickupAt?:string){
- const base=createBookingInput(ctx);let current:PricingOrderInput={...base,serviceId:service(code).id,scheduledAt:pickupAt??null,scheduledEndAt:null,
-  stops:base.stops.map(s=>({...s,label:'100 Main St, Vancouver, BC V6A 2S5',windowStart:s.type==='PICKUP'?pickupAt:undefined,windowEnd:undefined}))};
+function setup(code:string,pickupAt?:string,edit=(input:PricingOrderInput)=>input){
+ const base=createBookingInput(ctx);let current:PricingOrderInput=edit({...base,serviceId:service(code).id,scheduledAt:pickupAt??null,scheduledEndAt:null,
+  stops:base.stops.map(s=>({...s,label:'100 Main St, Vancouver, BC V6A 2S5',windowStart:s.type==='PICKUP'?pickupAt:undefined,windowEnd:undefined}))});
  function Form(){const[value,setValue]=React.useState(current);current=value;return <OrderPricingForm value={value} onChange={setValue} ctx={ctx} snapshot={priceOrder(value,ctx)} showStopAddresses />;}
  render(<Form/>);
  return {user:userEvent.setup({document}),get current(){return current;}};
@@ -46,13 +46,20 @@ test('only a service with no window books an untimed order as ready now',()=>{
  assert.equal(readyNowIfUnscheduled({...base,loadSize:'FTL',serviceId:service('SAME_DAY').id,scheduledAt:null},ctx.catalogue.services,now).scheduledAt,null);
 });
 
-test('Same-Day marks both times optional; a windowed service shows a read-only delivery time',async()=>{
+test('Same-Day leaves the pickup time optional and sets a read-only delivery time; a windowed service too',async()=>{
+ const optionalTimes=()=>screen.queryAllByText('(optional)').length;
  setup('SAME_DAY');
- assert.equal(screen.getAllByText('(optional)').length,2);
- assert.ok(screen.getByRole('button',{name:/Stop 2 deliver by date/}));
+ assert.equal(optionalTimes(),1);
+ assert.equal(screen.queryByRole('button',{name:/Stop 2 deliver by date/}),null);
+ assert.equal(screen.getByRole('textbox',{name:'Stop 2 deliver by'}).textContent,'Set from the pickup time');
+ cleanup();
+ // A saved or emailed Same-Day order opens with its delivery at 17:00 on the pickup day, whatever was sent.
+ const saved=setup('SAME_DAY','2026-12-10T11:00',input=>({...input,stops:input.stops.map(s=>s.type==='DROPOFF'?{...s,windowEnd:'2026-12-12T15:00'}:s)}));
+ assert.equal(saved.current.stops.find(s=>s.type==='DROPOFF')!.windowEnd,'2026-12-10T17:00');
+ assert.match(screen.getByRole('textbox',{name:'Stop 2 deliver by'}).textContent!,/17:00/);
  cleanup();
  setup('PRIORITY_2H');
- assert.equal(screen.queryByText('(optional)'),null);
+ assert.equal(optionalTimes(),0);
  assert.equal(screen.queryByRole('button',{name:/Stop 2 deliver by date/}),null);
  assert.equal(screen.getByRole('textbox',{name:'Stop 2 deliver by'}).textContent,'Set from the pickup time');
  cleanup();
@@ -78,6 +85,40 @@ test('a windowed delivery time follows the pickup however the form got it, and a
  render(<OrderPricingForm value={saved} onChange={()=>{changes++;}} ctx={ctx} snapshot={priceOrder(saved,ctx)} showStopAddresses />);
  await new Promise(resolve=>setTimeout(resolve,0));
  assert.equal(changes,0);
+});
+
+test('a Same-Day drop-off is suggested for 17:00 on its pickup date, or end of day after a later pickup',()=>{
+ const stops=createBookingInput(ctx).stops.map(s=>s.type==='PICKUP'?{...s,windowStart:'2026-12-03T07:00'}:s);
+ const due=(edited:typeof stops)=>sameDayStops(edited,zone).find(s=>s.type==='DROPOFF')!.windowEnd;
+ assert.equal(due(stops),'2026-12-03T17:00');
+ assert.equal(due(stops.map(s=>s.type==='DROPOFF'?{...s,windowEnd:'2026-12-05T15:30'}:s)),'2026-12-03T17:00');
+ assert.equal(due(stops.map(s=>s.type==='PICKUP'?{...s,windowStart:'2026-12-03T18:00'}:s)),'2026-12-03T23:59');
+ assert.equal(due(stops.map(s=>({...s,windowStart:undefined}))),undefined);
+ const unchanged=stops.map(s=>s.type==='DROPOFF'?{...s,windowEnd:'2026-12-03T17:00'}:s);
+ assert.deepEqual(sameDayStops(unchanged,zone),unchanged);
+});
+
+test('the form has no stop notes, package description or pallet count: Qty counts pallets',()=>{
+ setup('SAME_DAY','2026-12-10T07:00');
+ for(const label of [/notes for driver/,/Package 1 description/,/Package 1 pallets/])assert.equal(screen.queryByLabelText(label),null);
+ cleanup();
+});
+
+test('Same-Day picks up from 07:00 and suggests delivery by 17:00 that day; switching to Same-Day moves it',async()=>{
+ const form=setup('SAME_DAY');
+ await form.user.click(screen.getByRole('button',{name:/Stop 1 ready at date/}));
+ const calendar=screen.getByRole('dialog',{name:/Stop 1 ready at date calendar/});
+ const later=Array.from(calendar.querySelectorAll('button')).filter(b=>!b.hasAttribute('disabled')&&/^\d+$/.test(b.textContent!.trim())).at(-1)!;
+ await form.user.click(later);
+ const pickup=form.current.stops.find(s=>s.type==='PICKUP')!.windowStart!, drop=form.current.stops.find(s=>s.type==='DROPOFF')!.windowEnd;
+ assert.match(pickup,/T07:00$/);
+ assert.equal(drop,`${pickup.slice(0,10)}T17:00`);
+ assert.equal(form.current.scheduledEndAt,drop);
+ cleanup();
+ const rush=setup('PRIORITY_2H','2026-12-03T10:00');
+ await rush.user.click(screen.getByRole('combobox',{name:'Service'}));
+ await rush.user.click(screen.getByRole('option',{name:service('SAME_DAY').name}));
+ assert.equal(rush.current.stops.find(s=>s.type==='DROPOFF')!.windowEnd,'2026-12-03T17:00');
 });
 
 test('a service keeps its time window through the API catalogue adapters',()=>{

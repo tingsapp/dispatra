@@ -13,7 +13,7 @@ import { closedReason } from '../lib/operatingCalendar';
 import { bookingInstant } from '../operations/time';
 import type { PricingContext } from '../lib/pricingEngine';
 import type { PricingOrderInput } from '../types/pricing';
-import { readyNowIfUnscheduled } from '../lib/serviceWindow';
+import { bookedService, isSameDay, readyNowIfUnscheduled } from '../lib/serviceWindow';
 
 type BookingDriver = { id: string; name: string };
 
@@ -45,8 +45,10 @@ export function ShipperOrderDialog({ slug, ctx, initial, editing, drivers, rateC
       if (!draft && !booked.loadSize) throw new Error('Choose a load size.');
       if (!editing) { const scheduleErrors = validateBookingSchedule(booked, timeZone); if (scheduleErrors.length) throw new Error(scheduleErrors.join(' ')); }
       const zone = timeZone ?? 'America/Vancouver';
-      const closed = booked.scheduledAt && (!editing || bookingInstant(booked.scheduledAt, zone) !== new Date(editing.scheduled_at).toISOString()) && closedReason(booked.scheduledAt, zone, ctx.billing.general.workHours, ctx.billing.general.holidays);
-      if (closed) throw new Error(`${closed} Choose a pickup time when we're open.`);
+      // A Same-Day pickup time is a suggestion, so only its day must be open.
+      const sameDay = isSameDay(bookedService(booked, ctx.catalogue.services));
+      const closed = booked.scheduledAt && (!editing || bookingInstant(booked.scheduledAt, zone) !== new Date(editing.scheduled_at).toISOString()) && closedReason(booked.scheduledAt, zone, ctx.billing.general.workHours, ctx.billing.general.holidays, sameDay);
+      if (closed) throw new Error(`${closed} Choose a pickup ${sameDay ? 'day' : 'time'} when we're open.`);
       const booking = inputToShipperBooking(booked, timeZone);
       if (draft) {
         const shipment = inputToDraftShipment(booked, timeZone);

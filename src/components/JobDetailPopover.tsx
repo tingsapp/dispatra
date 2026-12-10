@@ -27,6 +27,7 @@ import {
 import { Job, Driver, EligibleDriver } from '../types';
 import { ELIGIBLE_DRIVERS } from '../data/mockData';
 import { describePrice } from '../lib/orderPricing';
+import { driverNote } from '../operations/orderAdapters';
 import { useMapPopupPlacement } from './monitor/useMapPopupPlacement';
 
 const visitLabel = (status?: string) => status ? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ') : 'Not started';
@@ -135,10 +136,8 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
   const driver = drivers.find(row => row.id === job.assignedDriverId);
   const requested = drivers.find(row => row.id === job.pricingInput?.preferredDriverId);
   const attention = orderAttention(job);
-  const notes = [
-    ...(job.handlingInstructions?.trim() ? [{ label: 'Handling instructions', text: job.handlingInstructions.trim() }] : []),
-    ...stops.flatMap((stop, index) => stop.instructions?.trim() ? [{ label: `${index + 1}. ${stop.type === 'PICKUP' ? 'Pickup' : 'Drop-off'} instructions`, text: stop.instructions.trim() }] : []),
-  ];
+  const note = driverNote(job.handlingInstructions, stops);
+  const notes = note ? [{ label: 'Notes for driver', text: note }] : [];
 
   // Closing parent menu closes children and grand-child
   const handleParentClose = () => {

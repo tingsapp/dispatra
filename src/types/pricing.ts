@@ -195,8 +195,6 @@ export interface PricingStopInput extends StopOperations {
 }
 
 export interface PricingPackageInput extends ItemOperations {
-  /** Physical pallet count per unit, preserved from imported/email bookings. */
-  palletsPerUnit?: number;
   id: string;
   /** Company Package Type; describes the item and never changes price. */
   packageTypeId?: string | null;

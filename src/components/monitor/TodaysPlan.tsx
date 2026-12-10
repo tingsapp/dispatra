@@ -80,7 +80,8 @@ export function TodaysPlan({ reviewNotice, attentionItems = [], onLocateOrder, o
             {visibleOrders.map(job => {
               const drop = job.pricingInput?.stops.find(stop => stop.type === 'DROPOFF');
               const deliveryTime = drop?.windowEnd ?? drop?.windowStart;
-              const when = deliveryTime ? `Due ${displayTime(deliveryTime)}` :
+              // A Same-Day delivery time is a suggestion, not a deadline.
+              const when = deliveryTime ? `${job.sameDay ? 'Suggested by' : 'Due'} ${displayTime(deliveryTime)}` :
                 job.pricingInput?.scheduledAt || job.scheduledTime ? `Scheduled ${displayTime(job.pricingInput?.scheduledAt || job.scheduledTime)}` : 'Delivery time not set';
               const driverName = drivers.find(driver => driver.id === job.assignedDriverId)?.name ?? job.driverName;
               const statusLabel = lifecycleLabel(job);

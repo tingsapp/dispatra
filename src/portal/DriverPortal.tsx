@@ -11,6 +11,7 @@ import { formatWhen } from '../components/orders/OrderDossierSections';
 import { SearchInput } from '../components/ui/SearchInput';
 import { Select } from '../components/ui/Select';
 import { Switch } from '../components/ui/Switch';
+import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { CompanyChatPage } from '../components/chat/CompanyChatDialog';
 import { useCompanyChannel, useChatInbox } from '../chat/api';
 import { PortalShell } from './PortalShell';
@@ -72,6 +73,10 @@ export function DriverPortal({ slug, company, login, onLogout, loggingOut, logou
     onMutate: () => setDutyError(undefined), onError: setDutyError,
     onSettled: () => Promise.all([cache.invalidateQueries({ queryKey: ['driver-profile', slug] }), cache.invalidateQueries({ queryKey: ['driver-routes', slug] })]),
   });
+  const changeDuty = async (next: boolean) => {
+    if (!next && !(await confirmDialog({ title: 'Go off duty?', message: 'Location sharing stops and dispatch can’t assign you orders until you go on duty again.', confirmLabel: 'Go off duty' }))) return;
+    duty.mutate(next);
+  };
   const startSharing = async () => {
     const current = profile.data?.duty;
     if (!current) throw new Error('Go On Duty before starting this route.');
@@ -129,7 +134,7 @@ export function DriverPortal({ slug, company, login, onLogout, loggingOut, logou
     navigation={driverPages.map(item => ({ ...item, href: `${base}/${item.path}`, current: item.path === page.path, badge: item.path === 'messages' ? unreadMessages : item.path === 'orders' ? orderUnread : 0 }))}
     footer={collapsed => <div className={`mt-1 flex items-center py-3 ${collapsed ? 'justify-center' : 'justify-between px-3'}`} title={collapsed ? dutyLabel : undefined}>
       <span className={collapsed ? 'sr-only' : `text-sm font-normal ${online ? 'text-app-text' : 'text-slate-700'}`}>{duty.isPending ? (duty.variables ? 'Going on duty…' : 'Going off duty…') : dutyLabel}</span>
-      <Switch checked={online} aria-label="Duty status" disabled={!profile.data || duty.isPending} onCheckedChange={next => duty.mutate(next)} />
+      <Switch checked={online} aria-label="Duty status" disabled={!profile.data || duty.isPending} onCheckedChange={next => void changeDuty(next)} />
     </div>}
     headerActions={<NotificationBell slug={slug} surface={page.path === 'dashboard' ? 'white' : true} onOpen={row => { if (row.conversation_id) setNotificationChat(row.conversation_id); else go(base); }} />}
     onNavigate={go} onHome={() => go(base)} onSettings={() => go(`${base}/profile`)} onLogout={onLogout} loggingOut={loggingOut}>

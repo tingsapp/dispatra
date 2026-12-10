@@ -164,6 +164,16 @@ test('shows saved delivery deadline, current driver, destination and customer wi
   assert.equal(within(row).queryByText(/ETA/), null);
 });
 
+test('a Same-Day delivery time reads as a suggestion, not a deadline', () => {
+  const today = companyDay(new Date(), zone);
+  const job = { ...order('same-day', 'NEW', `${today}T07:00`), sameDay: true };
+  job.pricingInput = { stops: [{ id: 'drop', type: 'DROPOFF', windowEnd: `${today}T17:00` }] } as Job['pricingInput'];
+  render(<TodaysPlan jobs={[job]} attentionIds={new Set()} timeZone={zone} onRetry={() => {}} onSelectOrder={() => {}} />);
+  const row = within(screen.getByRole('list')).getByRole('button');
+  assert.ok(within(row).getByText(/^Suggested by \d\d:\d\d$/));
+  assert.equal(within(row).queryByText(/^Due /), null);
+});
+
 test('labels schedule fallback and missing driver and time honestly', () => {
   const today = companyDay(new Date(), zone);
   const job = order('schedule', 'NEW', `${today}T09:00`);

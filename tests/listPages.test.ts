@@ -24,7 +24,7 @@ const { loadPricingContext, createDefaultOrderInput } = await import('../src/lib
 const { loadCustomers, saveCustomers } = await import('../src/lib/customerStorage');
 const noop = () => {};
 afterEach(() => { cleanup(); localStorage.clear(); });
-test('late orders carry missed pickup and delivery chips under the order number and both windows under Scheduled Window', () => {
+test('late orders carry missed pickup and delivery chips under the order number; Scheduled Window shows the ready time and delivery deadline', () => {
   const attention = [{ kind: 'LATE_START', description: 'Pickup window ended Nov 27, 12:00 PM MST; no pickup recorded.', deadline: '2026-11-27T19:00:00Z' }, { kind: 'AT_RISK', description: 'Delivery deadline Nov 27, 4:00 PM MST passed; not delivered.', deadline: '2026-11-27T23:00:00Z' },
     { kind: 'OPERATIONAL', description: 'Arrival deadline passed.' }, { kind: 'NO_DRIVER', description: 'No driver fits.' }];
   const input = createDefaultOrderInput(loadPricingContext());
@@ -43,9 +43,9 @@ test('late orders carry missed pickup and delivery chips under the order number 
   assert.equal(within(status).queryByText(/passed; not delivered/), null);
   assert.equal(within(schedule).queryByText(/missed/), null);
   const zone = loadPricingContext().billing.general.timeZone;
-  const clock = (value: string) => new Date(value).toLocaleTimeString('en-CA', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: zone });
   const full = (value: string) => new Date(value).toLocaleString('en-CA', { dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23', timeZone: zone });
-  assert.equal(within(schedule).getByTitle('Pickup').textContent, `${full('2026-11-27T18:00:00Z')}–${clock('2026-11-27T19:00:00Z')}`);
+  // A pickup has a ready time only; an older saved pickup end is not shown.
+  assert.equal(within(schedule).getByTitle('Pickup').textContent, full('2026-11-27T18:00:00Z'));
   assert.equal(within(schedule).getByTitle('Delivery').textContent, `by ${full('2026-11-27T23:00:00Z')}`, 'Delivery shows its date and time like the pickup');
   assert.equal(document.body.textContent?.includes('stops on manifest'), false);
   assert.ok(within(fineRow.querySelectorAll('td')[2] as HTMLElement).getByText('+2 more stops'));

@@ -1,3 +1,33 @@
+2026-12-10 Same-Day Deliver by is read-only: always 17:00 on the latest linked pickup's date (23:59 after a later pickup), recomputed on open; note "delivered the same day as the pickup". entityForms editor tests now use Direct.
+Checks: tsc ok; serviceWindow, operatingCalendar, emailDraftForm, orderFormLinks, loadSize, datePickers, entityForms and 13 more pass. Browser: New Order, Same-Day, pickup Dec 11 07:00 gave a locked Deliver by Dec 11, 2026, 17:00 (not saved).
+
+2026-12-10 Order form: package Description and Pallets each removed; Qty counts pallets (a Pallet-type piece books `pallets: 1`, others 0; `palletsPerUnit` gone); a saved description still names the item for the driver. API email intake books pallets the same way.
+Checks: tsc ok; serviceWindow, unattendedDelivery, packageTypes, emailDraftForm, orderFormLinks, loadSize, emailOrders, shipperOrders pass (see run); API intake_resolution 17/17.
+
+2026-12-10 Order notes: per-stop note fields removed; the form's last box is Notes for driver (`driverNote` merges saved order and stop notes; saving writes it to every stop, internal notes empty); details show Notes for driver.
+Checks: tsc ok; serviceWindow, unattendedDelivery, listPages, emailOrders, emailDraftForm, monitorReview, shipperOrders, orderFormLinks, orderVehicle, entityForms, quotation, dialogDismissal, todaysPlan: 169 pass. chatWorkspace hangs (first failure is chat history paging), not checked. Browser (demo DDO-3967, desktop and 375px): no stop note fields, Notes for driver at the end, package description "Small Office Printer" now visible.
+
+2026-12-10 Order form hides nothing saved: pickup has Ready at only (saved pickup ends dropped, so a moved date no longer fails "Time window end precedes start"); per-stop Notes for driver; package Description and Pallets each; order box renamed Internal notes; stop minutes no longer sent.
+Checks: tsc ok (client, driver); related tests serviceWindow, listPages, unattendedDelivery, emailDraftForm, orderFormLinks, loadSize, packageTypes, operatingCalendar and 12 more pass; addressAutocomplete fails as before. Browser not checked yet.
+
+2026-12-10 Unassign/change driver for one Order calls `operations.unassignOrder` instead of releasing the route; confirmations name the Order and say how many orders the driver keeps (`keptOnRoute`). schema.d.ts regenerated.
+Checks: tsc ok; assignment 6/6; build ok. Not clicked through in the browser.
+
+2026-12-10 Shipper portal: a Same-Day pickup is refused only on a holiday or closed weekday ("Choose a day when we're open"), any hour otherwise; `closedReason(..., dayOnly)`.
+Checks: tsc ok; related tests operatingCalendar 5/5, shipperOrders, serviceWindow, addressAutocomplete, entityForms, unattendedDelivery, pricing, unitDefaults, orderFormLinks, loadSize, emailDraftForm all pass.
+
+2026-12-10 Same-Day: picked pickup date starts at 07:00, drop-off suggested for 17:00 that day (also on adding a drop-off or switching service; fixed a switch to a no-window service reapplying the old window); an assigned Same-Day order reads Assigned/In progress, not On Time, and Today's Plan shows its delivery as "Suggested by" rather than "Due". Order form has no unattended checkbox. Yesterday's all-services lateness removal reverted: late flags come from the API, which omits them on Same-Day.
+Checks: tsc ok; related tests only (serviceWindow, datePickers, addressAutocomplete, entityForms, unitDefaults, pricing, emailDraftForm, shipperOrders, unattendedDelivery, loadSize, orderFormLinks, operatingCalendar, todaysPlan, listPages, monitorMarkers, entities) all pass; build ok; full suite not run; browser (2026-12-09): demo Same-Day order on Dec 10 gave Ready 07:00 / Deliver by 17:00, no unattended control. Choosing a Service option sometimes closes the New Order dialog (other session's OutsideDismiss work?), not investigated.
+
+2026-12-09 When to charge footnote and reserved names follow the new platform reason names (Traffic delay, Safety concern, Other issue).
+Checks: settingsMailbox 6/6, openIssues 2/2; browser: the demo company's 11 reasons show the new names.
+
+2026-12-09 Final-action confirmations: shared confirmDialog now asks before Complete pickup/delivery/route and Off duty (web driver portal), Resolve issue, Mark all read, TMS Dismiss, email Discard and reason Delete; order Complete/Cancel titles name the order. Host mounted in PortalShell; popovers stay open under the confirm (OutsideDismiss), which sits at z-[180].
+Checks: tsc ok; 80/84 test files pass (driverPortal 23, platformAdmin 40, integrations 11, settingsMailbox 6, resolveIssue 5); companyLogin and addressAutocomplete fail identically on clean HEAD, chatWorkspace passes alone (timed out under load); browser (disposable DB, 375px and 1280px): pickup, POD, route, off-duty, cancel-order and reason popups, Cancel changes nothing.
+
+2026-12-09 Settings › Extra time section renamed When to charge; hold labels and the custom-reason hold checkbox removed; platform reasons hidden (footnote, reserved names); carrier rows drop the "Carrier reasons are never charged." label (the select stays locked to Don’t charge). Complete order and the web driver's completing delivery confirm list the order's open issues (ConfirmDialog `items`). schema.d.ts regenerated.
+Checks: tsc ok; settingsMailbox 6/6, new openIssues 2/2, entityForms 36/36, dialogDismissal 21/21, driverPortal 23/23, resolveIssue 5/5, unattendedDelivery 2/2. Browser on the restarted local API: When to charge shows the 11 company reasons, footnote, no hold labels; Complete order on DDO-3967 listed an open issue (injected in-page; local data had none) and was cancelled. Web driver delivery confirm not seen (no route at a final drop-off). Not deployed.
+
 2026-12-09 Admin recovery of deleted company accounts: deleted companies show a read-only Overview with a Recover account popup (prefilled dispatcher email, editable when taken). schema.d.ts regenerated.
 Checks: tsc ok; build ok; platformAdmin 40/40, deleteAccount 2/2, companyLogin 4/4 (the sign-in notice now reads window.location); per-file scan: addressAutocomplete driver-suggestion test fails, not touched here; agentMonitor flaky under load. Browser: read-only deleted Overview, Recover popup at 375 px, normal Overview after recovery.
 

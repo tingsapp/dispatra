@@ -44,6 +44,8 @@ export interface Order extends OrderOperations {
   assignedDriverId?: string;
   driverName?: string;
   serviceLevel?: string;
+  /** Same-Day service: its pickup and delivery times are suggestions, never deadlines. */
+  sameDay?: boolean;
   cargoDescription?: string;
   cargoWeight?: string;
   palletCount?: number;

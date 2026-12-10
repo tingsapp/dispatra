@@ -9,7 +9,6 @@ import { Activity, Building2, CreditCard, CircleDollarSign, Plus, Wrench, Plug, 
 import { api, type Account } from '../api';
 import { PortalShell } from '../PortalShell';
 import { Button, Notice } from '../ui';
-import { ConfirmDialogHost } from '../../components/ui/ConfirmDialog';
 import { adminHref, adminRoute, type AdminRoute } from './adminRoutes';
 import { CompaniesPage } from './CompaniesPage';
 import { CompanyDetailPage } from './CompanyDetailPage';
@@ -66,7 +65,6 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
       : route?.page === 'companies' ? <Button onClick={() => setCreating(true)}><Plus size={16} />Add company</Button>
       : route?.page === 'company' ? <Button variant="outline" onClick={() => go({ page: 'companies' })}>All companies</Button> : undefined}>
 
-    <ConfirmDialogHost />
     <LiveNotices<PlatformNotification> slug={ADMIN_CHAT} accountId={account.id} onOpen={row => {
       if (row.target === 'chat' && row.conversation_id) { setChatTarget({ conversationId: row.conversation_id }); go({ page: 'chat' }); }
       else if (row.target === 'operational') { setMonitorFocus('OPERATIONAL'); go({ page: 'monitor' }); }

@@ -32,6 +32,10 @@ test('closedReason mirrors the API for form wall times and saved instants', () =
   assert.equal(closedReason('2026-12-25T10:00', zone, OFFICE, holidays), 'Closed on Christmas Day (Dec 25).');
   assert.equal(closedReason('2026-11-21T10:00', zone, OFFICE, holidays), 'Closed on Saturdays.');
   assert.equal(closedReason('2026-11-23T07:59', zone, OFFICE), 'Monday pickups are 08:00–17:00.');
+  // Same-Day checks the day only: any hour of an open day, but holidays and closed weekdays still refuse.
+  assert.equal(closedReason('2026-11-23T06:00', zone, OFFICE, holidays, true), undefined);
+  assert.equal(closedReason('2026-11-21T10:00', zone, OFFICE, holidays, true), 'Closed on Saturdays.');
+  assert.equal(closedReason('2026-12-25T10:00', zone, OFFICE, holidays, true), 'Closed on Christmas Day (Dec 25).');
   assert.equal(closedReason('2026-11-23T17:00', zone, OFFICE), 'Monday pickups are 08:00–17:00.');
   assert.equal(closedReason('2026-11-23T08:00', zone, OFFICE), undefined);
   // 16:30 UTC is 08:30 Monday in Vancouver; 03:00 UTC Tuesday is 19:00 Monday.
@@ -84,10 +88,16 @@ test('the order form blocks Shippers outside work hours and shows dispatchers no
   const ctx = { ...base, billing: { ...base.billing, general: { ...base.billing.general, timeZone: 'America/Vancouver', workHours: OFFICE, holidays: [] } } };
   const input = createDefaultOrderInput(ctx);
   const at = '2099-11-23T19:00'; // A Monday evening.
-  const value = { ...input, scheduledAt: at, stops: input.stops.map(stop => stop.type === 'PICKUP' ? { ...stop, windowStart: at } : stop) };
-  const form = (outsideHours?: 'block') => <OrderPricingForm value={value} onChange={() => {}} ctx={ctx} snapshot={priceOrder(value, ctx)} showStopAddresses outsideHours={outsideHours} />;
-  const view = render(form('block'));
+  const service = (code: string) => ctx.catalogue.services.find(row => row.code === code)!.id;
+  const booked = (pickup: string, code: string) => ({ ...input, serviceId: service(code), scheduledAt: pickup, stops: input.stops.map(stop => stop.type === 'PICKUP' ? { ...stop, windowStart: pickup } : stop) });
+  const form = (value: typeof input, outsideHours?: 'block') => <OrderPricingForm value={value} onChange={() => {}} ctx={ctx} snapshot={priceOrder(value, ctx)} showStopAddresses outsideHours={outsideHours} />;
+  const view = render(form(booked(at, 'RUSH_4H'), 'block'));
   assert.equal(screen.getByRole('alert').textContent, "Monday pickups are 08:00–17:00. Choose a time when we're open.");
-  view.rerender(form());
+  view.rerender(form(booked(at, 'RUSH_4H')));
   assert.equal(screen.queryByText(/Monday pickups/), null);
+  // A Same-Day pickup time is a suggestion: any hour of an open day, but a closed day still warns.
+  view.rerender(form(booked(at, 'SAME_DAY'), 'block'));
+  assert.equal(screen.queryByRole('alert'), null);
+  view.rerender(form(booked('2099-11-21T10:00', 'SAME_DAY'), 'block'));
+  assert.equal(screen.getByRole('alert').textContent, "Closed on Saturdays. Choose a day when we're open.");
 });

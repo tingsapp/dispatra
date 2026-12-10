@@ -29,7 +29,7 @@ export async function assignToDriver(slug: string, order: Order, driverId: strin
   return operations.assignOrder(slug, order, driverId, vehicleId, route);
 }
 
-/** A route is the assignment unit. Release its planned route before moving an order. */
+/** Only this order leaves its planned route before it moves; the driver keeps the route's other orders. */
 export async function changeAssignment(slug: string, order: Order, driverId: string | null, vehicleId: string | null, route?: Route) {
   if (!['NEW', 'ASSIGNED'].includes(order.status)) throw new Error('Driver changes are unavailable after an order starts or closes.');
   if (route && (route.status !== 'PLANNED' || route.locked)) throw new Error('Only an unlocked planned route can be reassigned.');
@@ -38,9 +38,15 @@ export async function changeAssignment(slug: string, order: Order, driverId: str
   if (driverId && !vehicleId) throw new Error('The driver needs an attached vehicle.');
   if (!driverId && !route) throw new Error('This order is already unassigned.');
   if (route && driverId === route.driver_id) return;
-  if (route) await operations.releaseRoute(slug, route);
+  if (route) await operations.unassignOrder(slug, order);
   if (driverId && vehicleId) {
     const current = route ? await operations.getOrder(slug, order.id) : order;
     await assignToDriver(slug, current, driverId, vehicleId);
   }
+}
+
+/** Confirmation note for a route holding `affected` orders, this one included. */
+export function keptOnRoute(affected: number) {
+  const others = affected - 1;
+  return others > 0 ? ` The driver keeps the other ${others === 1 ? 'order' : `${others} orders`} on the route.` : '';
 }

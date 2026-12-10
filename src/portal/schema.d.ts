@@ -1022,6 +1022,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{slug}/orders/{identity}/unassign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unassign
+         * @description Take one Order off its planned Route; the driver keeps the Route's other Orders.
+         */
+        post: operations["unassign_api_v1_companies__slug__orders__identity__unassign_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{slug}/routes": {
         parameters: {
             query?: never;
@@ -6126,18 +6146,25 @@ export interface components {
              * @default
              */
             instructions: string;
-            /** Window Start */
+            /**
+             * Window Start
+             * @description A pickup's ready time; a drop-off's earliest delivery time.
+             */
             window_start?: string | null;
-            /** Window End */
+            /**
+             * Window End
+             * @description A drop-off's delivery deadline. A pickup has only a ready time: a sent value is ignored. A windowed service sets it from the pickup; Same-Day sets it to 17:00 company time on the pickup date (23:59 after a later pickup), a suggestion only.
+             */
             window_end?: string | null;
             /**
              * Service Minutes
-             * @description Planned minutes at the stop. Omit to use the company planned stop time for the load size.
+             * @description Read-only: the company planned stop time for the load size; a sent value is ignored.
              * @default 10
              */
             service_minutes: number;
             /**
              * Unattended Allowed
+             * @description Read-only: every drop-off may be left unattended with safe placement and a photo, a pickup never; a sent value is ignored.
              * @default false
              */
             unattended_allowed: boolean;
@@ -6335,6 +6362,11 @@ export interface components {
             route_status: string;
             /** Service Name */
             service_name: string;
+            /**
+             * Same Day
+             * @default false
+             */
+            same_day: boolean;
             /** Load Size */
             load_size?: ("FTL" | "LTL" | "SMALL_PARCEL") | null;
             shipper: components["schemas"]["DriverShipperContact"];
@@ -6442,6 +6474,8 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             map_origin?: components["schemas"]["DriverMapOrigin"] | null;
+            /** Open Issues */
+            open_issues?: components["schemas"]["OpenIssueView"][];
         };
         /** DriverSession */
         DriverSession: {
@@ -7081,11 +7115,6 @@ export interface components {
             reasons?: string[];
             /** Photo Ids */
             photo_ids?: string[];
-            /**
-             * Holds Completion
-             * @default true
-             */
-            holds_completion: boolean;
         };
         /** ItemInput */
         "ItemInput-Input": {
@@ -7699,6 +7728,21 @@ export interface components {
             route_id: string | null;
             /** Read At */
             read_at: string | null;
+        };
+        /**
+         * OpenIssueView
+         * @description An unresolved report on one of the route's Orders, by reason names only (no notes or dispatcher text).
+         */
+        OpenIssueView: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Stop Id */
+            stop_id: string | null;
+            /** Summary */
+            summary: string;
         };
         /** OrderAttentionReason */
         OrderAttentionReason: {
@@ -9283,18 +9327,25 @@ export interface components {
              * @default
              */
             instructions: string;
-            /** Window Start */
+            /**
+             * Window Start
+             * @description A pickup's ready time; a drop-off's earliest delivery time.
+             */
             window_start?: string | null;
-            /** Window End */
+            /**
+             * Window End
+             * @description A drop-off's delivery deadline. A pickup has only a ready time: a sent value is ignored. A windowed service sets it from the pickup; Same-Day sets it to 17:00 company time on the pickup date (23:59 after a later pickup), a suggestion only.
+             */
             window_end?: string | null;
             /**
              * Service Minutes
-             * @description Planned minutes at the stop. Omit to use the company planned stop time for the load size.
+             * @description Read-only: the company planned stop time for the load size; a sent value is ignored.
              * @default 10
              */
             service_minutes: number;
             /**
              * Unattended Allowed
+             * @description Read-only: every drop-off may be left unattended with safe placement and a photo, a pickup never; a sent value is ignored.
              * @default false
              */
             unattended_allowed: boolean;
@@ -17574,6 +17625,107 @@ export interface operations {
             };
         };
     };
+    unassign_api_v1_companies__slug__orders__identity__unassign_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Version"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssignmentView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     routes_api_v1_companies__slug__routes_get: {
         parameters: {
             query?: {
@@ -18068,6 +18220,8 @@ export interface operations {
             query?: {
                 after?: string | null;
                 limit?: number;
+                order_id?: string | null;
+                resolved?: boolean | null;
             };
             header?: never;
             path: {

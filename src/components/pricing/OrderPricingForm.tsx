@@ -19,7 +19,7 @@ import { organizationTime } from '../../lib/organizationWorkflows';
 import { closedReason } from '../../lib/operatingCalendar';
 import { applyPackageType, packageTypeOptions, prefillPackageTypes } from '../../lib/packageTypes';
 import { fullTruckLoad, LOAD_SIZE_OPTIONS, loadFields, type LoadSize } from '../../lib/loadSize';
-import { bookedService, windowChanges, windowedStops } from '../../lib/serviceWindow';
+import { bookedService, isSameDay, SAME_DAY_PICKUP, sameDayStops, windowChanges, windowedStops } from '../../lib/serviceWindow';
 import { bookingInstant } from '../../operations/time';
 import { dateTime } from '../../lib/dateTimeFormat';
 
@@ -99,7 +99,9 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
   const { catalogue, pricing, customers, billing } = ctx;
   const units = billing.general;
   const timeZone = billing.general.timeZone ?? 'America/Vancouver';
-  const pickupClosed = outsideHours && value.scheduledAt && billing.general.workHours ? closedReason(value.scheduledAt, timeZone, billing.general.workHours, billing.general.holidays) : undefined;
+  /** A Same-Day pickup time is a suggestion, so only its day must be open. */
+  const sameDayService = isSameDay(bookedService(value, catalogue.services));
+  const pickupClosed = outsideHours && value.scheduledAt && billing.general.workHours ? closedReason(value.scheduledAt, timeZone, billing.general.workHours, billing.general.holidays, sameDayService) : undefined;
   const activeServices = catalogue.services.filter((s) => s.active);
   const activeVehicles = listedVehicleTypes(catalogue.vehicles);
   const activeAccessorials = catalogue.accessorials.filter((a) => a.active);
@@ -138,6 +140,8 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
 
   const patch = (changes: Partial<PricingOrderInput>) => onChange({ ...value, ...changes });
   const wallDateTime = (wall: string) => { try { return dateTime(bookingInstant(wall, timeZone), timeZone); } catch { return wall; } };
+  /** A new pickup time (or a switch to Same-Day) suggests each Same-Day delivery for 17:00 that day; both stay editable. */
+  const sameDay = (stops: PricingStopInput[], next = service) => isSameDay(next) ? sameDayStops(stops, timeZone) : stops;
   /** Stops with the service window applied, and the schedule they set: the earliest pickup ready time and the latest delivery deadline. */
   const schedule = (edited: PricingStopInput[], hours = windowHours) => {
     const scheduledAt = edited.filter(s => s.type === 'PICKUP' && s.windowStart).map(s => s.windowStart!).sort()[0] ?? null;
@@ -145,15 +149,16 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
     const deadlines = stops.filter(s => s.type === 'DROPOFF' && s.windowEnd).map(s => s.windowEnd!).sort();
     return { stops, scheduledAt, scheduledEndAt: deadlines[deadlines.length - 1] ?? null };
   };
-  // Choosing a shipper (its default service), a load size or opening a saved order also moves a windowed delivery time.
+  // Choosing a shipper (its default service), a load size or opening a saved order also moves a windowed or Same-Day delivery time.
   React.useEffect(() => {
-    if (!windowHours) return;
-    const stops = windowedStops(value.stops, windowHours, timeZone, value.scheduledAt);
+    if (!windowHours && !sameDayService) return;
+    const stops = sameDayService ? sameDayStops(value.stops, timeZone) : windowedStops(value.stops, windowHours, timeZone, value.scheduledAt);
     if (windowChanges(value.stops, stops, timeZone)) onChange({ ...value, stops, scheduledEndAt: stops.filter(s => s.type === 'DROPOFF' && s.windowEnd).map(s => s.windowEnd!).sort().at(-1) ?? null });
-  }, [windowHours, value.stops, value.scheduledAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [windowHours, sameDayService, value.stops, value.scheduledAt]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Stop edits; pickup ready times and delivery deadlines also set the order's schedule. */
   const updateStop = (id: string, changes: Partial<PricingStopInput>) => {
-    const stops = value.stops.map((s) => (s.id === id ? { ...s, ...('label' in changes ? { ...addressChange(changes.label ?? ''), zoneId: zoneForAddress(changes.label ?? '', pricing.zones) } : {}), ...changes } : s));
+    const edited = value.stops.map((s) => (s.id === id ? { ...s, ...('label' in changes ? { ...addressChange(changes.label ?? ''), zoneId: zoneForAddress(changes.label ?? '', pricing.zones) } : {}), ...changes } : s));
+    const stops = 'windowStart' in changes || 'pickupIds' in changes ? sameDay(edited) : edited;
     patch({ ...schedule(stops),
       ...('liftgate' in changes && { accessorials: syncStopAccessorials(stops, value.accessorials, catalogue.accessorials, true) }) });
   };
@@ -186,7 +191,7 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
     }
     patch({ accessorials: [...value.accessorials.filter((a) => a.accessorialId !== id), ...(quantity > 0 ? [{ accessorialId: id, quantity }] : [])] });
   };
-  const addStop = (type: PricingStopInput['type']) => patch({ stops: windowedStops([...value.stops, createStop(type, type === 'DROPOFF' && pickups.length === 1 ? { pickupIds: [pickups[0].id] } : {})], windowHours, timeZone) });
+  const addStop = (type: PricingStopInput['type']) => patch({ stops: windowedStops(sameDay([...value.stops, createStop(type, type === 'DROPOFF' && pickups.length === 1 ? { pickupIds: [pickups[0].id] } : {})]), windowHours, timeZone) });
 
   const suggested = suggestVehicleType(catalogue.vehicles, value.packages, loadSizes ? value.loadSize : null);
   /** A new load size keeps the chosen vehicle type when it is offered for it; otherwise the suggestion (new orders, or a hidden required type) or none. */
@@ -256,7 +261,7 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
           </div>}
           {showService && <div>
             <label className={labelClass}>Service</label>
-            <Select aria-label="Service" className="w-full" value={value.serviceId} onValueChange={(v) => patch({ serviceId: v, ...schedule(value.stops, catalogue.services.find(s => s.id === v)?.windowHours) })} options={activeServices.map((s) => ({ value: s.id, label: s.name }))} />
+            <Select aria-label="Service" className="w-full" value={value.serviceId} onValueChange={(v) => { const next = catalogue.services.find(s => s.id === v); patch({ serviceId: v, ...schedule(sameDay(value.stops, next), next?.windowHours ?? null) }); }} options={activeServices.map((s) => ({ value: s.id, label: s.name }))} />
           </div>}
           {showVehicle && <div>
             <label className={labelClass}>{loadSizes && fields.vehicle === 'optional' ? 'Vehicle type (optional)' : 'Vehicle type'}</label>
@@ -314,18 +319,17 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
                   <ContactInput id={`${sid}-phone`} type="tel" value={stop.contactPhone ?? ''} onChange={(e) => updateStop(stop.id, { contactPhone: e.target.value })} className={`${fieldClass} w-full`} aria-label={`Stop ${i + 1} phone`} />
                 </div>
                 <div className="sm:col-span-2">
-                  <span className={labelClass}>{stop.type === 'PICKUP' ? 'Ready at' : 'Deliver by'}{timesOptional && <span className="font-normal text-slate-400"> (optional)</span>}</span>
+                  <span className={labelClass}>{stop.type === 'PICKUP' ? 'Ready at' : 'Deliver by'}{timesOptional && (stop.type === 'PICKUP' || !sameDayService) && <span className="font-normal text-slate-400"> (optional)</span>}</span>
                   {stop.type === 'PICKUP'
-                    ? <DateTimePicker aria-label={`Stop ${i + 1} ready at`} datePlaceholder="Date" futureOnly={futureOnly} value={stop.windowStart ?? ''} onValueChange={windowStart => updateStop(stop.id, { windowStart: windowStart || undefined })} timeZone={timeZone} />
-                    : windowHours ? <>
+                    ? <DateTimePicker aria-label={`Stop ${i + 1} ready at`} datePlaceholder="Date" futureOnly={futureOnly} defaultTime={isSameDay(service) ? SAME_DAY_PICKUP : undefined} value={stop.windowStart ?? ''} onValueChange={windowStart => updateStop(stop.id, { windowStart: windowStart || undefined })} timeZone={timeZone} />
+                    : windowHours || sameDayService ? <>
                       <div role="textbox" aria-readonly="true" aria-label={`Stop ${i + 1} deliver by`} className={`${fieldClass} flex items-center gap-2 bg-slate-50 ${stop.windowEnd ? 'text-slate-800' : 'text-slate-500'}`}><Lock aria-hidden="true" className="size-3.5 shrink-0 text-slate-400" />{stop.windowEnd ? wallDateTime(stop.windowEnd) : 'Set from the pickup time'}</div>
-                      <p className="mt-1 text-xs text-slate-500">{service!.name}: pickup time + {windowHours} hour{windowHours === 1 ? '' : 's'}.</p>
+                      <p className="mt-1 text-xs text-slate-500">{sameDayService ? `${service!.name}: delivered the same day as the pickup.` : `${service!.name}: pickup time + ${windowHours} hour${windowHours === 1 ? '' : 's'}.`}</p>
                     </>
                     : <DateTimePicker aria-label={`Stop ${i + 1} deliver by`} datePlaceholder="Date" futureOnly={futureOnly} after={futureOnly ? latestPickup : undefined} value={stop.windowEnd ?? ''} onValueChange={windowEnd => updateStop(stop.id, { windowEnd: windowEnd || undefined })} timeZone={timeZone} />}
-                  {pickupClosed && stop.type === 'PICKUP' && stop.windowStart === value.scheduledAt && <p role="alert" className="mt-1 text-xs text-rose-700">{pickupClosed} Choose a time when we're open.</p>}
+                  {pickupClosed && stop.type === 'PICKUP' && stop.windowStart === value.scheduledAt && <p role="alert" className="mt-1 text-xs text-rose-700">{pickupClosed} Choose a {sameDayService ? 'day' : 'time'} when we're open.</p>}
                 </div>
                 <label className="sm:col-span-2 inline-flex items-center gap-2 cursor-pointer text-sm text-slate-700"><input type="checkbox" checked={!!stop.liftgate} onChange={e => updateStop(stop.id, { liftgate: e.target.checked })} className={checkbox} aria-label={`Stop ${i + 1} power lift gate`} />{stop.type === 'PICKUP' ? 'Power lift gate at pickup' : 'Power lift gate at drop-off'}</label>
-                {stop.type === 'DROPOFF' && <label className="sm:col-span-2 inline-flex items-center gap-2 cursor-pointer text-sm text-slate-700"><input type="checkbox" checked={!!stop.unattendedAllowed} onChange={e => updateStop(stop.id, { unattendedAllowed: e.target.checked })} className={checkbox} aria-label={`Stop ${i + 1} allow unattended delivery`} />Allow unattended delivery<span className="text-slate-500">· if nobody is there, the driver may leave it in a safe place with a photo</span></label>}
               </div>
               {stop.type === 'DROPOFF' && pickups.length > 1 && <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600"><span>Picked up at:</span>{pickups.map(pickup => <label key={pickup.id} className="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" checked={(stop.pickupIds ?? []).includes(pickup.id)} onChange={e => updateStop(stop.id, { pickupIds: e.target.checked ? [...(stop.pickupIds ?? []), pickup.id] : (stop.pickupIds ?? []).filter(p => p !== pickup.id) })} className={checkbox} />Stop {value.stops.indexOf(pickup) + 1}</label>)}</div>}
             </div>;

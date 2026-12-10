@@ -87,7 +87,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
               {required && <Detail label="Shipper's assigned driver" value={job.pricingInput?.requiredDriverName ?? drivers.find(d => d.id === required)?.name ?? 'Saved driver (unavailable)'} hint="This order requires this driver." />}
               {!required && requested && <Detail label="Shipper's requested driver" value={drivers.find(d => d.id === requested)?.name ?? 'Driver no longer available'}
                 hint={job.assignedDriverId && job.assignedDriverId !== requested ? 'Assigned to a different driver' : null} />}
-              <Detail label="Handling instructions" value={job.handlingInstructions} />
+              <Detail label="Notes for driver" value={job.handlingInstructions} />
             </dl>
           </section>} />
           {slug && proofAvailable(job.lifecycleStatus) && <ProofOfDelivery slug={slug} orderId={job.id} timeZone={ctx.billing.general.timeZone} />}

@@ -15,7 +15,7 @@ import { lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState } from 'rea
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { companySlugForCurrentPath, pathForPage } from './lib/pageRoutes';
 import { allOperations, operations } from './operations/api';
-import { changeAssignment } from './operations/assignment';
+import { changeAssignment, keptOnRoute } from './operations/assignment';
 import { driverMoves, driverToUi } from './operations/adapters';
 import { vehicleMapLocations } from './components/monitor/mapLocations';
 import { monitorTiming } from './operations/monitorTiming';
@@ -453,7 +453,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
       if (route && (route.status !== 'PLANNED' || route.locked)) throw new Error('Only an unlocked planned route can be reassigned.');
       if (route) {
         const affected = orderQuery.data?.filter(order => order.route_id === route.id).length ?? 1;
-        if (!(await confirmDialog({ title: 'Change driver?', message: affected > 1 ? `This planned route has ${affected} orders. Releasing it will leave the other orders unassigned.` : 'The planned route will be released before the assignment changes.', confirmLabel: 'Change driver' }))) return;
+        if (!(await confirmDialog({ title: 'Change driver?', message: `${job.jobNumber} moves to ${driver.name}.${keptOnRoute(affected)}`, confirmLabel: 'Change driver' }))) return;
       }
       await changeAssignment(slug, record, driverId, driver.currentVehicleId ?? null, route);
       showToast(`Assigned ${job.jobNumber} to ${driver.name}.`, 'success');
@@ -467,7 +467,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
     const route = routeQuery.data?.find(item => item.id === record.route_id);
     try {
       const affected = route ? orderQuery.data?.filter(order => order.route_id === route.id).length ?? 1 : 1;
-      if (!(await confirmDialog({ title: 'Unassign driver?', message: affected > 1 ? `This planned route has ${affected} orders. Releasing it will leave all of them unassigned.` : `${job.jobNumber} goes back to Unassigned and its planned route is released.`, confirmLabel: 'Unassign' }))) return;
+      if (!(await confirmDialog({ title: 'Unassign driver?', message: `${job.jobNumber} goes back to Unassigned.${keptOnRoute(affected)}`, confirmLabel: 'Unassign' }))) return;
       await changeAssignment(slug, record, null, null, route);
       showToast(`${job.jobNumber} is unassigned.`, 'success');
     } catch (error) { showToast(error instanceof Error ? error.message : 'Could not unassign the driver.', 'error'); }

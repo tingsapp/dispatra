@@ -32,16 +32,38 @@ export const wallTime = (value: string | null | undefined, timeZone: string) => 
   return wall ? `${wall.day}T${wall.clock}` : undefined;
 };
 
-/** Each drop-off is due `hours` after its latest linked pickup's ready time, a pickup without one being ready at `scheduledAt`
- *  (the API sets the same deadline). */
+/** A drop-off's latest linked pickup ready time as a wall time, a pickup without one being ready at `scheduledAt`. */
+const latestReady = (stop: PricingStopInput, pickups: PricingStopInput[], timeZone: string, scheduledAt?: string | null) => {
+  const linked = pickups.filter(p => (stop.pickupIds ?? (pickups.length === 1 ? [pickups[0].id] : [])).includes(p.id));
+  return (linked.length ? linked : pickups).map(p => wallTime(p.windowStart ?? scheduledAt, timeZone)).filter((t): t is string => !!t).sort().at(-1);
+};
+
+/** Each drop-off is due `hours` after its latest linked pickup's ready time (the API sets the same deadline). */
 export const windowedStops = (stops: PricingStopInput[], hours: number | null | undefined, timeZone: string, scheduledAt?: string | null): PricingStopInput[] => {
   if (!hours) return stops;
   const pickups = stops.filter(s => s.type === 'PICKUP');
   return stops.map(stop => {
     if (stop.type !== 'DROPOFF') return stop;
-    const linked = pickups.filter(p => (stop.pickupIds ?? (pickups.length === 1 ? [pickups[0].id] : [])).includes(p.id));
-    const ready = (linked.length ? linked : pickups).map(p => wallTime(p.windowStart ?? scheduledAt, timeZone)).filter((t): t is string => !!t).sort().at(-1);
+    const ready = latestReady(stop, pickups, timeZone, scheduledAt);
     return { ...stop, windowEnd: ready ? addHours(ready, hours, timeZone) : undefined };
+  });
+};
+
+/** The Same-Day service delivers on the pickup date: picked up from the morning, delivered by 17:00. Both are suggestions, never deadlines. */
+export const isSameDay = (service?: Pick<DeliveryService, 'code'>) => service?.code === 'SAME_DAY';
+export const SAME_DAY_PICKUP = '07:00';
+export const SAME_DAY_DELIVERY = '17:00';
+
+/** Each Same-Day drop-off is set to 17:00 on its latest linked pickup's date, or end of day after a later pickup; without a
+ * pickup time it has none (the API then sets it from the scheduled pickup). Read-only in the form, a suggestion, never a deadline. */
+export const sameDayStops = (stops: PricingStopInput[], timeZone: string): PricingStopInput[] => {
+  const pickups = stops.filter(s => s.type === 'PICKUP');
+  return stops.map(stop => {
+    const ready = stop.type === 'DROPOFF' ? latestReady(stop, pickups, timeZone) : undefined;
+    const day = ready?.slice(0, 10);
+    const clock = [SAME_DAY_DELIVERY, '23:59'].find(time => `${day}T${time}` > ready!);
+    const windowEnd = day && clock ? `${day}T${clock}` : undefined;
+    return stop.type !== 'DROPOFF' || windowEnd === wallTime(stop.windowEnd, timeZone) ? stop : { ...stop, windowEnd };
   });
 };
 

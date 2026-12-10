@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { operations } from '../../operations/api';
 import { dateTime } from '../../lib/dateTimeFormat';
 import { Button } from '../ui/button';
+import { confirmDialog } from '../ui/ConfirmDialog';
 import { receivedOnDay } from '../monitor/todaysPlanData';
 
 /** TMS orders that could not become Dispatra orders. Retry after fixing the field map, catalogue or TMS data. */
@@ -28,7 +29,7 @@ export function TmsReview({ slug, receivedDay, timeZone }: { slug: string; recei
         <div><p className="text-sm font-medium">TMS order {row.external_id}</p><p className="text-xs text-app-muted">Received {dateTime(row.received_at, timeZone)}</p></div>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" disabled={!!busy} aria-label={`Retry TMS order ${row.external_id}`} onClick={() => act(row.id, () => operations.retryTmsOrder(slug, row.id))}>Retry</Button>
-          <Button type="button" variant="outline" size="sm" disabled={!!busy} aria-label={`Dismiss TMS order ${row.external_id}`} onClick={() => act(row.id, () => operations.dismissTmsOrder(slug, row.id))}>Dismiss</Button>
+          <Button type="button" variant="outline" size="sm" disabled={!!busy} aria-label={`Dismiss TMS order ${row.external_id}`} onClick={async () => { if (await confirmDialog({ title: `Dismiss TMS order ${row.external_id}?`, message: 'It leaves the review list and won’t become a Dispatra order. Send it again from the TMS if you need it.', confirmLabel: 'Dismiss order', tone: 'danger' })) await act(row.id, () => operations.dismissTmsOrder(slug, row.id)); }}>Dismiss</Button>
         </div>
       </div>
       <ul className="mt-2 list-disc space-y-0.5 pl-5 text-xs text-app-muted">{(row.missing.length ? row.missing : ['Could not be processed. Retry, or check the TMS data.']).map(reason => <li key={reason}>{reason}</li>)}</ul>

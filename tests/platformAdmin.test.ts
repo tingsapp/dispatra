@@ -534,6 +534,7 @@ test('admin bell shows an inbox, marks all read and follows company notification
   await screen.findByRole('dialog', { name: 'Notifications' });
   assert.equal(screen.getAllByRole('button', { name: /^Unread\. Information\. Acme Dispatch/ }).length, 2);
   await user.click(screen.getByRole('button', { name: 'Mark all read' }));
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Mark all read' }));
   await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Mark all read' }) as HTMLButtonElement).disabled, true));
   assert.deepEqual(calls, ['read-all']);
   await user.keyboard('{Escape}');
@@ -558,6 +559,7 @@ test('Mark all read clears older unread notices beyond the visible page', async 
   const markAll = screen.getByRole('button', { name: 'Mark all read' });
   assert.equal((markAll as HTMLButtonElement).disabled, false);
   await user.click(markAll);
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Mark all read' }));
   await screen.findByRole('button', { name: 'Notifications' });
 });
 

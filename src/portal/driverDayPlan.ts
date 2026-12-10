@@ -4,6 +4,13 @@ import { addressPoint } from '../components/orders/shipperMapLocation';
 export type DriverOrder = components['schemas']['DriverOrderView'];
 export type DriverRoute = components['schemas']['DriverRouteView'];
 export type DriverVisit = components['schemas']['RouteVisitView'];
+
+/** Open reports on the Order, when completing this visit completes it; they never block completion, which resolves them. */
+export const openIssuesAt = (route: DriverRoute, order: DriverOrder, visit: DriverVisit) => {
+  const stops = new Set(order.stops.map(stop => stop.id));
+  const last = route.stops.every(other => other.id === visit.id || other.status === 'COMPLETED' || !stops.has(other.stop_id));
+  return last ? (route.open_issues ?? []).filter(issue => issue.order_id === order.id).map(issue => issue.summary) : [];
+};
 export const driverDate = (value: string, timeZone: string) => new Date(value).toLocaleDateString('en-CA', { timeZone });
 
 export interface DriverDayStop {

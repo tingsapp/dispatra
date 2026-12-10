@@ -6,7 +6,7 @@ import { combineDateAndTime, nextPickerTime } from '../../lib/dateValues';
 
 const nextMinute = (date: Date) => new Date((Math.floor(date.getTime() / 60000) + 1) * 60000);
 const nextWallMinute = (day: string, clock: string) => new Date(Date.parse(`${day}T${clock}:00Z`) + 60000).toISOString().slice(0, 16);
-export function DateTimePicker({ value, onValueChange, timeZone, 'aria-label': label, datePlaceholder, futureOnly = false, after, currentTime }: {
+export function DateTimePicker({ value, onValueChange, timeZone, 'aria-label': label, datePlaceholder, futureOnly = false, after, currentTime, defaultTime }: {
   value: string;
   onValueChange: (value: string) => void;
   timeZone: string;
@@ -16,6 +16,8 @@ export function DateTimePicker({ value, onValueChange, timeZone, 'aria-label': l
   /** Earliest preceding event; this picker must select a later minute. */
   after?: string;
   currentTime?: Date;
+  /** Time a newly picked date starts at ("HH:MM"), moved later when that has passed. */
+  defaultTime?: string;
 }) {
   const [clockNow, setNow] = React.useState(() => new Date());
   React.useEffect(() => {
@@ -36,7 +38,7 @@ export function DateTimePicker({ value, onValueChange, timeZone, 'aria-label': l
   const selectDay = (day: string) => {
     if (!day) { onValueChange(''); return; }
     const minimum = minClock(day);
-    const preferred = parts?.clock ?? nextPickerTime(minimum);
+    const preferred = parts?.clock ?? defaultTime ?? nextPickerTime(minimum);
     onValueChange(combineDateAndTime(day, preferred < minimum ? nextPickerTime(minimum) : preferred));
   };
   return <div className="flex flex-wrap items-center gap-2">

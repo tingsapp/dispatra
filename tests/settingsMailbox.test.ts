@@ -5,7 +5,7 @@ import React from 'react';
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/acme/settings', pretendToBeVisual: true });
 for (const name of ['window','document','navigator','HTMLElement','HTMLInputElement','Element','Node','Event','CustomEvent','MutationObserver','getComputedStyle','localStorage','location','history']) Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:dom.window[name as keyof Window]});
 HTMLElement.prototype.scrollIntoView=()=>{};
-const { render, screen, cleanup, waitFor } = await import('@testing-library/react');
+const { render, screen, cleanup, waitFor, within } = await import('@testing-library/react');
 const { default: userEvent } = await import('@testing-library/user-event');
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { api } = await import('../src/portal/api');
@@ -13,6 +13,7 @@ const { operations, allOperations } = await import('../src/operations/api');
 const { WorkspaceAccount } = await import('../src/portal/WorkspaceAccount');
 const { RateCardsPage } = await import('../src/pages/RateCardsPage');
 const { CompanyProfilePage } = await import('../src/portal/CompanyProfilePage');
+const { ConfirmDialogHost } = await import('../src/components/ui/ConfirmDialog');
 afterEach(() => cleanup());
 
 const settings = { id: 's1', version: 1, created_at: '2026-10-06T00:00:00Z', data: { company_name: 'Acme', contact_name: '', email: '', phone: '', address: null, logo_url: '', currency: 'CAD',
@@ -24,7 +25,7 @@ Object.assign(api, { companySettings: async () => settings });
 Object.assign(allOperations, { rates: async () => [], catalog: async () => [], shippers: async () => [] });
 Object.assign(operations, { mailbox: async () => null });
 const mount = (page: React.ReactElement) => render(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } }) },
-  React.createElement(WorkspaceAccount, { account: account as never, children: page })));
+  React.createElement(React.Fragment, null, React.createElement(ConfirmDialogHost), React.createElement(WorkspaceAccount, { account: account as never, children: page }))));
 
 test('company Settings has a Mailbox tab and Profile no longer does', async () => {
   const user = userEvent.setup({ document });
@@ -94,40 +95,53 @@ test('Extra time follows Accessorials and saves the free block and its charge', 
   } finally { Object.assign(api, { companySettings: async () => settings }); }
 });
 
-test('Delay reasons: rename, a carrier reason is never charged, add a custom reason before Another issue, delete one', async () => {
+test('When to charge: rename, a carrier reason is never charged, add a custom reason, delete one; nothing holds completion', async () => {
   const user = userEvent.setup({ document });
   const saved: Record<string, unknown>[] = [];
   const reason = (code: string, label: string, responsibility: 'SHIPPER' | 'CARRIER' | 'UNDECIDED', charge: 'AUTO' | 'REVIEW' | 'NEVER') => ({ code, base: null as string | null, label, stops: 'BOTH' as const, responsibility, charge });
-  const withReasons = { ...settings, data: { ...settings.data, stop_reasons: [reason('ITEMS_NOT_READY', 'Goods not ready', 'SHIPPER', 'AUTO'), reason('TRAFFIC', 'Traffic delay', 'UNDECIDED', 'AUTO'), reason('OTHER', 'Another issue', 'UNDECIDED', 'AUTO')] } };
+  const withReasons = { ...settings, data: { ...settings.data, stop_reasons: [reason('ITEMS_NOT_READY', 'Shipment not ready', 'SHIPPER', 'AUTO'), reason('WAITING_FOR_STAFF', 'Waiting for site staff', 'SHIPPER', 'AUTO'), reason('DAMAGED_ITEM', 'Damaged items', 'UNDECIDED', 'AUTO')] } };
   Object.assign(api, { companySettings: async () => withReasons, saveCompanySettings: async (_slug: string, body: { version: number; data: typeof settings.data }) => { saved.push(body.data); return { ...withReasons, version: 2, data: body.data }; } });
   try {
     mount(React.createElement(RateCardsPage, {}));
     await user.click(await screen.findByRole('tab', { name: 'Extra time' }));
+    assert.ok(screen.getByRole('heading', { name: 'When to charge' }));
+    assert.equal(screen.queryByText('Delay reasons'), null);
     const names = () => (screen.getAllByLabelText('Reason name') as HTMLInputElement[]).map(input => input.value);
-    assert.deepEqual(names(), ['Goods not ready', 'Traffic delay', 'Another issue']);
-    // A clean list: no review amount, reorder buttons, notes/photo checkboxes or active switches.
+    assert.deepEqual(names(), ['Shipment not ready', 'Waiting for site staff', 'Damaged items']);
+    // A clean list: no review amount, reorder buttons, hold/notes/photo checkboxes, active switches or hold labels.
     assert.equal(screen.queryByLabelText('Review Extra time above ($)'), null);
     assert.equal(screen.queryByRole('button', { name: /Move .* up/ }), null);
     assert.equal(screen.queryAllByRole('checkbox').length + screen.queryAllByRole('switch').length, 0);
-    assert.ok(screen.getAllByText('Holds order completion until resolved').length === 1, 'only Another issue holds completion here');
+    assert.equal(screen.queryByText(/Holds order completion/), null);
+    assert.ok(screen.getByText(/Drivers also get Traffic delay, Safety concern and Other issue/));
     await user.clear(screen.getAllByLabelText('Reason name')[0]); await user.type(screen.getAllByLabelText('Reason name')[0], 'Freight not ready');
     await user.click(screen.getByRole('combobox', { name: 'Who is responsible for Freight not ready' }));
     await user.click(await screen.findByRole('option', { name: 'Carrier (us)' }));
-    assert.ok(screen.getByText('Carrier reasons are never charged.'));
+    // A carrier reason is locked to Don't charge, with no extra label.
+    assert.equal(screen.queryByText('Carrier reasons are never charged.'), null);
+    assert.equal(screen.getByRole('combobox', { name: 'Extra time for Freight not ready' }).hasAttribute('disabled'), true);
     await user.click(screen.getByRole('button', { name: 'Add reason' }));
     const save = screen.getByRole('button', { name: 'Save Extra time' }) as HTMLButtonElement;
     assert.equal(save.disabled, true, 'a new reason needs a name');
-    assert.deepEqual(names(), ['Freight not ready', 'Traffic delay', '', 'Another issue']);
-    await user.type(screen.getAllByLabelText('Reason name')[2], 'Dock busy');
-    const hold = screen.getByRole('checkbox', { name: 'Hold the order until dispatch resolves it' }) as HTMLInputElement;
-    assert.equal(hold.checked, false, 'a new reason is a plain delay');
-    await user.click(hold); assert.equal(hold.checked, true);
-    await user.click(screen.getByRole('button', { name: 'Delete Traffic delay' }));
+    assert.deepEqual(names(), ['Freight not ready', 'Waiting for site staff', 'Damaged items', '']);
+    // A platform reason's name is taken: every driver already has it.
+    await user.type(screen.getAllByLabelText('Reason name')[3], 'Traffic delay');
+    assert.equal(save.disabled, true, 'platform reason names are reserved');
+    await user.clear(screen.getAllByLabelText('Reason name')[3]); await user.type(screen.getAllByLabelText('Reason name')[3], 'Dock busy');
+    // Deleting a reason asks first; Cancel keeps the row.
+    await user.click(screen.getByRole('button', { name: 'Delete Waiting for site staff' }));
+    let popup = await screen.findByRole('alertdialog');
+    assert.ok(within(popup).getByText('Delete reason “Waiting for site staff”?'));
+    await user.click(within(popup).getByRole('button', { name: 'Cancel' }));
+    assert.deepEqual(names(), ['Freight not ready', 'Waiting for site staff', 'Damaged items', 'Dock busy']);
+    await user.click(screen.getByRole('button', { name: 'Delete Waiting for site staff' }));
+    popup = await screen.findByRole('alertdialog');
+    await user.click(within(popup).getByRole('button', { name: 'Delete reason' }));
     await user.click(save);
     await waitFor(() => assert.equal(saved.length, 1));
     const rows = saved[0].stop_reasons as ReturnType<typeof reason>[];
-    assert.deepEqual(rows.map(row => [row.label, row.responsibility, row.charge]), [['Freight not ready', 'CARRIER', 'NEVER'], ['Dock busy', 'UNDECIDED', 'REVIEW'], ['Another issue', 'UNDECIDED', 'AUTO']]);
-    assert.match(String(rows[1].code), /^CUSTOM_[A-Z0-9]+$/); assert.equal(rows[1].base, 'OTHER', 'a holding reason files as Another issue');
+    assert.deepEqual(rows.map(row => [row.label, row.responsibility, row.charge]), [['Freight not ready', 'CARRIER', 'NEVER'], ['Damaged items', 'UNDECIDED', 'AUTO'], ['Dock busy', 'UNDECIDED', 'REVIEW']]);
+    assert.match(String(rows[2].code), /^CUSTOM_[A-Z0-9]+$/); assert.equal(rows[2].base, 'WAITING_FOR_STAFF', 'a custom reason files as a plain delay');
     assert.equal('extra_time_review_above' in saved[0], false);
   } finally { Object.assign(api, { companySettings: async () => settings }); }
 });

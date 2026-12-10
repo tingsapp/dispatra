@@ -76,7 +76,7 @@ const getFAQs = (units: Units): FAQItem[] => [
     category: 'exceptions',
     categoryLabel: 'Exceptions & Delays',
     answer:
-      'Unattended delivery is strictly forbidden unless explicitly enabled on the job booking ("Unattended Safe-Drop Allowed: Yes"). If enabled, drivers must capture a high-contrast photo of the parcel placed in a concealed, weather-sheltered location. For standard high-value or signature-required deliveries, physical recipient sign-off on glass is mandatory.'
+      'Every drop-off may be left unattended when nobody can receive it. The driver must confirm a safe placement and capture a photo of the parcel there; otherwise the recipient’s name and signature are required.'
   }
 ];
 

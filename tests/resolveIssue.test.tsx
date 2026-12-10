@@ -7,6 +7,7 @@ for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInput
 const { render, screen, cleanup, within } = await import('@testing-library/react');
 const { default: userEvent } = await import('@testing-library/user-event');
 const { ResolveIssue } = await import('../src/components/monitor/ResolveIssue');
+const { ConfirmDialogHost } = await import('../src/components/ui/ConfirmDialog');
 import type { NeedsAttentionItem } from '../src/types';
 afterEach(() => cleanup());
 after(() => dom.window.close());
@@ -17,19 +18,24 @@ test('only reported issues offer Resolve', () => {
   assert.equal(screen.queryByRole('button', { name: 'Resolve' }), null);
 });
 
-test('Resolve needs a short note, keeps errors visible for retry and never selects the row behind it', async () => {
+test('Resolve needs a short note and a confirmation, keeps errors visible for retry and never selects the row behind it', async () => {
   const calls: string[] = []; let fail = true; let rowClicks = 0;
   const onResolve = async (_: NeedsAttentionItem, note: string) => { calls.push(note); if (fail) throw new Error('Issue changed. Reload and try again.'); };
-  render(<div role="button" aria-label="Order row" onClick={() => rowClicks++}><ResolveIssue item={item({ id: 'i1', version: 2 })} onResolve={onResolve} /></div>);
+  render(<><ConfirmDialogHost /><div role="button" aria-label="Order row" onClick={() => rowClicks++}><ResolveIssue item={item({ id: 'i1', version: 2 })} onResolve={onResolve} /></div></>);
   const user = userEvent.setup({ document });
+  const confirm = async (label: string) => { const dialog = await screen.findByRole('alertdialog'); assert.ok(within(dialog).getByText('Resolve issue on ORD-7?')); await user.click(within(dialog).getByRole('button', { name: label })); };
   await user.click(screen.getByRole('button', { name: 'Resolve' }));
   const save = screen.getByRole('button', { name: 'Mark resolved' });
   assert.equal((save as HTMLButtonElement).disabled, true);
   await user.type(screen.getByRole('textbox', { name: 'What was done?' }), 'Rescheduled');
-  await user.click(save);
+  // Cancel keeps the form and the note; nothing is sent.
+  await user.click(save); await confirm('Cancel');
+  assert.deepEqual(calls, []);
+  assert.equal((screen.getByRole('textbox', { name: 'What was done?' }) as HTMLTextAreaElement).value, 'Rescheduled');
+  await user.click(save); await confirm('Mark resolved');
   await screen.findByText('Issue changed. Reload and try again.');
   fail = false;
-  await user.click(screen.getByRole('button', { name: 'Mark resolved' }));
+  await user.click(screen.getByRole('button', { name: 'Mark resolved' })); await confirm('Mark resolved');
   await screen.findByRole('button', { name: 'Resolve' });
   assert.deepEqual(calls, ['Rescheduled', 'Rescheduled']);
   assert.equal(rowClicks, 0);
