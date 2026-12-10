@@ -6,7 +6,7 @@ import { APIProviderContext, APILoadingStatus, type APIProviderContextValue } fr
 import { GoogleRoundedRoute } from '../src/components/map/GoogleRoundedRoute';
 import { roundedRoutePath } from '../src/components/map/roundedRoutePath';
 import { APP_ACCENT } from '../src/lib/appearance';
-import { CLEAN_MAP_STYLE } from '../src/components/map/mapStyle';
+import { CLEAN_MAP_STYLE, NO_LABELS_MAP_STYLE, monitorMapRendering } from '../src/components/map/mapStyle';
 import { INITIAL_JOBS } from '../src/data/mockData';
 import { GoogleOrderMarkers, type LocatedOrderStop } from '../src/components/monitor/GoogleOrderMarkers';
 import { ShipperStopMarker } from '../src/components/orders/ShipperStopMarker';
@@ -243,4 +243,12 @@ test('operational maps hide place and transit-station pins but keep street and a
   const hidden = CLEAN_MAP_STYLE.filter(rule => rule.stylers?.some(styler => (styler as { visibility?: string }).visibility === 'off')).map(rule => rule.featureType);
   assert.deepEqual(hidden, ['poi', 'transit.station']);
   assert.ok(!CLEAN_MAP_STYLE.some(rule => !rule.featureType || rule.featureType.startsWith('road') || rule.featureType.startsWith('administrative')), 'Streets and area names stay visible');
+});
+test('the Monitor renders vector maps that keep tiles while zooming, raster only for the labels-off style', () => {
+  assert.deepEqual(monitorMapRendering({ mode: 'map', labels: true }), { mapTypeId: 'roadmap', backgroundColor: '#f7f7f7', renderingType: 'VECTOR', mapId: undefined });
+  assert.equal(monitorMapRendering({ mode: 'map', labels: true }, ' clean-id ').mapId, 'clean-id');
+  assert.equal(monitorMapRendering({ mode: 'satellite', labels: true }, 'clean-id').mapTypeId, 'hybrid');
+  assert.equal(monitorMapRendering({ mode: 'satellite', labels: false }).renderingType, 'VECTOR');
+  const plain = monitorMapRendering({ mode: 'map', labels: false }, 'clean-id');
+  assert.deepEqual([plain.renderingType, plain.styles, 'mapId' in plain], ['RASTER', NO_LABELS_MAP_STYLE, false]);
 });

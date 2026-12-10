@@ -13,7 +13,7 @@ import { GoogleOverlayMarker } from './monitor/GoogleOverlayMarker';
 import { GoogleOrderMarkers } from './monitor/GoogleOrderMarkers';
 import { GoogleVehicleMarkers } from './monitor/GoogleVehicleMarkers';
 import { VehicleMarkerCircle } from './map/VehicleMarkerCircle';
-import { CLEAN_MAP_STYLE } from './map/mapStyle';
+import { MONITOR_MAP_BACKGROUND, monitorMapRendering } from './map/mapStyle';
 import { locatedOrderStops, separateStopMarkers, validMapPoint, type MapVehicle } from './monitor/mapLocations';
 import { MONITOR_CAMERA } from './monitor/mapScene';
 import { isActiveMonitorOrder } from './monitor/orderVisibility';
@@ -309,20 +309,16 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   </>;
 }
 
-const NO_LABELS: google.maps.MapTypeStyle[] = [{ elementType: 'labels', stylers: [{ visibility: 'off' }] }];
-
 export function GoogleMonitorMap(props: GoogleMonitorMapProps) {
   const [error, setError] = useState(false);
   const apiKey = import.meta.env?.VITE_GOOGLE_MAPS_API_KEY?.trim();
   if (!apiKey || error) return <div className="absolute inset-0 grid place-items-center bg-slate-100 px-6 text-center text-sm text-slate-600" role="status">
     {error ? 'Google Maps could not load. Check the browser key, Maps JavaScript API, billing, and allowed website.' : 'Set VITE_GOOGLE_MAPS_API_KEY in client/.env.local to show the Google map.'}
   </div>;
-  const { mode, labels } = props.layerConfig;
-  return <div className="absolute inset-0 bg-slate-100" data-map-provider="google">
+  return <div className="absolute inset-0" style={{ background: MONITOR_MAP_BACKGROUND }} data-map-provider="google">
     <APIProvider apiKey={apiKey} language="en" onError={() => setError(true)}>
-      <Map defaultCenter={MONITOR_CAMERA.center} defaultZoom={MONITOR_CAMERA.zoom} minZoom={4} maxZoom={19}
-        mapTypeId={mode === 'map' ? 'roadmap' : labels ? 'hybrid' : 'satellite'}
-        styles={labels ? CLEAN_MAP_STYLE : mode === 'map' ? NO_LABELS : undefined}
+      <Map defaultCenter={MONITOR_CAMERA.center} defaultZoom={MONITOR_CAMERA.zoom} minZoom={4} maxZoom={19} reuseMaps
+        {...monitorMapRendering(props.layerConfig, import.meta.env?.VITE_GOOGLE_MAPS_MAP_ID)}
         disableDefaultUI clickableIcons={false} gestureHandling="greedy"
         onClick={() => props.onMapClick?.()}>
         <MonitorMapContent {...props} />

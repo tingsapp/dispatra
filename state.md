@@ -1,3 +1,6 @@
+2026-12-10 Monitor map no longer flashes gray: Google's raster map (forced by JSON `styles`) blanked every zoom/pan; it now renders vector (WebGL) like the driver app's native map, with `reuseMaps`, a #f7f7f7 background, raster only for labels-off. Vector ignores JSON styles, so POI/transit pins show unless `VITE_GOOGLE_MAPS_MAP_ID` (cloud style) is set.
+Checks: tsc ok; monitorMarkers 11/11. Headless Chrome on the real GoogleMonitorMap: zoom/pan blank frames 51-99% gray before, 0% after (satellite 0-1%); reload ~0.25 s light blank remains (JS and tiles already 100% from HTTP cache; Google terms bar our own tile cache).
+
 2026-12-10 Same-Day Deliver by is read-only: always 17:00 on the latest linked pickup's date (23:59 after a later pickup), recomputed on open; note "delivered the same day as the pickup". entityForms editor tests now use Direct.
 Checks: tsc ok; serviceWindow, operatingCalendar, emailDraftForm, orderFormLinks, loadSize, datePickers, entityForms and 13 more pass. Browser: New Order, Same-Day, pickup Dec 11 07:00 gave a locked Deliver by Dec 11, 2026, 17:00 (not saved).
 
