@@ -1,3 +1,6 @@
+2026-12-10 Monitor Needs Attention also shows the API's red Overdue items for open Orders from earlier pickup days (App.tsx filter); map and totals stay today-only. spec.md lines on today-only Needs Attention updated.
+Checks: `npm run lint` passed; no client test covers App's Needs Attention list. Not deployed.
+
 2026-12-10 Monitor map no longer flashes gray: Google's raster map (forced by JSON `styles`) blanked every zoom/pan; it now renders vector (WebGL) like the driver app's native map, with `reuseMaps`, a #f7f7f7 background, raster only for labels-off. Vector ignores JSON styles, so POI/transit pins show unless `VITE_GOOGLE_MAPS_MAP_ID` (cloud style) is set.
 Checks: tsc ok; monitorMarkers 11/11. Headless Chrome on the real GoogleMonitorMap: zoom/pan blank frames 51-99% gray before, 0% after (satellite 0-1%); reload ~0.25 s light blank remains (JS and tiles already 100% from HTTP cache; Google terms bar our own tile cache).
 

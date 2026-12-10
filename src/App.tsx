@@ -154,10 +154,11 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   useEffect(() => { if (!slug) try { saveOrders(localJobs); } catch { showToast('Order changes weren’t saved in this browser. Free up storage before reloading.', 'error'); } }, [localJobs, slug]);
   const [operationalAttentionItems, setNeedsAttentionItems] = useState<NeedsAttentionItem[]>(INITIAL_NEEDS_ATTENTION);
   // Orders that could not be priced (no card, conflict, zone no-match, missing distance) join the list.
-  const needsAttentionItems = slug ? (monitorQuery.data?.needs_attention ?? []).filter(item => todaysJobIds.has(item.order_id)).map(item => {
+  // Overdue items are open Orders from earlier pickup days; they stay off the map but keep needing attention.
+  const needsAttentionItems = slug ? (monitorQuery.data?.needs_attention ?? []).filter(item => todaysJobIds.has(item.order_id) || item.kind === 'OVERDUE').map(item => {
     const order = orderQuery.data?.find(row => row.id === item.order_id);
     return { id: item.id ?? `${item.order_id}-${item.kind}`, jobNumber: order?.number ?? '', at: item.at, statusType: 'at_risk' as const, statusLabel: attentionLabel(item.kind), subtitle: item.description,
-      pickupAddress: order?.facts.stops.find(stop => stop.kind === 'PICKUP')?.address.text ?? '', badgeColor: item.kind === 'AT_RISK' ? 'red' as const : 'amber' as const,
+      pickupAddress: order?.facts.stops.find(stop => stop.kind === 'PICKUP')?.address.text ?? '', badgeColor: item.kind === 'AT_RISK' || item.kind === 'OVERDUE' ? 'red' as const : 'amber' as const,
       ...(item.id && item.version != null ? { issue: { id: item.id, version: item.version }, photoIds: item.photo_ids ?? [] } : {}) };
   }) : [...pricingAttentionItems(jobs), ...operationalAttentionItems];
 
