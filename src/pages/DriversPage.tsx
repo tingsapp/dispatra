@@ -2,7 +2,6 @@ import { RecordDialogBoundary } from '../components/monitor/RecordDialogBoundary
 import { CompanyChatPanel } from '../components/chat/CompanyChatDialog';
 import { ActionButton } from '../components/ui/button';
 import { usePendingAction } from '../components/ui/usePendingAction';
-import { useWorkspaceAccount } from '../portal/WorkspaceAccount';
 import { DriverAvatar } from '../components/DriverAvatar';
 import { ListSummary } from '../components/layout/ListSummary';
 import { DirectoryPasswordForm } from '../components/entities/DirectoryPasswordForm';
@@ -64,7 +63,6 @@ export function DriversPage({
   openDriverId,
   onOpenHandled
 }: DriversPageProps) {
-  const timeZone = useWorkspaceAccount()?.settings.data.time_zone ?? 'America/Vancouver';
   const slug = companySlugForCurrentPath();
   const queryClient = useQueryClient();
   const driverQuery = useQuery({ queryKey: ['operations', slug, 'drivers'], queryFn: () => allOperations.drivers(slug!), enabled: !!slug });
@@ -118,7 +116,7 @@ export function DriversPage({
     if (slug) {
       try {
         const previous = driverQuery.data?.find(row => row.id === form.id);
-        const saved = previous ? await operations.updateDriver(slug, previous, driverFromUi(form, previous, form.addressCoordinates, timeZone), form.dutyStatus) : await operations.createDriver(slug, driverFromUi(form, undefined, form.addressCoordinates, timeZone));
+        const saved = previous ? await operations.updateDriver(slug, previous, driverFromUi(form, previous, form.addressCoordinates), form.dutyStatus) : await operations.createDriver(slug, driverFromUi(form, undefined, form.addressCoordinates));
         await Promise.all([queryClient.invalidateQueries({ queryKey: ['operations', slug, 'drivers'] }), queryClient.invalidateQueries({ queryKey: ['operations', slug, 'monitor'] })]);
         setActiveDriverDrawer(null); setShowAddModal(false);
         if (saved.initial_password) setInitialCredential({ name: saved.name, email: saved.email, password: saved.initial_password });

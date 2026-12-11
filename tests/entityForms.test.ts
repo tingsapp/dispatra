@@ -50,7 +50,7 @@ test('new drivers get the next background driver number; the form has no number 
   assert.deepEqual(saved.skills,['DG']); assert.deepEqual(driverFromUi(saved).qualifications,['DG']);
   const payload=driverFromUi(saved);
   assert.equal(saved.maximumWorkMinutes,480);
-  assert.equal(payload.shift_start,null); assert.equal(payload.shift_end,null); assert.equal(payload.maximum_work_minutes,480);
+  assert.equal('shift_start' in payload,false); assert.equal(payload.maximum_work_minutes,480);
 });
 test('driver form has no employment, payout or earnings fields and keeps the saved employment', async()=>{
   const user=userEvent.setup({document}); let saved:any;
@@ -60,9 +60,9 @@ test('driver form has no employment, payout or earnings fields and keeps the sav
   await user.click(screen.getByRole('button',{name:'Save driver'}));
   assert.equal(saved.employmentType,'CONTRACTOR'); assert.equal('revenueSharePercent' in saved,false);
 });
-test('driver form: contact and assignment edits preserve saved scheduling without scheduling controls', async()=>{
+test('driver form: contact and assignment edits keep the work limit without scheduling controls', async()=>{
   const user=userEvent.setup({document}); let saved:any;
-  const driver=normalizeDriver({...INITIAL_DRIVERS[0],employmentType:'CONTRACTOR',shiftStart:'2026-10-20T15:00:00Z',shiftEnd:'2026-10-20T23:00:00Z',maximumWorkMinutes:420,currentVehicleId:null,serviceAreaIds:['Vancouver','Burnaby'],skills:['Furniture','DG']});
+  const driver=normalizeDriver({...INITIAL_DRIVERS[0],employmentType:'CONTRACTOR',maximumWorkMinutes:420,currentVehicleId:null,serviceAreaIds:['Vancouver','Burnaby'],skills:['Furniture','DG']});
   render(React.createElement(DriverEditor,{driver,drivers:[driver],onSave:d=>saved=d,onCancel:()=>{}}));
   const dg=screen.getByRole('checkbox',{name:/Certified for dangerous goods/}) as HTMLInputElement;
   assert.equal(dg.checked,true); await user.click(dg);
@@ -77,7 +77,7 @@ test('driver form: contact and assignment edits preserve saved scheduling withou
   assert.deepEqual(saved.skills,['Furniture']); assert.deepEqual(driverFromUi(saved).qualifications,['Furniture']);
   assert.equal(screen.queryByText('Dispatch availability'),null);
   const payload=driverFromUi(saved);
-  assert.equal(payload.shift_start,'2026-10-20T15:00:00.000Z'); assert.equal(payload.shift_end,'2026-10-20T23:00:00.000Z'); assert.equal(payload.maximum_work_minutes,420);
+  assert.equal('shift_start' in payload,false); assert.equal(payload.maximum_work_minutes,420);
   assert.equal(normalizeDriver({...INITIAL_DRIVERS[0],employmentType:'TEMPORARY'} as any).employmentType,'EMPLOYEE');
 });
 test('driver vehicle menu registers and selects a vehicle without losing the new driver draft', async()=>{
@@ -92,7 +92,7 @@ test('driver vehicle menu registers and selects a vehicle without losing the new
   await user.click(screen.getByRole('button',{name:'Attached vehicle'}));
   const menuItems=screen.getAllByRole('menuitem'); assert.equal(menuItems[0].textContent,'Register new vehicle');
   await user.click(menuItems[0]); assert.ok(screen.getByRole('heading',{name:'Register Vehicle'}));
-  await user.type(screen.getByRole('combobox',{name:'Parking address'}),'123 Main St, Vancouver, BC V5Y 1V4');
+  await user.type(screen.getByRole('combobox',{name:'Start and return address'}),'123 Main St, Vancouver, BC V5Y 1V4');
   await user.type(screen.getByLabelText('Unit number'),'V99'); await user.type(screen.getByLabelText('Licence plate'),'TEST-99');
   await user.click(screen.getByRole('combobox',{name:'Vehicle type'})); await user.click(screen.getByRole('option',{name:loadSimplePricingConfig().vehicles.find(type=>type.active)!.name}));
   for (const [label,value] of [['Box length (in)','100'],['Box width (in)','60'],['Box height (in)','60']]) await user.type(screen.getByLabelText(label),value);
@@ -208,7 +208,7 @@ test('vehicle form combines type pricing, required dimensions and equipment chec
   render(React.createElement(VehicleEditor,{vehicles:[],onSave:(vehicle,details)=>{saved=vehicle;profile=details;},onCancel:()=>{}}));
   assert.equal(screen.queryByRole('heading',{name:'Outside dimensions & weight'}),null);
   assert.equal(screen.queryByRole('checkbox',{name:'Set truck routing measurements'}),null);
-  await user.type(screen.getByRole('combobox',{name:'Parking address'}),'123 Main St, Vancouver, BC V5Y 1V4');
+  await user.type(screen.getByRole('combobox',{name:'Start and return address'}),'123 Main St, Vancouver, BC V5Y 1V4');
   await user.type(screen.getByLabelText('Unit number'),'V99'); await user.type(screen.getByLabelText('Licence plate'),'TEST-99');
   assert.equal(screen.queryByRole('combobox',{name:'Record status'}),null); assert.equal(screen.queryByRole('combobox',{name:'Availability'}),null);
   await user.click(screen.getByRole('combobox',{name:'Vehicle type'})); await user.click(screen.getByRole('option',{name:types[1].name}));
@@ -505,7 +505,7 @@ test('editing a vehicle exposes status and re-derives capacity from its type', a
   render(React.createElement(VehicleEditor, { vehicle: { ...vehicle, cargoLengthCm: 254, cargoWidthCm: 127, cargoHeightCm: 101.6, payloadCapacityKg: 1 }, vehicles: [vehicle], onSave: value => { saved = value; }, onCancel: () => {} }));
   assert.ok(screen.getByRole('combobox', { name: 'Record status' })); assert.ok(screen.getByRole('combobox', { name: 'Availability' }));
   assert.ok(screen.getByLabelText('Max payload'));
-  await user.type(screen.getByRole('combobox',{name:'Parking address'}),'123 Main St, Vancouver, BC V5Y 1V4');
+  await user.type(screen.getByRole('combobox',{name:'Start and return address'}),'123 Main St, Vancouver, BC V5Y 1V4');
   await user.click(screen.getByRole('button', { name: 'Save vehicle' }));
   assert.equal(saved.payloadCapacityKg, type.payloadCapacityKg);
 });

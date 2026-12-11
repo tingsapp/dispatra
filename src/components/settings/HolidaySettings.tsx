@@ -22,7 +22,7 @@ export function HolidaySettings({ holidays, timeZone, onChange }: { holidays: Ho
   };
   return <section className={`${cardClass} app-panel-plain min-w-0`} aria-labelledby="holidays-heading">
     <h2 id="holidays-heading" className="app-section-title text-slate-900">Holidays</h2>
-    <p className="text-xs text-slate-500 mt-0.5">Days you're closed.{upcoming > 0 && ` ${upcoming} upcoming.`}</p>
+    <p className="text-xs text-slate-500 mt-0.5">Orders on these days, and on weekends, add the Holiday / Weekend charge.{upcoming > 0 && ` ${upcoming} upcoming.`}</p>
     <div className="mt-4 grid items-end gap-3 sm:grid-cols-[11rem_1fr_auto]">
       <div>
         <label htmlFor={dateId} className={labelClass}>Date</label>

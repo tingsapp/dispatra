@@ -99,17 +99,17 @@ test('new properties survive vehicle save and an intentionally empty fleet remai
   const v=syncVehicle({...fleetVehicle(),equipment:['Dolly','Liftgate'],cargoVolumeM3:2,unavailableReason:'Reserved'}); saveVehicles([v]); assert.deepEqual(loadVehicles()[0],JSON.parse(JSON.stringify(v))); assert.equal(v.hasLiftgate,true); saveVehicles([]); assert.deepEqual(loadVehicles(),[]);
 });
 test('profile validation rejects duplicates, invalid capacity, blank availability and missing required data', () => {
-  const d=normalizeDriver({...INITIAL_DRIVERS[0],shiftStart:undefined,driverNumber:'DUP',phone:'6041234567',email:'driver@example.ca',address:'100 Main St, Vancouver, BC V6A 2S5'}); assert.match(validateDriver({...d,id:'new'},[d]).join(' '),/already exists/);
+  const d=normalizeDriver({...INITIAL_DRIVERS[0],driverNumber:'DUP',phone:'6041234567',email:'driver@example.ca',address:'100 Main St, Vancouver, BC V6A 2S5'}); assert.match(validateDriver({...d,id:'new'},[d]).join(' '),/already exists/);
   assert.match(validateDriver({...d,address:''},[]).join(' '),/address is required/);
   assert.match(validateDriver({...d,availabilitySchedule:[{id:'a',start:'',end:'',available:false}]},[]).join(' '),/start and end/);
   assert.match(validateVehicle({...fleetVehicle(),payloadCapacityKg:-1},[]).join(' '),/nonnegative/);
   assert.match(validateCustomer({...DEFAULT_SHIPPERS[0],code:DEFAULT_SHIPPERS[1].code},DEFAULT_SHIPPERS,DEFAULT_SHIPPERS[0].id).join(' '),/already exists/);
 });
-test('assignment respects skills, duty, service area, fleet type, equipment and shift limits', () => {
+test('assignment respects skills, duty, service area, fleet type and equipment; drivers have no shift', () => {
   const input=facts(); input.scheduledAt='2026-09-14T11:00';
-  const v=fleetVehicle(); const driver=normalizeDriver({...INITIAL_DRIVERS[0],currentVehicleId:v.id,shiftStart:'2026-09-14T08:00',shiftEnd:'2026-09-14T10:00',skills:[],dutyStatus:'OFF_DUTY'});
+  const v=fleetVehicle(); const driver=normalizeDriver({...INITIAL_DRIVERS[0],currentVehicleId:v.id,skills:[],dutyStatus:'OFF_DUTY'});
   const order={pricingInput:input,requiredSkills:['Furniture'],requiredEquipment:['Liftgate'],serviceAreaId:'Vancouver'};
-  const errors=validateOperationalAssignment(order,driver,[v]).join(' '); assert.match(errors,/on duty/); assert.match(errors,/skills/); assert.match(errors,/service area/); assert.match(errors,/shift/); assert.match(errors,/equipment/);
+  const errors=validateOperationalAssignment(order,driver,[v]).join(' '); assert.match(errors,/on duty/); assert.match(errors,/skills/); assert.match(errors,/service area/); assert.doesNotMatch(errors,/shift/); assert.match(errors,/equipment/);
 });
 test('dangerous goods packages require a DG-qualified driver in local assignment checks', () => {
   const input=facts(); input.packages[0].handlingTags=['DANGEROUS_GOODS'];

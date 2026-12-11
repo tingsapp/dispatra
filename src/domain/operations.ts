@@ -12,7 +12,7 @@ export interface DriverOperations extends AuditFields {
   /** Contact address; optional in older saved driver records, required when saving the form. */
   address?: string;
   addressCoordinates?: import('../components/ui/AddressAutocomplete').SelectedAddress;
-  vehicleTypeQualifications?: string[]; currentVehicleId?: string | null; shiftEnd?: string; maximumWorkMinutes?: number;
+  vehicleTypeQualifications?: string[]; currentVehicleId?: string | null; maximumWorkMinutes?: number;
   preferredStartLocation?: string; availabilitySchedule?: AvailabilityPeriod[]; appLastSeenAt?: string | null; locationCapturedAt?: string | null;
   locationPermissionStatus?: 'GRANTED' | 'DENIED' | 'UNKNOWN'; notes?: string;
   /** People who work together on this driver's routes; extras such as Helper need 2. Defaults to 1. */

@@ -33,15 +33,16 @@ test('parking address and coordinates survive vehicle read/edit/save, independen
   assert.equal(changed.parking_address?.latitude, null, 'editing text must not reuse old coordinates');
 });
 
-test('vehicle form requires parking address, preserves it on edit and uses shorter type hint', async () => {
+test('vehicle form requires the start and return address, preserves it on edit and uses shorter type hint', async () => {
   const vehicle = { ...loadVehicles()[0], cargoLengthCm: 300, cargoWidthCm: 180, cargoHeightCm: 180, parkingAddress: parking.text, parkingAddressCoordinates: {
     latitude: parking.latitude, longitude: parking.longitude, city: parking.city, province: parking.province, postalCode: parking.postal_code, country: parking.country,
   } };
   let saved: typeof vehicle | undefined;
   render(<VehicleEditor vehicle={vehicle} vehicles={[vehicle]} onSave={value => { saved = value as typeof vehicle; }} onCancel={() => {}} />);
-  const field = screen.getByRole('combobox', { name: 'Parking address' }) as HTMLInputElement;
+  const field = screen.getByRole('combobox', { name: 'Start and return address' }) as HTMLInputElement;
   assert.equal(field.required, true);
   assert.equal(field.value, parking.text);
+  assert.ok(screen.getByText(/starts each morning and returns to park at the end of the day, such as your warehouse or the driver's home/));
   assert.ok(screen.getByText('Sets capacity and box size. Changes apply only to this vehicle.'));
   fireEvent.submit(field.closest('form')!);
   await waitFor(() => assert.ok(saved));
@@ -51,10 +52,10 @@ test('vehicle form requires parking address, preserves it on edit and uses short
   fireEvent.change(field, { target: { value: '' } });
   fireEvent.submit(field.closest('form')!);
   assert.equal(saved, undefined);
-  assert.match(screen.getByRole('alert').textContent!, /parking address is required/);
+  assert.match(screen.getByRole('alert').textContent!, /Start and return address is required/);
 });
 
-test('vehicle parking address must include a postal or ZIP code', () => {
+test('vehicle start and return address must include a postal or ZIP code', () => {
   const vehicle = { ...loadVehicles()[0], cargoLengthCm: 300, cargoWidthCm: 180, cargoHeightCm: 180 };
   const coordinates = { latitude: parking.latitude, longitude: parking.longitude, city: parking.city, province: parking.province, country: parking.country };
   assert.match(validateVehicle({ ...vehicle, parkingAddress: '123 Yard St, Richmond, BC', parkingAddressCoordinates: coordinates }, []).join(' '), /postal or ZIP code/);

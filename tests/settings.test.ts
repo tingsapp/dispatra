@@ -836,7 +836,7 @@ test('registering a vehicle saves equipment and running cost without changing th
   render(React.createElement(VehiclesPage, { drivers: [], onNotification: noop }));
   await user.click(screen.getByRole('button', { name: 'Register Vehicle' }));
   await user.type(screen.getByLabelText('Unit number'), 'V99'); await user.type(screen.getByLabelText('Licence plate'), 'TEST-99');
-  await user.type(screen.getByRole('combobox', { name: 'Parking address' }), '123 Main St, Vancouver, BC V5Y 1V4');
+  await user.type(screen.getByRole('combobox', { name: 'Start and return address' }), '123 Main St, Vancouver, BC V5Y 1V4');
   await select(user, 'Vehicle type', seed.name);
   for (const [label, value] of [['Box length (in)', '100'], ['Box width (in)', '60'], ['Box height (in)', '55']]) await user.type(screen.getByLabelText(label), value);
   assert.equal(screen.queryByLabelText('Vehicle upgrade surcharge ($)'), null);

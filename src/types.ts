@@ -18,7 +18,6 @@ export interface Driver extends DriverOperations {
   phone?: string;
   email?: string;
   licenseClass?: string;
-  shiftStart?: string;
   hoursWorked?: string;
   speed?: number;
   completedJobsToday?: number;

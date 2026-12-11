@@ -2,7 +2,7 @@ import type { PricingAccessorialInput, PricingPackageInput, PricingStopInput } f
 import type { AccessorialItem } from '../types/simplePricing';
 
 export type PackageChargeCode = 'FRAGILE' | 'DG';
-/** The API adds this once per order when a delivery falls on a weekend or company holiday; it is never ticked by hand. */
+/** The API adds this once per order when the pickup or a delivery falls on a weekend or company holiday; it is never ticked by hand. */
 export const HOLIDAY_WEEKEND_CODE = 'HOLIDAY_WEEKEND';
 
 export const packageHasCharge = (pkg: PricingPackageInput, code: PackageChargeCode): boolean =>

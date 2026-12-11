@@ -4578,11 +4578,6 @@ export interface components {
         };
         /** CandidateMetrics */
         CandidateMetrics: {
-            /**
-             * Awaiting Duty
-             * @default false
-             */
-            awaiting_duty: boolean;
             /** Zone */
             zone?: string | null;
             /**
@@ -4591,10 +4586,26 @@ export interface components {
              */
             zone_match: boolean;
             /**
-             * Home Zone Match
-             * @description Morning pass for a Zone Rate Card Order: whether the vehicle parks in the zone of its first pickup; null when the rule does not apply
+             * Zone Fit
+             * @description The driver's zones (where the vehicle parks, where the driver is, the Route's remaining stops) against the Order's first pickup and drop-off zones, best first: RETURN_LOAD (the driver delivers in the pickup zone and the Order drops off where the vehicle parks), BOTH, ONE, NONE; null when the Order has no zone. Zones come from the Order's Zone Rate Card, else the company's default Zone Rate Card
              */
-            home_zone_match?: boolean | null;
+            zone_fit?: ("RETURN_LOAD" | "BOTH" | "ONE" | "NONE") | null;
+            /**
+             * Pickup Zone
+             * @description Name of the Order's first pickup zone
+             */
+            pickup_zone?: string | null;
+            /**
+             * Dropoff Zones
+             * @description Names of the Order's drop-off zones
+             */
+            dropoff_zones?: string[];
+            /**
+             * Late Minutes
+             * @description Lateness this Order adds to the Route when no on-time plan exists; drivers who arrive on time rank first
+             * @default 0
+             */
+            late_minutes: number;
             /**
              * Direction
              * @default UNKNOWN
@@ -6233,10 +6244,6 @@ export interface components {
              * @description Load sizes the driver handles; an Order of another size cannot be assigned to them. Drivers saved before this field handle all three.
              */
             load_sizes?: ("FTL" | "LTL" | "SMALL_PARCEL")[];
-            /** Shift Start */
-            shift_start?: string | null;
-            /** Shift End */
-            shift_end?: string | null;
             /**
              * Maximum Work Minutes
              * @default 480

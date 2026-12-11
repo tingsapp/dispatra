@@ -1,6 +1,6 @@
 import type { components } from '../portal/schema';
 
-/** Company work hours and holidays, mirroring the API settings contract. */
+/** Company work hours (for reference) and holidays (weekend and holiday charges), mirroring the API settings contract. */
 export type WorkDay = components['schemas']['WorkDay'];
 export type Holiday = components['schemas']['Holiday'];
 
@@ -42,17 +42,12 @@ function wallParts(at: string | Date, timeZone: string) {
     clock: wall ? (at as string).slice(11, 16) : `${parts.hour}:${parts.minute}` };
 }
 
-/** Why a pickup at `at` is outside company hours, or undefined when open; `dayOnly` (Same-Day) checks just holidays and closed weekdays.
- *  Mirrors the API's `closed_reason`, which stays authoritative. */
-export function closedReason(at: string | Date, timeZone: string, workHours: WorkDay[] = DEFAULT_WORK_HOURS, holidays: Holiday[] = [], dayOnly = false): string | undefined {
+/** Pickups and Auto dispatch run 06:00–19:00 company time every day, weekends and holidays included, whatever the work hours. */
+export const DISPATCH_HOURS = '6:00 AM–7:00 PM';
+
+/** Why a pickup at `at` is outside the fixed pickup hours, or undefined inside them. Mirrors the API's `outside_dispatch_hours`, which stays authoritative. */
+export function outsideDispatchHours(at: string | Date, timeZone: string): string | undefined {
   const local = wallParts(at, timeZone);
-  if (!local || workHours.length !== 7) return undefined;
-  const holiday = holidays.find(item => item.date === local.date);
-  if (holiday) return `Closed on ${holiday.name} (${local.label}).`;
-  const day = workHours[local.weekday];
-  const name = DAY_NAMES[day.day];
-  if (!day.open) return `Closed on ${name}s.`;
-  if (dayOnly) return undefined;
-  const start = day.start ?? '06:00', end = clockLabel(day.end ?? '19:00');
-  return start <= local.clock && local.clock < end ? undefined : `${name} pickups are ${start}–${end}.`;
+  if (!local) return undefined;
+  return '06:00' <= local.clock && local.clock < '19:00' ? undefined : `Pickups and dispatch run ${DISPATCH_HOURS}.`;
 }

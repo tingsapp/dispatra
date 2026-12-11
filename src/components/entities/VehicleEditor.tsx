@@ -82,11 +82,11 @@ export function VehicleEditor({ vehicle, vehicles, onSave, onCancel, formId, hid
       <TextField label="Licence plate" value={draft.plateNumber} required onChange={plateNumber => patch({ plateNumber })} placeholder="e.g. CVK 421" />
       <TextField label="Plate province/state" value={draft.plateProvince} onChange={plateProvince => patch({ plateProvince })} />
       <div className="sm:col-span-2">
-        <label htmlFor="vehicle-parking-address" className="app-label">Parking address <span aria-hidden="true">*</span></label>
-        <AddressAutocomplete id="vehicle-parking-address" aria-label="Parking address" value={draft.parkingAddress ?? ''} includeCoordinates required
+        <label htmlFor="vehicle-parking-address" className="app-label">Start and return address <span aria-hidden="true">*</span></label>
+        <AddressAutocomplete id="vehicle-parking-address" aria-label="Start and return address" value={draft.parkingAddress ?? ''} includeCoordinates required
           onChange={(parkingAddress, parkingAddressCoordinates) => patch({ parkingAddress, parkingAddressCoordinates })}
           placeholder="Street, city, province, postal code" className="app-input w-full" />
-        <span className="mt-1 block text-xs text-slate-500">Select where this vehicle parks, with its postal code. It sets the vehicle's morning dispatch zone and the start point when live GPS is unavailable.</span>
+        <span className="mt-1 block text-xs text-slate-500">Where the truck starts each morning and returns to park at the end of the day, such as your warehouse or the driver's home. Include the postal code: it sets the truck's home zone for dispatch and its start point when live GPS is off.</span>
       </div>
     </FormSection>
     <FormSection title="Capacity">

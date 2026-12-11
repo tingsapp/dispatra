@@ -14,7 +14,7 @@ export function WorkHoursSettings({ days, timeZone, onChange }: { days: WorkDay[
   const update = (index: number, change: Partial<WorkDay>) => onChange(days.map((day, i) => i === index ? { ...day, ...change } : day));
   return <section className={`${cardClass} app-panel-plain min-w-0`} aria-labelledby="work-hours-heading">
     <h2 id="work-hours-heading" className="app-section-title text-slate-900">Work hours</h2>
-    <p className="text-xs text-slate-500 mt-0.5">When pickups can be booked, in {timeZone.replace('America/', '').replaceAll('_', ' ')} time.</p>
+    <p className="text-xs text-slate-500 mt-0.5">Your office hours, in {timeZone.replace('America/', '').replaceAll('_', ' ')} time. Pickups and Auto dispatch run 6:00 AM–7:00 PM every day.</p>
     <div className="app-table-shell mt-3"><table className="app-table app-table-plain text-left" aria-label="Work hours by day">
       <thead><tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Hours</th></tr></thead>
       <tbody>{days.map((day, index) => {

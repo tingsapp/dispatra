@@ -55,8 +55,7 @@ export function validateDriver(d: Driver, all: Driver[]): string[] {
   if (all.some(x => x.id !== d.id && (x.driverNumber ?? x.id).toLowerCase() === d.driverNumber!.trim().toLowerCase())) return ['Driver number already exists.'];
   if (d.currentVehicleId && all.some(x => x.id !== d.id && x.currentVehicleId === d.currentVehicleId)) return ['Vehicle is already linked to another driver.'];
   if (!emailOK(d.email) || (d.maximumWorkMinutes != null && (!Number.isInteger(d.maximumWorkMinutes) || d.maximumWorkMinutes<1 || d.maximumWorkMinutes>1440))) return ['Maximum route work must be a whole number from 1 to 1440 minutes.'];
-  if (!!d.shiftStart !== !!d.shiftEnd) return ['Set both shift start and shift end, or clear both.'];
-  return [...windowErrors(d.shiftStart, d.shiftEnd, 'Shift'), ...(d.availabilitySchedule ?? []).flatMap(a => !a.start || !a.end ? ['Availability needs a start and end.'] : windowErrors(a.start, a.end, 'Availability'))];
+  return [...(d.availabilitySchedule ?? []).flatMap(a => !a.start || !a.end ? ['Availability needs a start and end.'] : windowErrors(a.start, a.end, 'Availability'))];
 }
 export function validateVehicle(v: VehicleAsset, all: VehicleAsset[]): string[] {
   if (!v.unitNumber.trim() || !v.plateNumber.trim() || !v.vehicleTypeId) return ['Unit number, licence plate and vehicle type are required.'];
@@ -65,9 +64,9 @@ export function validateVehicle(v: VehicleAsset, all: VehicleAsset[]): string[] 
   if (![v.payloadCapacityKg,v.palletCapacity,v.cargoLengthCm,v.cargoWidthCm,v.cargoHeightCm,v.cargoVolumeM3].every(nonnegative) || !Number.isInteger(v.palletCapacity)) return ['Enter nonnegative capacities and whole pallet counts.'];
   if ([v.cargoLengthCm,v.cargoWidthCm,v.cargoHeightCm].some(value => value == null || !Number.isFinite(value) || value <= 0)) return ['Box length, width and height must be greater than zero.'];
   if (v.maxStops != null && (!Number.isSafeInteger(v.maxStops) || v.maxStops < 1)) return ['Maximum stops must be a positive whole number.'];
-  if (!v.parkingAddress?.trim()) return ['Vehicle parking address is required.'];
-  if (!cityFromAddress(v.parkingAddress) && !v.parkingAddressCoordinates?.city) return ['Parking address must include a city and a province or state.'];
-  if (!v.parkingAddressCoordinates?.postalCode?.trim() && !POSTAL_TEXT.test(v.parkingAddress)) return ['Parking address must include a postal or ZIP code.'];
+  if (!v.parkingAddress?.trim()) return ['Start and return address is required.'];
+  if (!cityFromAddress(v.parkingAddress) && !v.parkingAddressCoordinates?.city) return ['Start and return address must include a city and a province or state.'];
+  if (!v.parkingAddressCoordinates?.postalCode?.trim() && !POSTAL_TEXT.test(v.parkingAddress)) return ['Start and return address must include a postal or ZIP code.'];
   if (v.availability === 'UNAVAILABLE' && !v.unavailableReason?.trim()) return ['Enter the reason this vehicle is unavailable.'];
   return windowErrors(v.unavailableFrom, v.unavailableUntil, 'Unavailability');
 }

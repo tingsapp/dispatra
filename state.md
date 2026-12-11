@@ -1,3 +1,9 @@
+2026-12-11 Vehicle form: Parking address is now "Start and return address", with help text saying it is where the truck starts each morning and parks at day end (warehouse or driver's home); validation messages match (API save message too).
+Checks: `npm run lint` ok; vehicleParking, entityForms, settings 125/125. Not deployed.
+
+2026-12-11 Shipper booking follows the API's fixed 6:00 AM–7:00 PM pickup hours any day (`outsideDispatchHours` replaces `closedReason`; weekends/holidays allowed, Same-Day any time); driver shift removed from types, adapters, validation and assignment checks; Work hours/Holidays/Holiday-Weekend/vehicle parking copy updated; schema.d.ts regenerated (zone_fit, late_minutes; no shift, awaiting_duty, home_zone_match).
+Checks: `npm run lint` ok; operatingCalendar, dispatchRoster, entities, entityForms, shipperOrders, settings, vehicleParking, pricing, orderVehicle 237/237. Other importers of the changed files not run. Not deployed.
+
 2026-12-10 Monitor Needs Attention also shows the API's red Overdue items for open Orders from earlier pickup days (App.tsx filter); map and totals stay today-only. spec.md lines on today-only Needs Attention updated.
 Checks: `npm run lint` passed; no client test covers App's Needs Attention list. Not deployed.
 

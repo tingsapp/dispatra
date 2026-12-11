@@ -37,7 +37,7 @@ export function validateOperationalAssignment(order: Partial<Order>, driver: Dri
   if (input.packages.some(p => p.handlingTags?.includes('DANGEROUS_GOODS')) && !contains(driver.skills, ['DG'])) errors.push('Driver requires a verified DG qualification.');
   if (input.packages.some(p => p.requiresTwoPeople) && !contains(driver.skills, ['Two people'])) errors.push('A two-person crew is required.');
   const requested = input.scheduledAt;
-  // Organization wall values can be compared lexically. Existing non-ISO legacy shift labels are not interpreted.
+  // Organization wall values can be compared lexically. Non-ISO legacy labels are not interpreted.
   const dateKey = (value?: string | null) => {
     if (!value || !value.includes('T')) return null;
     if (/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(value)) return value;
@@ -48,7 +48,6 @@ export function validateOperationalAssignment(order: Partial<Order>, driver: Dri
   };
   const start = dateKey(requested), end = dateKey(input.scheduledEndAt) ?? start;
   if (start) {
-    if (dateKey(driver.shiftStart) && start < dateKey(driver.shiftStart)! || dateKey(driver.shiftEnd) && end! > dateKey(driver.shiftEnd)!) errors.push('Order falls outside the driver shift.');
     if (driver.availabilitySchedule?.some(a => !a.available && dateKey(a.start) && dateKey(a.end) && start < dateKey(a.end)! && end! >= dateKey(a.start)!)) errors.push('Driver is unavailable during this period.');
   }
   const minutes = (input.estimatedMinutes ?? 0) + (input.durationBasis === 'TOTAL_SERVICE' ? 0 : (input.handlingMinutes ?? input.stops.reduce((n,s) => n + (s.handlingMinutes ?? 0), 0)) + input.stops.reduce((n,s) => n + s.waitMinutes, 0));

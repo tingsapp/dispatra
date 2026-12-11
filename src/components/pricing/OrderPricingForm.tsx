@@ -16,7 +16,7 @@ import { AddressAutocomplete } from '../ui/AddressAutocomplete';
 import { ContactInput } from '../ui/ContactInput';
 import { HOLIDAY_WEEKEND_CODE, isPackageCharge, liftgateStopType, packageHasCharge, setPackageCharge, syncPackageAccessorials, syncStopAccessorials, type PackageChargeCode } from '../../lib/packageAccessorials';
 import { organizationTime } from '../../lib/organizationWorkflows';
-import { closedReason } from '../../lib/operatingCalendar';
+import { outsideDispatchHours } from '../../lib/operatingCalendar';
 import { applyPackageType, packageTypeOptions, prefillPackageTypes } from '../../lib/packageTypes';
 import { fullTruckLoad, LOAD_SIZE_OPTIONS, loadFields, type LoadSize } from '../../lib/loadSize';
 import { bookedService, isSameDay, SAME_DAY_PICKUP, sameDayStops, windowChanges, windowedStops } from '../../lib/serviceWindow';
@@ -99,9 +99,9 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
   const { catalogue, pricing, customers, billing } = ctx;
   const units = billing.general;
   const timeZone = billing.general.timeZone ?? 'America/Vancouver';
-  /** A Same-Day pickup time is a suggestion, so only its day must be open. */
+  /** A Same-Day pickup time is a suggestion, so any time fits. */
   const sameDayService = isSameDay(bookedService(value, catalogue.services));
-  const pickupClosed = outsideHours && value.scheduledAt && billing.general.workHours ? closedReason(value.scheduledAt, timeZone, billing.general.workHours, billing.general.holidays, sameDayService) : undefined;
+  const pickupClosed = outsideHours && value.scheduledAt && !sameDayService ? outsideDispatchHours(value.scheduledAt, timeZone) : undefined;
   const activeServices = catalogue.services.filter((s) => s.active);
   const activeVehicles = listedVehicleTypes(catalogue.vehicles);
   const activeAccessorials = catalogue.accessorials.filter((a) => a.active);
@@ -327,7 +327,7 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
                       <p className="mt-1 text-xs text-slate-500">{sameDayService ? `${service!.name}: delivered the same day as the pickup.` : `${service!.name}: pickup time + ${windowHours} hour${windowHours === 1 ? '' : 's'}.`}</p>
                     </>
                     : <DateTimePicker aria-label={`Stop ${i + 1} deliver by`} datePlaceholder="Date" futureOnly={futureOnly} after={futureOnly ? latestPickup : undefined} value={stop.windowEnd ?? ''} onValueChange={windowEnd => updateStop(stop.id, { windowEnd: windowEnd || undefined })} timeZone={timeZone} />}
-                  {pickupClosed && stop.type === 'PICKUP' && stop.windowStart === value.scheduledAt && <p role="alert" className="mt-1 text-xs text-rose-700">{pickupClosed} Choose a {sameDayService ? 'day' : 'time'} when we're open.</p>}
+                  {pickupClosed && stop.type === 'PICKUP' && stop.windowStart === value.scheduledAt && <p role="alert" className="mt-1 text-xs text-rose-700">{pickupClosed} Choose a time between 6:00 AM and 7:00 PM.</p>}
                 </div>
                 <label className="sm:col-span-2 inline-flex items-center gap-2 cursor-pointer text-sm text-slate-700"><input type="checkbox" checked={!!stop.liftgate} onChange={e => updateStop(stop.id, { liftgate: e.target.checked })} className={checkbox} aria-label={`Stop ${i + 1} power lift gate`} />{stop.type === 'PICKUP' ? 'Power lift gate at pickup' : 'Power lift gate at drop-off'}</label>
               </div>
@@ -402,7 +402,7 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
               const on = accessorialOn(acc);
               const automatic = acc.code === HOLIDAY_WEEKEND_CODE;
               return (
-                <label key={acc.id} title={automatic ? 'Added automatically when a delivery falls on a weekend or company holiday.' : undefined} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg select-none min-w-0 ${automatic ? 'cursor-default' : 'hover:bg-slate-50 cursor-pointer'}`}>
+                <label key={acc.id} title={automatic ? 'Added automatically when the pickup or a delivery falls on a weekend or company holiday.' : undefined} className={`flex items-center gap-3 px-3 py-2.5 rounded-lg select-none min-w-0 ${automatic ? 'cursor-default' : 'hover:bg-slate-50 cursor-pointer'}`}>
                   <input type="checkbox" checked={on} disabled={automatic} onChange={() => setQty(acc.id, on ? 0 : 1)} className={checkbox} />
                   <span className="flex-1 min-w-0 truncate text-sm text-slate-800" title={acc.name}>{acc.name}{automatic && <span className="ml-1.5 text-xs text-slate-400">Auto</span>}</span>
                   <span className="shrink-0 text-sm text-slate-500 tabular-nums">${acc.rate.toFixed(2)}{!fullTruck && isPackageCharge(acc) ? ' / package' : ''}</span>
