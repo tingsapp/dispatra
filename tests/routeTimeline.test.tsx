@@ -27,26 +27,24 @@ test('a route reads as its orders in stop order, with time and street, and opens
   ])} />);
   assert.ok(screen.getByText('Not started · 2 orders · 4 stops'));
   const steps = screen.getAllByRole('button');
-  assert.deepEqual(steps.map(step => step.getAttribute('aria-label')), ['Stop 1, Pickup DTO-2065, 15:04', 'Stop 2, Pickup DTO-9663, 15:39',
-    'Stop 3, Delivery DTO-2065, 16:22', 'Stop 4, Delivery DTO-9663, 16:51']);
-  assert.match(steps[0].textContent!, /^1Pickup · DTO-2065Next15:04 · 1055 Canada Place, Vancouver$/);
-  assert.match(steps[1].textContent!, /Upcoming/);
-  assert.match(steps[0].querySelector('[aria-hidden]')!.className, /bg-app-accent/, 'The next stop is highlighted');
+  assert.deepEqual(steps.map(step => step.getAttribute('aria-label')), ['Pickup DTO-2065, 15:04', 'Pickup DTO-9663, 15:39', 'Delivery DTO-2065, 16:22', 'Delivery DTO-9663, 16:51']);
+  assert.equal(steps[0].textContent, 'Pickup · DTO-206515:04 · 1055 Canada Place, Vancouver', 'A small dot, no stop number');
+  assert.match(steps[0].querySelector('[aria-hidden]')!.className, /h-2 w-2 rounded-full bg-app-accent/, 'The next stop is highlighted');
+  assert.match(steps[1].querySelector('[aria-hidden]')!.className, /bg-slate-300/);
   fireEvent.click(steps[2]);
   assert.deepEqual(opened, ['DTO-2065']);
 });
 
-test('completed stops are filled, show when they were done, and the next one is highlighted', () => {
+test('completed stops are muted and show when they were done, and the next one is highlighted', () => {
   render(<RouteTimeline timeZone="UTC" jobs={jobs} route={route([
     visit('v1', 'p5', 0, 'PICKUP', '1055 Canada Place, Vancouver, BC V6C 0C3, Canada', '2026-12-11T15:04:00Z', 'COMPLETED', '2026-12-11T15:10:00Z'),
     visit('v2', 'd5', 1, 'DROPOFF', '10840 Anahim Dr, Richmond, BC V7A 3C5, Canada', '2026-12-11T16:22:00Z'),
   ], 'IN_PROGRESS')} />);
-  assert.ok(screen.getByText('On route · 1 order · 1 of 2 stops done'));
+  assert.ok(screen.getByText('On route · 1 order · 1/2 stops'));
   const [first, second] = screen.getAllByRole('listitem');
-  const circle = (item: HTMLElement) => item.querySelector('span.rounded-full')!;
-  assert.match(circle(first).className, /bg-slate-900/);
-  assert.match(first.textContent!, /CompletedDone 15:10 · 1055 Canada Place, Vancouver/);
-  assert.match(circle(second).className, /bg-app-accent/);
-  assert.match(second.textContent!, /Next/);
+  const dot = (item: HTMLElement) => item.querySelector('span.rounded-full')!;
+  assert.match(dot(first).className, /bg-slate-400/);
+  assert.equal(first.textContent, 'Pickup · DTO-2065Done 15:10 · 1055 Canada Place, Vancouver');
+  assert.match(dot(second).className, /bg-app-accent/);
   assert.equal(screen.queryAllByRole('button').length, 0, 'Without a handler the steps are plain text');
 });

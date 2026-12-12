@@ -1,5 +1,5 @@
-2026-12-12 Monitor vehicle popup shows each vehicle's active Route as a driver-app-style stop timeline (numbered stops in planned order, Pickup/Delivery · Order, status, time · street; click opens the Order) and highlights that Route's line while open; popup 320 px.
-Checks: `npm run lint` ok; routeTimeline 2/2 (new), monitorOrderVisibility 14/14, monitorMarkers 11/11; local visual preview with Naqib's route (planned and on-route states).
+2026-12-12 Monitor vehicle popup shows each vehicle's active Route as a stop timeline styled like the order Timeline (small dots on a thin line, Pickup/Delivery · Order, time · street, next stop accent; click opens the Order), with a cleaner header (Vehicle + Parking/Live GPS tag, driver, start address), and highlights that Route's line while open; popup 320 px.
+Checks: `npm run lint` ok; routeTimeline 2/2 (new), monitorOrderVisibility 14/14, monitorMarkers 11/11; local visual preview with Naqib's route (planned and on-route), dots measured centred on the line.
 
 2026-12-11 Monitor draws one optimized road line per active Route (truck → every remaining stop in planned order, `useRouteRoadPaths`, replacing the vehicle approach plus one line per order); Orders on an active Route no longer draw their own pickup-to-drop-off line; schema.d.ts regenerated.
 Checks: `npm run lint` ok; monitorOrderVisibility 14/14, monitorMarkers 11/11.
