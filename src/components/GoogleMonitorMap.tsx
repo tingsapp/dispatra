@@ -46,6 +46,8 @@ interface GoogleMonitorMapProps {
   jobs?: Job[];
   vehicles?: MapVehicle[];
   routes?: Route[];
+  /** Company time zone for route stop times. */
+  timeZone?: string;
   onOpenVehicle?: (id: string) => void;
   selectedDriverId?: string | null;
   selectedJobId?: string | null;
@@ -235,6 +237,7 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   }));
   const routeLines = useRouteRoadPaths(slug, props.routes ?? [], visibleJobs.map(({ job }) => job), props.vehicles ?? [], props.active !== false);
   const [hoveredRoute, setHoveredRoute] = useState<string | null>(null);
+  const [focusedRoutes, setFocusedRoutes] = useState<string[]>([]);
   const hasPreview = pathQueries.some(query => query.data?.preview && query.data.points.length > 1);
   const failedPaths = pathQueries.filter(query => query.isError).length;
   const locatedDrivers = (props.demo === false && props.vehicles === undefined ? props.drivers ?? [] : [])
@@ -253,12 +256,13 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   ], props.demo === false && props.active !== false);
 
   // Hovering a line highlights it: a Route's line, or an unassigned Order's own path.
-  const routeHover = (group: string) => ({ highlighted: hoveredRoute === group,
+  const routeHover = (group: string) => ({ highlighted: hoveredRoute === group || focusedRoutes.includes(group),
     onHoverChange: (hovered: boolean) => setHoveredRoute(current => hovered ? group : current === group ? null : current) });
 
   return <>
     <GoogleTraffic enabled={props.active !== false && props.layerConfig.traffic} />
-    <GoogleVehicleMarkers vehicles={props.vehicles ?? []} onOpenVehicle={props.onOpenVehicle} />
+    <GoogleVehicleMarkers vehicles={props.vehicles ?? []} onOpenVehicle={props.onOpenVehicle} routes={props.routes} jobs={props.jobs} timeZone={props.timeZone}
+      onSelectJob={jobNumber => props.onSelectJob(jobNumber)} onFocusRoutes={setFocusedRoutes} />
     {(hasPreview || failedPaths > 0 || routeLines.failed > 0) &&
       <div className="absolute bottom-8 right-16 z-10 max-w-[calc(100%-5rem)] rounded bg-white/95 px-2 py-1 text-[10px] text-slate-600" aria-label="Route information">
         {hasPreview && <div>Road preview · no vehicle assigned</div>}

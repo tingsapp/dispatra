@@ -723,6 +723,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
               drivers={drivers}
               jobs={mapOrders}
               routes={slug ? monitorRoutes : undefined}
+              timeZone={monitorTimeZone}
               vehicles={slug ? vehicleMapLocations(vehicleQuery.data ?? [], driverQuery.data ?? [], monitorQuery.isError ? [] : monitorQuery.data?.drivers ?? []) : undefined}
               onOpenVehicle={id => openRecordOverlay('vehicle', id)}
               selectedDriverId={selectedDriverId}
