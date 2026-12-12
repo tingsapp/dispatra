@@ -13,7 +13,7 @@ import {
 CircleCheck,
 UserRoundSearch,
 AlertTriangle,
-ChevronRight,
+EllipsisVertical,
 Clock,
 MapPin,
 Package,
@@ -645,7 +645,7 @@ export function JobsPage({
                     <td className="py-3.5 px-4 whitespace-nowrap"><span className="font-medium text-slate-800">{draft.service}</span></td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap">
                       <button type="button" onClick={e => { e.stopPropagation(); void openDraft(draft.id); }} title="Review draft"
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
+                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"><EllipsisVertical className="w-4 h-4" /></button>
                     </td>
                   </tr>
                 ))}
@@ -780,7 +780,7 @@ export function JobsPage({
                             className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
                             title="View Full Dossier"
                           >
-                            <ChevronRight className="w-4 h-4" />
+                            <EllipsisVertical className="w-4 h-4" />
                           </button>
                         </div>
                       </td>
