@@ -1,3 +1,6 @@
+2026-12-11 Monitor draws one optimized road line per active Route (truck → every remaining stop in planned order, `useRouteRoadPaths`, replacing the vehicle approach plus one line per order); Orders on an active Route no longer draw their own pickup-to-drop-off line; schema.d.ts regenerated.
+Checks: `npm run lint` ok; monitorOrderVisibility 14/14, monitorMarkers 11/11.
+
 2026-12-11 Vehicle form: Parking address is now "Start and return address", with help text saying it is where the truck starts each morning and parks at day end (warehouse or driver's home); validation messages match (API save message too).
 Checks: `npm run lint` ok; vehicleParking, entityForms, settings 125/125. Not deployed.
 

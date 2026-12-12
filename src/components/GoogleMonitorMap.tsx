@@ -5,7 +5,7 @@ import { Plane, Truck } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { operations, type Route } from '../operations/api';
-import { useRouteApproaches } from './monitor/useRouteApproaches';
+import { isActiveRoute, useRouteRoadPaths } from './monitor/useRouteRoadPaths';
 import { companySlugForCurrentPath } from '../lib/pageRoutes';
 import { BLUE_ROUTE_WAYPOINTS, GREEN_ROUTE_WAYPOINTS, ORANGE_ROUTE_WAYPOINTS, INITIAL_DRIVERS, INITIAL_JOBS } from '../data/mockData';
 import type { Driver, Job, MapLayerConfig } from '../types';
@@ -218,19 +218,22 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   const visibleJobs = separateStopMarkers((props.jobs ?? (props.demo === false ? [] : INITIAL_JOBS))
     .filter(isActiveMonitorOrder).map(job => ({ job, stops: locatedOrderStops(job) }))
     .filter(({ job, stops }) => stops.length > 0 || props.demo !== false && validMapPoint(job.lat, job.lng)));
-  // Provider road geometry is an overlay; the Google map and GPS markers stay in place.
+  // Provider road geometry is an overlay; the Google map and GPS markers stay in place. An Order on an active Route is
+  // drawn as part of its Route's one line in stop order; only Orders without one get their own pickup-to-drop-off line.
   const slug = props.demo === false ? companySlugForCurrentPath() : null;
-  const pathQueries = useQueries({ queries: visibleJobs.map(({ job, stops }) => ({
+  const routed = new Set((props.routes ?? []).filter(isActiveRoute).map(route => route.id));
+  const ownLine = visibleJobs.filter(({ job }) => !(job.routeId && routed.has(job.routeId)));
+  const pathQueries = useQueries({ queries: ownLine.map(({ job, stops }) => ({
     queryKey: ['operations', slug, 'road-path', job.id, job.version, stops.map(stop => `${stop.lat},${stop.lng}`).join('|')],
     queryFn: () => operations.orderRoadPath(slug!, job.id),
     enabled: !!slug && stops.length > 1 && props.active !== false, staleTime: 120_000, gcTime: 180_000,
     retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
   })) });
-  const roadPaths: Record<string, google.maps.LatLngLiteral[]> = Object.fromEntries(visibleJobs.flatMap(({ job }, index) => {
+  const roadPaths: Record<string, google.maps.LatLngLiteral[]> = Object.fromEntries(ownLine.flatMap(({ job }, index) => {
     const points = pathQueries[index]?.data?.points;
     return points ? [[job.id, points.map(([lat, lng]) => ({ lat, lng }))]] : [];
   }));
-  const approaches = useRouteApproaches(slug, props.routes ?? [], visibleJobs.map(({ job }) => job), props.vehicles ?? [], props.active !== false);
+  const routeLines = useRouteRoadPaths(slug, props.routes ?? [], visibleJobs.map(({ job }) => job), props.vehicles ?? [], props.active !== false);
   const [hoveredRoute, setHoveredRoute] = useState<string | null>(null);
   const hasPreview = pathQueries.some(query => query.data?.preview && query.data.points.length > 1);
   const failedPaths = pathQueries.filter(query => query.isError).length;
@@ -239,7 +242,7 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   const allPoints: [number, number][] = [
     ...visibleJobs.flatMap(({ job, stops }) => stops.length ? stops.map(stop => [stop.lng, stop.lat] as [number, number]) : [[job.lng, job.lat] as [number, number]]),
     ...Object.values(roadPaths).flatMap(points => points.map(({ lng, lat }) => [lng, lat] as [number, number])),
-    ...approaches.paths.flatMap(path => path.points.map(([lat, lng]) => [lng, lat] as [number, number])),
+    ...routeLines.paths.flatMap(path => path.points.map(([lat, lng]) => [lng, lat] as [number, number])),
     ...locatedDrivers.map(driver => [driver.lng, driver.lat] as [number, number]),
     ...(props.vehicles ?? []).map(vehicle => [vehicle.lng, vehicle.lat] as [number, number]),
   ];
@@ -249,18 +252,18 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
     ...(props.vehicles ?? []).map(vehicle => `vehicle:${vehicle.id}`),
   ], props.demo === false && props.active !== false);
 
-  // Hovering any line of a route (vehicle approach or an order's pickup-to-drop-off path) highlights all of them.
+  // Hovering a line highlights it: a Route's line, or an unassigned Order's own path.
   const routeHover = (group: string) => ({ highlighted: hoveredRoute === group,
     onHoverChange: (hovered: boolean) => setHoveredRoute(current => hovered ? group : current === group ? null : current) });
 
   return <>
     <GoogleTraffic enabled={props.active !== false && props.layerConfig.traffic} />
     <GoogleVehicleMarkers vehicles={props.vehicles ?? []} onOpenVehicle={props.onOpenVehicle} />
-    {(hasPreview || failedPaths > 0 || approaches.failed > 0) &&
+    {(hasPreview || failedPaths > 0 || routeLines.failed > 0) &&
       <div className="absolute bottom-8 right-16 z-10 max-w-[calc(100%-5rem)] rounded bg-white/95 px-2 py-1 text-[10px] text-slate-600" aria-label="Route information">
         {hasPreview && <div>Road preview · no vehicle assigned</div>}
         {failedPaths > 0 && <div role="status">Route unavailable for {failedPaths} {failedPaths === 1 ? 'order' : 'orders'}</div>}
-        {approaches.failed > 0 && <div role="status">Vehicle approach unavailable for {approaches.failed} {approaches.failed === 1 ? 'route' : 'routes'}</div>}
+        {routeLines.failed > 0 && <div role="status">Road line unavailable for {routeLines.failed} {routeLines.failed === 1 ? 'route' : 'routes'}</div>}
       </div>}
     {props.demo !== false && <>
     {visibleJobs.some(({ job }) => job.assignedDriverId === 'D14') && <><Polyline path={BLUE_PATH} strokeColor={APP_ACCENT} strokeOpacity={0.8} strokeWeight={7} clickable={false} />
@@ -276,8 +279,8 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
       </div>
     </GoogleOverlayMarker>
     </>}
-    {approaches.paths.map(path => <GoogleRoundedRoute key={path.id} id={`approach-${path.id}`} points={path.points} selected={true}
-      approach {...routeHover(path.id)} />)}
+    {routeLines.paths.map(path => <GoogleRoundedRoute key={path.id} id={`route-${path.id}`} points={path.points} selected={true}
+      {...routeHover(path.id)} />)}
     {visibleJobs.map(({ job, stops }) => {
       const path = roadPaths[job.id];
       return <Fragment key={job.id}>
