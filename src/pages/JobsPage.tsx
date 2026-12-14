@@ -503,14 +503,14 @@ export function JobsPage({
       {!dialogsOnly && <>
       {/* HEADER BAR */}
       <PageHeader title="Orders" description="Order details, shipper pricing, time windows and assignments." actions={<>
-          <Button type="button" variant="outline" onClick={() => openCreateModal('quote')} className="app-action app-secondary"><Plus className="w-3.5 h-3.5" />New Quote</Button>
+          <Button type="button" variant="outline" onClick={() => openCreateModal('quote')} className="app-action app-secondary"><Plus className="w-3.5 h-3.5" />New quote</Button>
           <Button
             type="button"
             onClick={() => openCreateModal('order')}
             className="app-action app-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition-colors shadow-2xs"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Order</span>
+            <span>New order</span>
           </Button>
       </>} />
 
@@ -550,14 +550,14 @@ export function JobsPage({
                 aria-pressed={statusFilter === 'in_progress'}
                 className="app-tab inline-flex items-center gap-2 whitespace-nowrap"
               >
-                In Progress
+                In progress
               </button>
               <button
                 onClick={() => setStatusFilter('at_risk')}
                 aria-pressed={statusFilter === 'at_risk'}
                 className="app-tab inline-flex items-center gap-2 whitespace-nowrap"
               >
-                At Risk
+                At risk
               </button>
               {slug && <button onClick={() => setStatusFilter('archived')} aria-pressed={statusFilter === 'archived'} className="app-tab inline-flex items-center gap-2 whitespace-nowrap">Archived</button>}
             </div>
@@ -572,7 +572,7 @@ export function JobsPage({
               onValueChange={setTypeFilter}
               align="end"
               options={[
-                { value: 'all', label: 'All Service Levels' }, ...pricingCtx.catalogue.services.map(s => ({value:s.id,label:s.name}))
+                { value: 'all', label: 'All service levels' }, ...pricingCtx.catalogue.services.map(s => ({value:s.id,label:s.name}))
               ]}
             />
             </>}
@@ -604,12 +604,12 @@ export function JobsPage({
             <table aria-label="Orders" className="app-table w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/75 border-b border-slate-200 text-xs font-medium text-slate-600">
-                  <th className="py-3 px-4">Order / Status</th>
+                  <th className="py-3 px-4">Order / status</th>
                   <th className="py-3 px-4">Shipper</th>
-                  <th className="py-3 px-4">Pickup → Delivery</th>
-                  <th className="py-3 px-4">Scheduled Window</th>
-                  <th className="py-3 px-4">Assigned Driver</th>
-                  <th className="py-3 px-4">Service & Price</th>
+                  <th className="py-3 px-4">Pickup → delivery</th>
+                  <th className="py-3 px-4">Scheduled window</th>
+                  <th className="py-3 px-4">Assigned driver</th>
+                  <th className="py-3 px-4">Service & price</th>
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
@@ -778,7 +778,7 @@ export function JobsPage({
                           <button
                             onClick={() => setActiveJobDossier(job)}
                             className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
-                            title="View Full Dossier"
+                            title="View full dossier"
                           >
                             <EllipsisVertical className="w-4 h-4" />
                           </button>
@@ -809,7 +809,7 @@ export function JobsPage({
       {/* CREATE NEW ORDER MODAL */}
       {showCreateModal && (
         <Dialog size="xl" onClose={closeCreateModal}>
-          <DialogHeader onClose={closeCreateModal} title={editingOrder ? 'Edit Order' : createMode === 'quote' ? 'New Quote' : 'New Order'} description={createMode === 'quote' ? 'Enter shipment details to prepare a quotation without creating an order.' : 'Enter the order details on the left to see its live price estimate on the right.'} />
+          <DialogHeader onClose={closeCreateModal} title={editingOrder ? 'Edit order' : createMode === 'quote' ? 'New quote' : 'New order'} description={createMode === 'quote' ? 'Enter shipment details to prepare a quotation without creating an order.' : 'Enter the order details on the left to see its live price estimate on the right.'} />
             <form onSubmit={createMode === 'quote' ? event => event.preventDefault() : handleCreateSubmit} className="app-dialog-body bg-slate-50 pt-5">
               <fieldset disabled={!!emailAction || handleCreateSubmitAction.pending} className="min-w-0">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -832,7 +832,7 @@ export function JobsPage({
                   {createMode === 'order' && <div className="app-panel space-y-3">
                     <h4 className="app-section-title text-slate-500">Dispatch</h4>
                     <div>
-                      <label className="block font-medium text-slate-700 mb-1">Assign Driver (Optional)</label>
+                      <label className="block font-medium text-slate-700 mb-1">Assign driver (optional)</label>
                       <Select
                         aria-label="Assign driver"
                         className="w-full"
@@ -891,9 +891,9 @@ export function JobsPage({
               {emailSource && <><Button variant="outline" disabled={!!emailAction || handleCreateSubmitAction.pending} loading={emailAction === 'save'} onClick={() => saveEmailDraft()}>Save draft</Button><Button variant="outline" disabled={!!emailAction || handleCreateSubmitAction.pending || !newOrderInput.customerId} loading={emailAction === 'request'} onClick={() => saveEmailDraft(true)}>Request details</Button></>}
               {createMode === 'quote'
                 ? newOrderSnapshot.status === 'PRICED' && !!newOrderInput.rateCardOverrideId
-                  ? <QuotationMenu buildQuotation={() => buildQuotation(newOrderInput, newOrderSnapshot, pricingCtx)} sendEmail={slug ? sendLiveQuote : undefined} onNotification={onNotification} triggerLabel="Send Quote" prominent allowRecipientEntry />
-                  : <Button type="button" disabled>Send Quote</Button>
-                : <Button disabled={!!emailAction || estimateNeedsAttention} loading={handleCreateSubmitAction.pending} type="button" onClick={(e) => handleCreateSubmit(e as unknown as React.FormEvent)}>{editingOrder ? 'Save Order' : 'Create Order'}</Button>}
+                  ? <QuotationMenu buildQuotation={() => buildQuotation(newOrderInput, newOrderSnapshot, pricingCtx)} sendEmail={slug ? sendLiveQuote : undefined} onNotification={onNotification} triggerLabel="Send quote" prominent allowRecipientEntry />
+                  : <Button type="button" disabled>Send quote</Button>
+                : <Button disabled={!!emailAction || estimateNeedsAttention} loading={handleCreateSubmitAction.pending} type="button" onClick={(e) => handleCreateSubmit(e as unknown as React.FormEvent)}>{editingOrder ? 'Save order' : 'Create order'}</Button>}
             </DialogFooter>
         </Dialog>
       )}

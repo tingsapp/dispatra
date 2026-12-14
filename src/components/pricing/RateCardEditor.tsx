@@ -18,15 +18,15 @@ export function RateCardEditor({ draft, isNew, config, catalogue, billing, patch
   const hasMinimum = draft.pricingMethod !== 'HOURLY' && !(draft.pricingMethod === 'IMPORTED' && draft.importedPriceMode === 'FINAL_TOTAL');
   return <div className="app-rate-card-details space-y-5">
     <div className={cardClass}>
-      <h3 className="app-section-title text-slate-900">Rate Card</h3>
-      <p className="text-xs text-slate-500 mt-0.5 mb-4">Set delivery prices for your shippers. Fuel and Accessorials apply separately.</p>
+      <h3 className="app-section-title text-slate-900">Rate card</h3>
+      <p className="text-xs text-slate-500 mt-0.5 mb-4">Set delivery prices for your shippers. Fuel and accessorials apply separately.</p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label className={labelClass}>Name</label>
           <input aria-label="Rate card name" type="text" value={draft.name} onChange={(e) => patchDraft({ name: e.target.value })} className={fieldClass} />
         </div>
         <div><label className={labelClass}>Load size</label><Select aria-label="Rate card load size" className="w-full" value={cardLoadSize(draft)} onValueChange={value => patchDraft({ loadSize: value as LoadSize })} options={LOAD_SIZE_OPTIONS} /><span className="mt-1 block text-xs text-slate-500">Orders of this size use this card. A shipper takes one card per size.</span></div>
-        {hasMinimum && <NumberField label="Minimum Charge" value={draft.applyOrderMinimum === false ? 0 : draft.minimumOrderSubtotal ?? 0} onChange={value => patchDraft({ minimumOrderSubtotal: value, applyOrderMinimum: true })} prefix="$" hint="Before tax, after discounts and adjustments. 0 = no minimum." />}
+        {hasMinimum && <NumberField label="Minimum charge" value={draft.applyOrderMinimum === false ? 0 : draft.minimumOrderSubtotal ?? 0} onChange={value => patchDraft({ minimumOrderSubtotal: value, applyOrderMinimum: true })} prefix="$" hint="Before tax, after discounts and adjustments. 0 = no minimum." />}
         {isNew && <div className="sm:col-span-2"><label className={labelClass}>Pricing method</label><Select aria-label="Pricing method" className="w-full" value={draft.pricingMethod} onValueChange={value => patchDraft({ pricingMethod: value as PricingMethod, applyVehicleSurcharge: defaultVehicleSurcharge(value as PricingMethod), applyFuelSurcharge: true, ...(value === 'HOURLY' ? { minimumOrderSubtotal: 0 } : {}), ...(value === 'IMPORTED' ? { importedPriceMode: 'FINAL_TOTAL' as const, minimumOrderSubtotal: 0 } : {}), ...(value === 'ZONE' && !draft.zoneRates?.length ? { zoneRates: initialZoneOneRates(draft.id, config.zones, billing.general) } : {}) })} options={SETTINGS_PRICING_METHODS.map(method => ({ value: method, label: METHOD_LABELS[method] }))} /></div>}
       </div>
       {draft.pricingMethod !== 'IMPORTED' && <fieldset className="mt-5 space-y-2">
@@ -38,18 +38,18 @@ export function RateCardEditor({ draft, isNew, config, catalogue, billing, patch
 
     {/* Pricing method */}
     {draft.pricingMethod !== 'ZONE' && <div className={cardClass}>
-      <h3 className="app-section-title text-slate-900">{isCalculated ? 'Distance Based Rates' : `${METHOD_LABELS[draft.pricingMethod]} rates`}</h3><p className="text-xs text-slate-500 mt-0.5 mb-4">{draft.pricingMethod === 'IMPORTED' ? 'The external system supplies the price and its tax.' : 'Rates exclude tax. Manage tax in Company.'}</p>
+      <h3 className="app-section-title text-slate-900">{isCalculated ? 'Distance-based rates' : `${METHOD_LABELS[draft.pricingMethod]} rates`}</h3><p className="text-xs text-slate-500 mt-0.5 mb-4">{draft.pricingMethod === 'IMPORTED' ? 'The external system supplies the price and its tax.' : 'Rates exclude tax. Manage tax in Company.'}</p>
       {draft.pricingMethod === 'FIXED' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <NumberField label="Fixed Amount per Delivery" value={draft.fixedAmount} onChange={(v) => patchDraft({ fixedAmount: v })} prefix="$" />
+          <NumberField label="Fixed amount per delivery" value={draft.fixedAmount} onChange={(v) => patchDraft({ fixedAmount: v })} prefix="$" />
         </div>
       )}
 
       {draft.pricingMethod === 'HOURLY' && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <NumberField label="Hourly Rate" value={draft.hourlyRate} onChange={(v) => patchDraft({ hourlyRate: v })} prefix="$" suffix="/ h" />
-          <NumberField label="Minimum Billable" value={draft.minimumBillableMinutes} onChange={(v) => patchDraft({ minimumBillableMinutes: v })} suffix="min" step={5} hint="Shortest time charged per order; this is the hourly minimum." />
-          <NumberField label="Billing Increment" value={draft.billingIncrementMinutes} onChange={(v) => patchDraft({ billingIncrementMinutes: v })} suffix="min" step={5} hint="Round billable time up to this interval." />
+          <NumberField label="Hourly rate" value={draft.hourlyRate} onChange={(v) => patchDraft({ hourlyRate: v })} prefix="$" suffix="/ h" />
+          <NumberField label="Minimum billable" value={draft.minimumBillableMinutes} onChange={(v) => patchDraft({ minimumBillableMinutes: v })} suffix="min" step={5} hint="Shortest time charged per order; this is the hourly minimum." />
+          <NumberField label="Billing increment" value={draft.billingIncrementMinutes} onChange={(v) => patchDraft({ billingIncrementMinutes: v })} suffix="min" step={5} hint="Round billable time up to this interval." />
         </div>
       )}
 
@@ -64,9 +64,9 @@ export function RateCardEditor({ draft, isNew, config, catalogue, billing, patch
       {isCalculated && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <NumberField label="Base Fee" value={draft.baseFee} onChange={(v) => patchDraft({ baseFee: v })} prefix="$" hint="Starting price before other charges." />
-            <NumberField label="Included Distance" value={toDisplayDistance(draft.includedKm, billing.general)} onChange={(v) => patchDraft({ includedKm: fromDisplayDistance(v, billing.general) })} suffix={billing.general.distanceUnit} step={0.5} hint="Covered by the base fee. 0 = none included." />
-            <NumberField label="Distance Rate" value={toDisplayDistanceRate(draft.kmRate, billing.general)} onChange={(v) => patchDraft({ kmRate: fromDisplayDistanceRate(v, billing.general) })} prefix="$" suffix={`/ ${billing.general.distanceUnit}`} />
+            <NumberField label="Base fee" value={draft.baseFee} onChange={(v) => patchDraft({ baseFee: v })} prefix="$" hint="Starting price before other charges." />
+            <NumberField label="Included distance" value={toDisplayDistance(draft.includedKm, billing.general)} onChange={(v) => patchDraft({ includedKm: fromDisplayDistance(v, billing.general) })} suffix={billing.general.distanceUnit} step={0.5} hint="Covered by the base fee. 0 = none included." />
+            <NumberField label="Distance rate" value={toDisplayDistanceRate(draft.kmRate, billing.general)} onChange={(v) => patchDraft({ kmRate: fromDisplayDistanceRate(v, billing.general) })} prefix="$" suffix={`/ ${billing.general.distanceUnit}`} />
           </div>
         </>
       )}

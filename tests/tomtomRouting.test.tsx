@@ -62,21 +62,21 @@ test('Vehicle Type form requires shared routing measurements and rejects clearin
   render(<VehicleTypeModal initialVehicle={type} onSave={value=>{saved=value;}} onClose={()=>{}} />);
   // The only checkboxes are the load sizes the type is offered for; both start ticked.
   assert.deepEqual(screen.getAllByRole('checkbox').map(box=>[box.parentElement!.textContent,(box as HTMLInputElement).checked]),[['Full truckload (FTL)',true],['Less than truckload (LTL)',true]]);
-  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save Changes'})); });
+  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save changes'})); });
   assert.match(screen.getByRole('alert').textContent!,/outside dimensions/);assert.equal(saved,undefined);
-  assert.equal((screen.getByRole('button',{name:'Save Changes'}) as HTMLButtonElement).disabled,false);
+  assert.equal((screen.getByRole('button',{name:'Save changes'}) as HTMLButtonElement).disabled,false);
   for(const [label,value] of [['Length (cm)','820'],['Width (cm)','250'],['Height (cm)','380'],['Loaded gross weight','12000']])fireEvent.change(screen.getByLabelText(label),{target:{value}});
-  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save Changes'})); });
+  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save changes'})); });
   assert.deepEqual(saved.truckRouting,{lengthM:8.2,widthM:2.5,heightM:3.8,grossWeightKg:12000});assert.equal(saved.baseSurcharge,5);assert.equal(saved.cargoHeightCm,180);
   assert.deepEqual(saved.loadSizes,['FTL','LTL']);saved=undefined;
   fireEvent.click(screen.getByRole('checkbox',{name:'Full truckload (FTL)'}));fireEvent.click(screen.getByRole('checkbox',{name:'Less than truckload (LTL)'}));
-  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save Changes'})); });
+  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save changes'})); });
   assert.match(screen.getByRole('alert').textContent!,/at least one load size/);assert.equal(saved,undefined);
   fireEvent.click(screen.getByRole('checkbox',{name:'Less than truckload (LTL)'}));
-  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save Changes'})); });assert.deepEqual(saved.loadSizes,['LTL']);
+  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save changes'})); });assert.deepEqual(saved.loadSizes,['LTL']);
   const previous=saved;saved=undefined;
   fireEvent.change(screen.getByLabelText('Loaded gross weight'),{target:{value:''}});
-  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save Changes'})); });assert.equal(saved,undefined);
+  await act(async () => { fireEvent.click(screen.getByRole('button',{name:'Save changes'})); });assert.equal(saved,undefined);
   assert.match(screen.getByRole('alert').textContent!,/outside dimensions/);assert.equal(previous.truckRouting.grossWeightKg,12000);
 });
 

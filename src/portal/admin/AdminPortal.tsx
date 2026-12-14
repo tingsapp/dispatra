@@ -39,8 +39,11 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
   const technical = monitor.data?.agents.find(item => item.agent === 'TECHNICAL');
   const checking = technical?.run && ['QUEUED', 'RUNNING'].includes(technical.run.status) && !technical.stale;
   useEffect(() => { if (route?.page !== 'monitor') { platformCheck.reset(); } }, [route?.page, platformCheck.reset]);
-  // Canonicalize /admin, /platform and /admin/login without adding a history entry.
-  useEffect(() => { if (route?.page === 'companies' && path !== '/admin/companies') { history.replaceState(null, '', '/admin/companies'); setPath('/admin/companies'); } }, [route?.page, path]);
+  // Canonicalize /admin, /platform, /admin/login and /platform/companies without adding a history entry.
+  useEffect(() => {
+    if (route?.page === 'monitor' && path !== '/admin/monitor') { history.replaceState(null, '', '/admin/monitor'); setPath('/admin/monitor'); }
+    else if (route?.page === 'companies' && path !== '/admin/companies') { history.replaceState(null, '', '/admin/companies'); setPath('/admin/companies'); }
+  }, [route?.page, path]);
   const go = (next: AdminRoute) => { const href = adminHref(next); if (href !== location.pathname) history.pushState(null, '', href); setPath(href); setCreating(false); window.scrollTo(0, 0); };
   const companyId = route?.page === 'company' ? route.id : '';
   // Shares the detail page's cache entry so the header shows the company name.
@@ -48,7 +51,7 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
   const title = !route ? 'Page not found' : route.page === 'chat' ? 'Chat' : route.page === 'integrations' ? 'Integrations' : route.page === 'revenue' ? 'Revenue' : route.page === 'billing' ? 'Subscription' : route.page === 'monitor' ? 'One connected machine.' : route.page === 'profile' ? 'Profile' : route.page === 'company' ? company?.name ?? 'Company' : 'Companies';
   const description = !route ? 'This administration page does not exist.' : route.page === 'chat' ? 'Conversations with company dispatchers.' : route.page === 'integrations' ? 'Connected dispatchers by TMS.' : route.page === 'revenue' ? 'Expected recurring revenue.' : route.page === 'billing' ? 'Monthly pricing for both Dispatra plans.' : route.page === 'monitor' ? 'Live engines, agents and data flow.' : route.page === 'profile' ? 'Your owner account and password.' : route.page === 'company' ? 'Company details, subscription and dispatcher account.' : 'Dispatch companies on this Dispatra installation.';
   useEffect(() => { document.title = `${title} · Dispatra administration`; }, [title]);
-  return <PortalShell canvas={route?.page === 'monitor'} monitorNav={false} company="Platform administration" login={account.login_id} primary={title} icon={Building2} settings={false} description={description}
+  return <PortalShell canvas={route?.page === 'monitor'} monitorNav={false} homeOnExpand company="Platform administration" login={account.login_id} primary={title} icon={Activity} settings={false} description={description}
     titleBadge={route?.page === 'company' && company ? <StatusBadge active={company.active} inactiveLabel={companyInactiveLabel(company)} /> : undefined}
     account={{ name: account.display_name || account.login_id, role: 'Platform owner', profileCurrent: route?.page === 'profile' }}
     navigation={[{ label: 'Monitor', href: '/admin/monitor', icon: Activity, current: route?.page === 'monitor', badge: monitor.data?.needs_attention ?? 0,
@@ -58,7 +61,7 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
       { label: 'Integrations', href: '/admin/integrations', icon: Plug, current: route?.page === 'integrations' },
       { label: 'Subscription', href: '/admin/billing', icon: CreditCard, current: route?.page === 'billing' },
       { label: 'Revenue', href: '/admin/revenue', icon: CircleDollarSign, current: route?.page === 'revenue' }]}
-    onNavigate={href => go(adminRoute(href) ?? { page: 'companies' })} onHome={() => go({ page: 'companies' })} onSettings={() => go({ page: 'profile' })}
+    onNavigate={href => go(adminRoute(href) ?? { page: 'monitor' })} onHome={() => go({ page: 'monitor' })} onSettings={() => go({ page: 'profile' })}
     onLogout={onLogout} loggingOut={loggingOut}
     headerActions={<AdminNotificationBell onOpenChat={id => { setChatTarget({ conversationId: id }); go({ page: 'chat' }); }} accountId={account.id} platformAttention={monitor.data?.platform_attention ?? 0} onOpenCompany={id => go({ page: 'company', id })} onOpenMonitor={() => { setMonitorFocus('ALL'); go({ page: 'monitor' }); }} onOpenOperational={() => { setMonitorFocus('OPERATIONAL'); go({ page: 'monitor' }); }} />}
     actions={route?.page === 'monitor' ? <div className="flex flex-wrap items-center gap-2"><div className="machine-mode" role="group" aria-label="Machine display mode"><button type="button" aria-pressed={!machineDemo} onClick={() => setMachineDemo(false)}><span className="machine-live-dot" />Live system</button><button type="button" aria-pressed={machineDemo} onClick={() => setMachineDemo(true)}>Demo flow</button></div><Button loading={platformCheck.isPending} type="button" size="sm" disabled={platformCheck.isPending || Boolean(checking)} onClick={() => platformCheck.mutate()}><Wrench size={15} />{platformCheck.isPending || checking ? 'Checks queued or running' : 'Run checks'}</Button></div>
@@ -73,7 +76,7 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
     }} />
     {route?.page === 'chat' && <div className="h-[calc(100dvh-250px)] min-h-[440px]"><ChatWorkspace slug={ADMIN_CHAT} initialTarget={chatTarget} timeZone="UTC" /></div>}
     <Notice error={logoutError} />
-    {!route && <div className="py-10 text-center"><Button variant="outline" onClick={() => go({ page: 'companies' })}>Go to companies</Button></div>}
+    {!route && <div className="py-10 text-center"><Button variant="outline" onClick={() => go({ page: 'monitor' })}>Go to monitor</Button></div>}
     {route?.page === 'companies' && <CompaniesPage creating={creating} onCreatingChange={setCreating} onOpen={id => go({ page: 'company', id })} />}
     {route?.page === 'company' && <CompanyDetailPage key={`${route.id}:${route.tab ?? 'overview'}`} id={route.id} initialTab={route.tab} onBack={() => go({ page: 'companies' })} />}
     {route?.page === 'profile' && <OwnerProfilePage account={account} />}

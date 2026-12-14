@@ -72,8 +72,8 @@ test('Rate Card Save spins through the write and refresh, blocks duplicates and 
   Object.assign(allOperations, { rates: async () => writes ? refresh.promise : [rate] });
   Object.assign(operations, { updateRate: () => { writes++; return request.promise; } });
   mount(<RateCardsPage onNotification={text => { message = text; }} />);
-  const user = userEvent.setup({ document }); const amount = await screen.findByLabelText('Fixed Amount per Delivery');
-  await user.type(amount, '105', { initialSelectionStart: 0, initialSelectionEnd: (amount as HTMLInputElement).value.length }); await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  const user = userEvent.setup({ document }); const amount = await screen.findByLabelText('Fixed amount per delivery');
+  await user.type(amount, '105', { initialSelectionStart: 0, initialSelectionEnd: (amount as HTMLInputElement).value.length }); await user.click(screen.getByRole('button', { name: 'Save card' }));
   const saving = screen.getByRole('button', { name: 'Saving…' }); pending(saving, true);
   assert.equal((amount as HTMLInputElement).matches(':disabled'), true);
   await user.click(saving); assert.equal(writes, 1);
@@ -83,10 +83,10 @@ test('Rate Card Save spins through the write and refresh, blocks duplicates and 
   pending(await screen.findByRole('button', { name: 'Saved' }), false);
   assert.match(message, /Saved/);
   request = deferred<typeof rate>(); refresh = deferred<typeof rate[]>();
-  await user.type(amount, '115', { initialSelectionStart: 0, initialSelectionEnd: (amount as HTMLInputElement).value.length }); await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.type(amount, '115', { initialSelectionStart: 0, initialSelectionEnd: (amount as HTMLInputElement).value.length }); await user.click(screen.getByRole('button', { name: 'Save card' }));
   pending(screen.getByRole('button', { name: 'Saving…' }), true);
   await act(async () => request.reject(Error('Rate save unavailable')));
-  pending(await screen.findByRole('button', { name: 'Save Card' }), false);
+  pending(await screen.findByRole('button', { name: 'Save card' }), false);
   assert.equal((amount as HTMLInputElement).value, '115'); assert.equal(screen.getByRole('alert').textContent, 'Rate save unavailable'); assert.match(message, /Saved/);
 });
 for (const operation of ['default', 'archive'] as const) {
@@ -97,7 +97,7 @@ for (const operation of ['default', 'archive'] as const) {
     mount(<RateCardsPage />); const user = userEvent.setup({ document });
     const button = await screen.findByRole('button', { name: operation === 'default' ? 'Set as default' : 'Delete' });
     await user.click(button); pending(button, true);
-    assert.equal((screen.getByRole('button', { name: 'Save Card' }) as HTMLButtonElement).disabled, true);
+    assert.equal((screen.getByRole('button', { name: 'Save card' }) as HTMLButtonElement).disabled, true);
     await act(async () => request.resolve(rate)); await waitFor(() => pending(button, false));
   });
 }
@@ -106,7 +106,7 @@ test('Fuel Surcharge form tracks keyboard submission and releases after failure'
   Object.assign(api, { saveCompanySettings: () => { calls++; return request.promise; } });
   mount(<BillingSettingsForm section="fuel" />); const user = userEvent.setup({ document });
   const input = await screen.findByRole('spinbutton'); await user.clear(input); await user.type(input, '25');
-  await user.keyboard('{Enter}'); const button = screen.getByRole('button', { name: 'Save Fuel Surcharge' });
+  await user.keyboard('{Enter}'); const button = screen.getByRole('button', { name: 'Save fuel surcharge' });
   pending(button, true); await user.click(button); assert.equal(calls, 1);
   await act(async () => request.reject(Error('Fuel save unavailable'))); pending(button, false);
   assert.ok(screen.getByRole('alert').textContent?.includes('Fuel save unavailable'));

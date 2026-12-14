@@ -36,12 +36,12 @@ export function TaxEditor() {
   const { config, patch } = useBillingDraft(editor);
   return <form className="space-y-5" onSubmit={e => { e.preventDefault(); editor.save(); }}>
     <fieldset disabled={editor.pending} className="app-sections">
-      <section className="app-panel app-panel-plain space-y-4"><h2 className="app-section-title">Tax Registration</h2>
-        <div className="max-w-md"><Field label="GST/HST Registration Number" maxLength={100} value={data.tax_registration_number} onChange={e => editor.patch({ tax_registration_number: e.target.value })} /><p className="mt-1 text-xs text-slate-500">Optional. Company tax registration number.</p></div>
+      <section className="app-panel app-panel-plain space-y-4"><h2 className="app-section-title">Tax registration</h2>
+        <div className="max-w-md"><Field label="GST/HST registration number" maxLength={100} value={data.tax_registration_number} onChange={e => editor.patch({ tax_registration_number: e.target.value })} /><p className="mt-1 text-xs text-slate-500">Optional. Company tax registration number.</p></div>
       </section>
       <TaxSettings editor={{ config, patch }} />
     </fieldset>
-    <SaveSettings editor={editor} label="Save Taxes" />
+    <SaveSettings editor={editor} label="Save taxes" />
   </form>;
 }
 
@@ -70,7 +70,7 @@ export function PreferencesEditor() {
         <HolidaySettings holidays={editor.data.holidays ?? []} timeZone={timeZone} onChange={holidays => editor.patch({ holidays })} />
       </div>
     </fieldset>
-    <SaveSettings editor={editor} label="Save Preferences" invalid={invalid} />
+    <SaveSettings editor={editor} label="Save preferences" invalid={invalid} />
   </form>;
 }
 
@@ -88,6 +88,6 @@ export function ExtraTimeEditor() {
       <StopReasonSettings rows={reasons} onChange={stop_reasons => editor.patch({ stop_reasons })} />
       {problem && <p role="alert" className="text-sm text-red-600">{problem}</p>}
     </fieldset>
-    <SaveSettings editor={editor} label="Save Extra time" invalid={!!problem} />
+    <SaveSettings editor={editor} label="Save extra time" invalid={!!problem} />
   </form>;
 }

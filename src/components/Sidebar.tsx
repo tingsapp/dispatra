@@ -190,9 +190,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <button
             type="button"
             aria-expanded={showAccountPopover}
-            aria-label="Dispatcher Account"
+            aria-label="Dispatcher account"
             className="app-account-card group"
-            title="Dispatcher Account"
+            title="Dispatcher account"
           >
             <div className="w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center shrink-0 overflow-hidden">
               {companyLogo ? (

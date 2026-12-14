@@ -2,8 +2,8 @@ import { NotificationChat } from '../components/chat/NotificationChat';
 import { LiveNotices } from '../components/chat/LiveNotices';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CircleCheck, ChevronRight, ClipboardList, Clock, MessageSquare, Package, Map, Shield, Truck, UserRound } from 'lucide-react';
-import { operations, allOperations } from '../operations/api';
+import { CircleCheck, ClipboardList, Clock, EllipsisVertical, MessageSquare, Package, Map, Shield, Truck, UserRound } from 'lucide-react';
+import { operations } from '../operations/api';
 import { ORDER_LIFECYCLES, ORDER_LIFECYCLE_LABELS, type OrderLifecycle } from '../domain/operations';
 import { ListSummary } from '../components/layout/ListSummary';
 import { OrderDateFilter, type OrderDateSelection } from '../components/orders/OrderDateFilter';
@@ -27,7 +27,6 @@ import type { SelectedAddress } from '../components/ui/AddressAutocomplete';
 import type { components } from './schema';
 
 type Route = components['schemas']['RouteView'];
-type DriverOrder = components['schemas']['DriverOrderView'];
 type Profile = components['schemas']['DriverProfileView'];
 const dateIn = (iso: string | null | undefined, timeZone: string) => iso ? new Date(iso).toLocaleDateString('en-CA', { timeZone }) : '';
 const statusLabel = (status: string) => ORDER_LIFECYCLE_LABELS[status as OrderLifecycle] ?? status;
@@ -130,7 +129,7 @@ export function DriverPortal({ slug, company, login, onLogout, loggingOut, logou
   }, [slug, profile.data?.duty?.id, trackingDutyId]);
   useEffect(() => () => { trackingIntent.current++; tracking.current = null; }, [slug]);
   return <PortalShell company={company} login={login} primary={page.label} icon={page.icon} settings={false} homeOnExpand map={page.path === 'dashboard'} reading={page.path === 'profile' || page.path === 'messages'} chat={page.path === 'messages'}
-    description={page.path === 'profile' ? 'Your details and account security.' : page.path === 'messages' ? 'Your conversation with Dispatch.' : online ? 'Your assigned orders. Open an order to work its stops.' : 'Your assigned orders. Go On Duty to receive and start a route.'}
+    description={page.path === 'profile' ? 'Your details and account security.' : page.path === 'messages' ? 'Your conversation with Dispatch.' : 'Your assigned orders. Open an order to view stops or message the shipper.'}
     navigation={driverPages.map(item => ({ ...item, href: `${base}/${item.path}`, current: item.path === page.path, badge: item.path === 'messages' ? unreadMessages : item.path === 'orders' ? orderUnread : 0 }))}
     footer={collapsed => <div className={`mt-1 flex items-center py-3 ${collapsed ? 'justify-center' : 'justify-between px-3'}`} title={collapsed ? dutyLabel : undefined}>
       <span className={collapsed ? 'sr-only' : `text-sm font-normal ${online ? 'text-app-text' : 'text-slate-700'}`}>{duty.isPending ? (duty.variables ? 'Going on duty…' : 'Going off duty…') : dutyLabel}</span>
@@ -139,7 +138,7 @@ export function DriverPortal({ slug, company, login, onLogout, loggingOut, logou
     headerActions={<NotificationBell slug={slug} surface={page.path === 'dashboard' ? 'white' : true} onOpen={row => { if (row.conversation_id) setNotificationChat(row.conversation_id); else go(base); }} />}
     onNavigate={go} onHome={() => go(base)} onSettings={() => go(`${base}/profile`)} onLogout={onLogout} loggingOut={loggingOut}>
     {page.path !== 'dashboard' && <Notice error={logoutError || dutyError} />}
-    {page.path === 'dashboard' ? <DriverDashboard slug={slug} profile={profile.data} profileError={profile.error} error={logoutError || dutyError} online={online} onStartRoute={startRoute} onFinishRoute={finishRoute} fix={fix} shareLocation={shareLocation} locate={locate} /> : page.path === 'profile' ? <DriverProfilePage slug={slug} profile={profile.data} loading={profile.isPending} error={profile.error} /> : page.path === 'messages' ? (profile.error ? <><Notice error={profile.error} /><Button variant="outline" onClick={() => profile.refetch()}>Try again</Button></> : profile.data && <div className="mx-auto flex min-h-0 w-full max-w-[var(--app-reading-width)] flex-1 flex-col"><CompanyChatPage slug={slug} driverId={profile.data.id} company={company} /></div>) : <DriverOrders timeZone={profile.data?.time_zone} slug={slug} online={online} onStartRoute={startRoute} onFinishRoute={finishRoute} />}
+    {page.path === 'dashboard' ? <DriverDashboard slug={slug} profile={profile.data} profileError={profile.error} error={logoutError || dutyError} online={online} onStartRoute={startRoute} onFinishRoute={finishRoute} fix={fix} shareLocation={shareLocation} locate={locate} /> : page.path === 'profile' ? <DriverProfilePage slug={slug} profile={profile.data} loading={profile.isPending} error={profile.error} /> : page.path === 'messages' ? (profile.error ? <><Notice error={profile.error} /><Button variant="outline" onClick={() => profile.refetch()}>Try again</Button></> : profile.data && <div className="mx-auto flex min-h-0 w-full max-w-[var(--app-reading-width)] flex-1 flex-col"><CompanyChatPage slug={slug} driverId={profile.data.id} company={company} /></div>) : <DriverOrders timeZone={profile.data?.time_zone} slug={slug} />}
     <LiveNotices slug={slug} onOpen={row => { if (row.conversation_id) setNotificationChat(row.conversation_id); else go(base); }} />
     {notificationChat && <NotificationChat key={notificationChat} slug={slug} identity={notificationChat} onClose={() => setNotificationChat(null)} />}
   </PortalShell>;
@@ -189,9 +188,8 @@ function DriverProfileForm({ slug, profile }: { slug: string; profile: Profile }
   </form></Card>;
 }
 
-function DriverOrders({ timeZone, slug, online, onStartRoute, onFinishRoute }: { timeZone?: string; slug: string; online: boolean; onStartRoute: (route: Route) => Promise<void>; onFinishRoute: (route: Route) => Promise<void> }) {
+function DriverOrders({ timeZone, slug }: { timeZone?: string; slug: string }) {
   const orders = useQuery({ queryKey: ['driver-orders', slug], queryFn: () => operations.driverOrders(slug) });
-  const routes = useQuery({ queryKey: ['driver-routes', slug], queryFn: () => allOperations.driverRoutes(slug) });
   const [search, setSearch] = useState('');
   const [lifecycle, setLifecycle] = useState('all');
   const [dateFilter, setDateFilter] = useState<OrderDateSelection>({ kind: 'all' });
@@ -209,7 +207,7 @@ function DriverOrders({ timeZone, slug, online, onStartRoute, onFinishRoute }: {
   const delivered = rows.filter(order => ['COMPLETED'].includes(order.status)).length;
   const today = rows.filter(order => dateIn(order.scheduled_at, timeZone ?? 'UTC') === dateIn(new Date().toISOString(), timeZone ?? 'UTC')).length;
   return <div className="space-y-6">
-    <Notice error={orders.error || routes.error} />
+    <Notice error={orders.error} />
     {orders.isPending && <p role="status" className="text-sm text-slate-500">Loading orders…</p>}
     {!timeZone && <p role="status">Loading company time zone…</p>}
     {orders.data && timeZone && <>
@@ -234,7 +232,7 @@ function DriverOrders({ timeZone, slug, online, onStartRoute, onFinishRoute }: {
           {rows.length > 0 && <button type="button" onClick={() => { setSearch(''); setLifecycle('all'); setDateFilter({ kind: 'all' }); }} className="mt-4 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Clear all filters</button>}
         </div> : <div className="overflow-x-auto"><table aria-label="Orders" className="app-table w-full text-left border-collapse">
           <thead><tr className="bg-slate-50/75 border-b border-slate-200 text-xs font-medium text-slate-600">
-            <th className="py-3 px-4">Order / Status</th><th className="py-3 px-4">Pickup → Delivery</th><th className="py-3 px-4">Scheduled Window</th><th className="py-3 px-4">Service & Items</th><th className="py-3 px-4 text-right">Actions</th>
+            <th className="py-3 px-4">Order / status</th><th className="py-3 px-4">Pickup → delivery</th><th className="py-3 px-4">Scheduled window</th><th className="py-3 px-4">Service & items</th><th className="py-3 px-4 text-right">Actions</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100 text-xs text-slate-800">{filtered.map(order => {
             const pickups = order.stops.filter(stop => stop.kind === 'PICKUP');
@@ -253,13 +251,13 @@ function DriverOrders({ timeZone, slug, online, onStartRoute, onFinishRoute }: {
               </td>
               <td className="py-3.5 px-4 whitespace-nowrap"><span className="font-medium text-slate-800">{order.service_name || 'Delivery'}</span><div className="text-xs mt-0.5 text-slate-500">{pieces} {pieces === 1 ? 'piece' : 'pieces'}</div></td>
               <td className="py-3.5 px-4 text-right whitespace-nowrap" onClick={event => event.stopPropagation()}>
-                <button type="button" onClick={() => setDetailId(order.id)} title="View order details" aria-label={`View ${order.number}`} className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"><ChevronRight className="w-4 h-4" /></button>
+                <button type="button" onClick={() => setDetailId(order.id)} title="View order details" aria-label={`View ${order.number}`} className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"><EllipsisVertical className="w-4 h-4" /></button>
               </td>
             </tr>;
           })}</tbody>
         </table></div>}
       </div>
     </>}
-    {detail && timeZone && <DriverOrderDialog timeZone={timeZone} slug={slug} order={detail} orders={rows} route={routes.data?.find(route => route.id === detail.route_id)} online={online} onStartRoute={onStartRoute} onFinishRoute={onFinishRoute} onOpen={setDetailId} onClose={() => setDetailId(null)} />}
+    {detail && timeZone && <DriverOrderDialog timeZone={timeZone} slug={slug} order={detail} onClose={() => setDetailId(null)} />}
   </div>;
 }

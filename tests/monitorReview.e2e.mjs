@@ -33,13 +33,13 @@ try {for (const width of [1440,390]) {
  await page.goto(origin+'/acme/');await page.getByText('1 order needs review',{exact:true}).waitFor();
  const map=page.getByLabel('Monitor map',{exact:true});await map.waitFor({state:'attached'});
  await page.screenshot({path:`${output}/monitor-${width}.png`});
- await page.getByRole('button',{name:'1 Needs Attention',exact:true}).click();
+ await page.getByRole('button',{name:'1 Needs attention',exact:true}).click();
  await page.getByText('Incomplete requests',{exact:true}).waitFor();
  await page.screenshot({path:`${output}/needs-attention-${width}.png`});
  await page.getByRole('button',{name:/Incomplete requests/}).click();
  await page.getByRole('dialog',{name:'Requests needing review'}).waitFor();
  await page.getByRole('button',{name:/Books Warehouse/}).click();
- const form=page.getByRole('dialog',{name:'New Order',exact:true});await form.waitFor();
+ const form=page.getByRole('dialog',{name:'New order',exact:true});await form.waitFor();
  assert.equal(new URL(page.url()).pathname,'/acme/');assert.equal(await map.count(),1);
  await form.getByRole('button',{name:'Save draft',exact:true}).click();await form.getByText('Draft saved.',{exact:true}).waitFor();assert.equal(saves,1);
  const overflow=await form.evaluate(el=>el.scrollWidth>el.clientWidth+1);assert.equal(overflow,false);

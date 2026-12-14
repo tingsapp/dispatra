@@ -152,7 +152,7 @@ test('order completion shows a spinner until settled, blocks repeats and can be 
   render(<OrderDetailsDialog job={{ ...INITIAL_JOBS[0], lifecycleStatus: 'ASSIGNED' }} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS}
     onClose={() => {}} onReassign={() => {}} onComplete={() => { calls++; return new Promise<void>(resolve => { finish = resolve; }); }} />);
   const user = userEvent.setup({ document });
-  const button = screen.getByRole('button', { name: 'Complete order' }) as HTMLButtonElement;
+  const button = screen.getByRole('button', { name: 'Complete' }) as HTMLButtonElement;
   await user.click(button);
   assert.equal(button.disabled, true);
   assert.equal(button.getAttribute('aria-busy'), 'true');
@@ -200,13 +200,13 @@ for (const lifecycleStatus of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const
     render(<OrderDetailsDialog job={{ ...INITIAL_JOBS[0], lifecycleStatus, assignedDriverId: INITIAL_DRIVERS[0].id, pricingInput: createDefaultOrderInput(loadPricingContext()) }} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => {}} onReassign={() => { throw new Error('Closed order reassigned'); }} onEdit={() => {}} onComplete={() => {}} onCancel={() => {}} onLocate={() => {}} onRebook={job => rebooked.push(job.id)} />);
     assert.equal(screen.queryByRole('combobox', { name: 'Reassign driver' }), null);
     assert.equal(screen.queryByRole('button', { name: 'Confirm' }), null);
-    assert.equal(!!screen.queryByRole('button', { name: 'Edit order' }), lifecycleStatus !== 'CANCELLED', 'A cancelled order stays as it was cancelled');
+    assert.equal(!!screen.queryByRole('button', { name: 'Edit' }), lifecycleStatus !== 'CANCELLED', 'A cancelled order stays as it was cancelled');
     assert.equal(!!screen.queryByRole('button', { name: /Locate on Monitor/ }), lifecycleStatus === 'IN_PROGRESS', 'Only open orders are on the Monitor');
     assert.equal(!!screen.queryByText('Cancelled orders can’t be changed.'), lifecycleStatus === 'CANCELLED');
     if (lifecycleStatus === 'CANCELLED') { fireEvent.click(screen.getByRole('button', { name: 'Rebook as new order' })); assert.deepEqual(rebooked, [INITIAL_JOBS[0].id]); }
     else assert.equal(screen.queryByRole('button', { name: 'Rebook as new order' }), null);
-    if (lifecycleStatus !== 'IN_PROGRESS') assert.equal(screen.queryByRole('button', { name: 'Complete order' }), null);
-    assert.equal(!!screen.queryByRole('button', { name: 'Cancel order' }), lifecycleStatus === 'IN_PROGRESS', 'Only an open order can be cancelled');
+    if (lifecycleStatus !== 'IN_PROGRESS') assert.equal(screen.queryByRole('button', { name: 'Complete' }), null);
+    assert.equal(!!screen.queryByRole('button', { name: 'Cancel' }), lifecycleStatus === 'IN_PROGRESS', 'Only an open order can be cancelled');
     assert.ok(screen.getByText(INITIAL_DRIVERS[0].name));
   });
 }
@@ -252,9 +252,9 @@ for (const kind of ['select', 'menu', 'calendar'] as const) {
 test('a menu opened on pointerdown stays open when the same press ends as a click on the page root', async () => {
   const { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } = await import('../src/components/ui/DropdownMenu');
   let selected = 0;
-  render(<><div>Outside target</div><DropdownMenu><DropdownMenuTrigger>Assign Driver</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => { selected++; }}>Driver One</DropdownMenuItem></DropdownMenuContent></DropdownMenu></>);
+  render(<><div>Outside target</div><DropdownMenu><DropdownMenuTrigger>Assign driver</DropdownMenuTrigger><DropdownMenuContent><DropdownMenuItem onSelect={() => { selected++; }}>Driver One</DropdownMenuItem></DropdownMenuContent></DropdownMenu></>);
   const user = userEvent.setup({document, pointerEventsCheck: 0});
-  await user.pointer({keys: '[MouseLeft>]', target: screen.getByRole('button', {name: 'Assign Driver'})});
+  await user.pointer({keys: '[MouseLeft>]', target: screen.getByRole('button', {name: 'Assign driver'})});
   assert.ok(screen.getByRole('menu'));
   await act(async () => { document.documentElement.dispatchEvent(new dom.window.MouseEvent('click', {bubbles: true})); await Promise.resolve(); });
   assert.ok(screen.getByRole('menu'));

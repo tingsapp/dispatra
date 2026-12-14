@@ -5,7 +5,7 @@ import React from 'react';
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/acme/shipper', pretendToBeVisual: true });
 for (const name of ['window','document','navigator','HTMLElement','HTMLInputElement','Element','Node','Event','CustomEvent','MutationObserver','getComputedStyle','localStorage','location','history']) Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:dom.window[name as keyof Window]});
 HTMLElement.prototype.scrollIntoView=()=>{};
-const { render, screen, cleanup, waitFor } = await import('@testing-library/react');
+const { render, screen, within, cleanup, waitFor } = await import('@testing-library/react');
 const { default: userEvent } = await import('@testing-library/user-event');
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { chat } = await import('../src/chat/api');
@@ -220,22 +220,91 @@ test('shipper sidebar company badge excludes driver messages and opens the pinne
   assert.equal(screen.queryByRole('searchbox',{name:'Search your orders'}),null);
 });
 
-test('dispatcher shipper row shows company unread count and opens chat before any orders exist', async () => {
+test('dispatcher shipper details uses a Messages tab instead of Chat with shipper buttons', async () => {
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   history.replaceState(null,'','/acme/shippers');
   allOperations.shippers = async () => [{id:'s1',number:'S01',name:'Alice Shipper',company_name:'Fresh Test',kind:'BUSINESS',email:'alice@example.com',phone:'6045550101',warehouse:{text:'350 West Georgia Street, Vancouver, BC V6B 6B1',city:'Vancouver',province:'BC',postal_code:'V6B 6B1',country:'CA'},status:'ACTIVE',assigned_driver_id:null,assigned_driver_name:null,rate_card_id:null,discount:{kind:'NONE',value:'0'},instructions:'',created_at:'2026-10-20T00:00:00Z',email_updates:true}] as never;
   allOperations.rates = async () => [];allOperations.drivers = async () => [];
-  chat.inbox = async () => [{kind:'DISPATCH_SHIPPER',shipper_id:'s1',order_id:null,unread:2},{kind:'DRIVER_SHIPPER',shipper_id:'s1',order_id:'o1',unread:8}] as never;
-  chat.shipperCompanyChannel = async () => channel('DISPATCH_SHIPPER','Fresh Test',null,{shipper_id:'s1',unread:2});
-  mount(React.createElement(CustomersPage,{onBackToMonitor:()=>{}}));
+  let channelLoads = 0;
+  chat.shipperCompanyChannel = async (_slug, id) => { channelLoads += 1; assert.equal(id, 's1'); return channel('DISPATCH_SHIPPER','Fresh Test',null,{shipper_id:'s1',unread:2}); };
+  mount(React.createElement(CustomersPage,{}));
   const user = userEvent.setup({document});
   let target: unknown;
   const receive = (event: Event) => { target = (event as CustomEvent).detail; };
   window.addEventListener('dispatra-open-chat', receive);
-  await user.click(await screen.findByRole('button',{name:'Chat with Alice Shipper, 2 unread'}));
+  const shipperRow = await screen.findByRole('button',{name:'Alice Shipper'});
+  assert.equal(screen.queryByRole('button',{name:/Chat with/i}),null);
+  await user.click(shipperRow);
+  const dialog = screen.getByRole('dialog',{name:'Alice Shipper'});
+  assert.deepEqual(within(dialog).getAllByRole('tab').map(tab => tab.textContent), ['Details', 'Orders', 'Messages']);
+  assert.equal(within(dialog).queryByRole('button',{name:/Chat with/i}),null);
+  assert.equal(within(dialog).queryByRole('button',{name:'View on Map'}),null);
+  assert.ok(within(dialog).getByRole('button',{name:'Edit'}));
+  assert.equal(channelLoads, 0);
+  assert.equal(within(dialog).queryByRole('textbox',{name:'Message Fresh Test'}),null);
+  await user.click(within(dialog).getByRole('tab',{name:'Messages'}));
+  assert.equal(within(dialog).queryByRole('button',{name:'Edit'}),null);
+  const composer = await within(dialog).findByRole('textbox',{name:'Message Fresh Test'});
+  assert.equal(channelLoads, 1);
+  await user.type(composer, 'Shipper tab draft');
+  await user.click(within(dialog).getByRole('tab',{name:'Orders'}));
+  assert.equal(within(dialog).queryByRole('button',{name:'Edit'}),null);
+  assert.equal(within(dialog).queryByRole('textbox',{name:'Message Fresh Test'}),null);
+  await user.click(within(dialog).getByRole('tab',{name:'Messages'}));
+  assert.equal((await within(dialog).findByRole('textbox',{name:'Message Fresh Test'}) as HTMLTextAreaElement).value, 'Shipper tab draft');
+  await user.click(within(dialog).getByRole('tab',{name:'Details'}));
+  assert.ok(within(dialog).getByRole('button',{name:'Edit'}));
   window.removeEventListener('dispatra-open-chat', receive);
-  assert.deepEqual(target, { shipperId: 's1' });
-  assert.equal(screen.queryByRole('tablist'),null);
+  assert.equal(target, undefined);
+  assert.equal(location.pathname, '/acme/shippers');
+});
+
+test('dispatcher driver details displays Save driver only in the Details tab', async () => {
+  const { DriversPage } = await import('../src/pages/DriversPage');
+  history.replaceState(null, '', '/acme/drivers');
+  allOperations.drivers = async () => [{ id: 'd1', version: 1, number: 'DDD-1001', name: 'Dana Driver', email: 'dana@example.com', phone: '6045550102', address: { text: '400 W 12th Ave, Vancouver, BC V5Y 1V4', city: 'Vancouver', province: 'BC', postal_code: 'V5Y 1V4', country: 'CA' }, vehicle_id: null, active: true, on_duty: true, location_permission: 'GRANTED', last_seen_at: null, created_at: '2026-10-20T00:00:00Z', archived_at: null, data: { qualifications: [], crew_size: 1, load_sizes: ['LTL'], maximum_work_minutes: 480 } }] as never;
+  allOperations.vehicles = async () => [];
+  allOperations.routes = async () => [];
+  allOperations.catalog = async () => [];
+  chat.companyChannel = async () => channel('DISPATCH_DRIVER', 'Dana Driver', null, { driver_id: 'd1' });
+  mount(React.createElement(DriversPage, { drivers: [], jobs: [], onSelectDriver: () => {}, onUpdateDriver: () => {}, onCreateDriver: () => {}, onNotification: () => {} }));
+  const user = userEvent.setup({ document });
+  await user.click(await screen.findByRole('button', { name: 'Details for Dana Driver' }));
+  const dialog = screen.getByRole('dialog');
+  assert.ok(within(dialog).getByRole('button', { name: 'Save driver' }));
+  await user.click(within(dialog).getByRole('tab', { name: 'Orders' }));
+  assert.equal(within(dialog).queryByRole('button', { name: 'Save driver' }), null);
+  await user.click(within(dialog).getByRole('tab', { name: 'Message' }));
+  assert.equal(within(dialog).queryByRole('button', { name: 'Save driver' }), null);
+  assert.ok(await within(dialog).findByRole('textbox', { name: 'Message Dana Driver' }));
+  await user.click(within(dialog).getByRole('tab', { name: 'Details' }));
+  assert.ok(within(dialog).getByRole('button', { name: 'Save driver' }));
+});
+
+test('dispatcher order details displays footer action buttons only in the Details tab', async () => {
+  const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
+  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { loadPricingContext } = await import('../src/lib/orderPricing');
+  history.replaceState(null, '', '/acme/orders');
+  operations.progressUpdates = async () => [] as never;
+  chat.shipperCompanyChannel = async () => channel('DISPATCH_SHIPPER', 'Fresh Test', null, { shipper_id: 's1' });
+  chat.channels = async () => [channel('DISPATCH_DRIVER', 'Dana Driver', null, { driver_id: 'd1' })];
+  const job = { ...INITIAL_JOBS[0], id: 'o1', customerId: 's1', assignedDriverId: 'd1', lifecycleStatus: 'IN_PROGRESS' as const };
+  mount(React.createElement(OrderDetailsDialog, {
+    job, ctx: loadPricingContext(), drivers: INITIAL_DRIVERS,
+    onClose: () => {}, onReassign: () => {}, onEdit: () => {}, onComplete: () => {}, onCancel: () => {}, onLocate: () => {},
+  }));
+  const user = userEvent.setup({ document });
+  const actions = ['Edit', 'Cancel', 'Complete', 'Locate on Monitor'];
+  const footer = document.querySelector('.app-dialog-footer') as HTMLElement;
+  assert.deepEqual(within(footer).getAllByRole('button').map(button => button.textContent?.trim()), actions);
+  assert.equal(within(footer).getByRole('button', { name: 'Cancel' }).className.includes('mr-auto'), false);
+  for (const tab of ['Progress updates', 'Message shipper', 'Message driver']) {
+    await user.click(screen.getByRole('tab', { name: tab }));
+    for (const name of actions) assert.equal(screen.queryByRole('button', { name }), null, `${name} hidden in ${tab}`);
+  }
+  await user.click(screen.getByRole('tab', { name: 'Details' }));
+  for (const name of actions) assert.ok(screen.getByRole('button', { name }), `${name} restored in Details`);
 });
 
 

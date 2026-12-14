@@ -116,7 +116,7 @@ export function DriverDashboard({ slug, profile, profileError, error, online, on
       </div>
     </aside>
     <DriverDashboardMap slug={slug} stops={failure ? [] : plan.stops} routes={routes.data ?? []} selectedId={selected?.id} timeZone={timeZone} onSelect={setSelectedId} panelRef={panelRef} />
-    {detail && timeZone && <DriverOrderDialog timeZone={timeZone} slug={slug} order={detail} orders={orders.data ?? []} route={routes.data?.find(route => route.id === detail.route_id)} online={online} onStartRoute={onStartRoute} onFinishRoute={onFinishRoute} onOpen={setDetailId} onClose={() => setDetailId(null)} />}
+    {detail && timeZone && <DriverOrderDialog timeZone={timeZone} slug={slug} order={detail} onClose={() => setDetailId(null)} />}
     {proofStop && proofRoute && <DriverStopProofDialog slug={slug} row={proofStop} route={proofRoute} onClose={() => setProofStop(undefined)} />}
     {reportStop && <DriverStopReportDialog slug={slug} row={reportStop} onClose={() => setReportStop(undefined)} />}
     {chatStop && <ChatDialog slug={slug} orderId={chatStop.order.id} orderNumber={chatStop.order.number} initialKind="DRIVER_SHIPPER" driverOnly onClose={() => setChatStop(undefined)} />}

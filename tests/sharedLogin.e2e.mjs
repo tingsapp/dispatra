@@ -52,7 +52,7 @@ try {
     if (role === 'Driver') {
       await page.getByRole('button', { name: 'Logout', exact: true }).click();
     } else {
-      await page.getByRole('button', { name: role === 'Dispatcher' ? 'Dispatcher Account' : `${role} account`, exact: true }).click();
+      await page.getByRole('button', { name: role === 'Dispatcher' ? 'Dispatcher account' : `${role} account`, exact: true }).click();
       await page.getByRole('menuitem', { name: 'Logout', exact: true }).click();
     }
     await page.waitForURL(origin + '/login');

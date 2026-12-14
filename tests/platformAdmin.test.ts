@@ -50,8 +50,10 @@ function mount(path = '/admin') {
 }
 
 test('admin URLs parse to owner pages and stay out of company slugs', () => {
-  assert.deepEqual(adminRoute('/admin'), { page: 'companies' });
-  assert.deepEqual(adminRoute('/platform'), { page: 'companies' });
+  assert.deepEqual(adminRoute('/admin'), { page: 'monitor' });
+  assert.deepEqual(adminRoute('/platform'), { page: 'monitor' });
+  assert.deepEqual(adminRoute('/admin/login'), { page: 'monitor' });
+  assert.deepEqual(adminRoute('/admin/companies'), { page: 'companies' });
   assert.deepEqual(adminRoute('/admin/companies/'), { page: 'companies' });
   assert.deepEqual(adminRoute(`/admin/companies/${ACME}`), { page: 'company', id: ACME });
   assert.deepEqual(adminRoute('/admin/profile'), { page: 'profile' });
@@ -69,9 +71,9 @@ test('admin URLs parse to owner pages and stay out of company slugs', () => {
 
 test('owner login destinations canonicalize aliases and preserve valid admin deep links', () => {
   for (const path of ['/admin', '/admin/login', '/admin/login/', '/platform', '/platform/login', '/login', '/admin/unknown']) {
-    assert.equal(loginDestination(owner, path), '/admin/companies');
+    assert.equal(loginDestination(owner, path), '/admin/monitor');
   }
-  for (const path of ['/admin/billing', '/admin/revenue', '/admin/profile', '/admin/monitor', `/admin/companies/${ACME}`, `/admin/companies/${ACME}/subscription`]) {
+  for (const path of ['/admin/companies', '/admin/billing', '/admin/revenue', '/admin/profile', '/admin/monitor', `/admin/companies/${ACME}`, `/admin/companies/${ACME}/subscription`]) {
     assert.equal(loginDestination(owner, path), path);
   }
   assert.equal(loginDestination(owner, '/platform/billing'), '/admin/billing');
@@ -79,7 +81,7 @@ test('owner login destinations canonicalize aliases and preserve valid admin dee
   assert.equal(loginDestination(dispatcher, '/admin/login'), '/acme/');
 });
 
-test('successful owner login immediately opens the admin panel without reloading the login page', async () => {
+test('successful owner login immediately opens the admin monitor without reloading the login page', async () => {
   const user = userEvent.setup({ document });
   let reads = 0;
   api.me = async () => { reads++; throw new ApiError(401, 'Please sign in.'); };
@@ -90,11 +92,11 @@ test('successful owner login immediately opens the admin panel without reloading
   await user.type(screen.getByLabelText('Email'), 'owner');
   await user.type(screen.getByLabelText('Password'), 'Example-Password-99');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
-  await screen.findByRole('heading', { level: 1, name: 'Companies' });
-  assert.equal(location.pathname, '/admin/companies');
+  await screen.findByRole('heading', { level: 1, name: 'One connected machine.' });
+  assert.equal(location.pathname, '/admin/monitor');
   assert.equal(reads, 1, 'the successful account response replaces the unauthenticated read');
   assert.equal(screen.queryByRole('heading', { name: 'Platform administration' }), null);
-  assert.equal((await screen.findByRole('cell', { name: 'Acme Dispatch' })).textContent, 'Acme Dispatch');
+  assert.ok(await screen.findByRole('region', { name: 'Agent activity' }));
 });
 
 test('Subscription navigation shows both plan pricing cards with a configurable trial card', async () => {
@@ -170,9 +172,30 @@ test('subscription plan read failure offers recovery without loading company sub
   assert.equal(subscriptionReads, 0);
 });
 
+test('admin root canonicalizes to Monitor with full-bleed canvas and the Dispatra logo navigates back to Monitor', async () => {
+  const user = userEvent.setup({ document });
+  const { container } = mount('/admin');
+  await screen.findByRole('heading', { level: 1, name: 'One connected machine.' });
+  assert.equal(location.pathname, '/admin/monitor');
+  assert.ok(container.querySelector('.app-portal-workspace.app-portal-canvas'));
+  await user.click(screen.getByRole('link', { name: 'Companies' }));
+  await screen.findByRole('heading', { level: 1, name: 'Companies' });
+  assert.equal(container.querySelector('.app-portal-workspace.app-portal-canvas'), null);
+  await user.click(screen.getByRole('button', { name: 'Dispatra, Companies' }));
+  await screen.findByRole('heading', { level: 1, name: 'One connected machine.' });
+  assert.equal(location.pathname, '/admin/monitor');
+  assert.ok(container.querySelector('.app-portal-workspace.app-portal-canvas'));
+  await user.click(screen.getByRole('link', { name: 'Companies' }));
+  await screen.findByRole('heading', { level: 1, name: 'Companies' });
+  await user.click(screen.getByRole('button', { name: 'Collapse menu' }));
+  await user.click(screen.getByRole('button', { name: 'Dispatra, Companies' }));
+  await screen.findByRole('heading', { level: 1, name: 'One connected machine.' });
+  assert.equal(location.pathname, '/admin/monitor');
+});
+
 test('companies list canonicalizes the URL, opens a company and supports Back', async () => {
   const user = userEvent.setup({ document });
-  mount('/admin');
+  mount('/platform/companies');
   await screen.findByRole('cell', { name: 'Acme Dispatch' });
   assert.equal(location.pathname, '/admin/companies');
   assert.equal(screen.getByRole('heading', { level: 1 }).textContent, 'Companies');
@@ -251,7 +274,7 @@ test('summary cards stay above all company tabs and all account records and acti
   for (const name of ['Overview', 'Subscription & billing', 'History']) {
     await user.click(screen.getByRole('tab', { name }));
     const summary = screen.getByLabelText('Company totals');
-    assert.deepEqual(within(summary).getAllByRole('term').map(row => row.textContent), ['Total Shippers', 'Total Drivers', 'Total Orders']);
+    assert.deepEqual(within(summary).getAllByRole('term').map(row => row.textContent), ['Total shippers', 'Total drivers', 'Total orders']);
     assert.deepEqual(within(summary).getAllByRole('definition').map(row => row.textContent), ['5', '7', '12']);
     assert.equal(summary.closest('[role="tabpanel"]'), null);
     assert.ok(summary.compareDocumentPosition(screen.getByRole('tablist', { name: 'Company administration' })) & Node.DOCUMENT_POSITION_FOLLOWING);

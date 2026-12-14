@@ -6,16 +6,16 @@ import { FuelChargeSettings } from './FuelChargeSettings';
 import { useBillingSettings } from './useBillingSettings';
 import type { Notify } from '../ui/popupFeedback';
 
-const SAVE_LABELS = { taxes: 'Taxes', preferences: 'Preferences', fuel: 'Fuel Surcharge' } as const;
+const SAVE_LABELS = { taxes: 'taxes', preferences: 'preferences', fuel: 'fuel surcharge' } as const;
 export function BillingSettingsForm({ section, onNotification }: { section: keyof typeof SAVE_LABELS; onNotification?: Notify }) {
   const editor = useBillingSettings(onNotification);
   return <form noValidate={section === 'taxes'} onSubmit={event => { event.preventDefault(); editor.handleSave(); }} className={`space-y-5 ${section === 'fuel' ? 'w-full max-w-2xl' : ''}`}>
     <fieldset disabled={editor.pending} className="contents">
     {section === 'taxes' && <div className="app-sections">
       <section className={`${cardClass} app-panel-plain`} aria-labelledby="tax-registration-heading">
-        <h2 id="tax-registration-heading" className="app-section-title text-slate-900">Tax Registration</h2>
+        <h2 id="tax-registration-heading" className="app-section-title text-slate-900">Tax registration</h2>
         <div className="mt-4 max-w-md">
-          <label htmlFor="tax-registration" className={labelClass}>GST/HST Registration Number</label>
+          <label htmlFor="tax-registration" className={labelClass}>GST/HST registration number</label>
           <input id="tax-registration" type="text" aria-label="GST/HST registration number" className={fieldClass}
             value={editor.config.quoteSettings.taxRegistrationNumber} placeholder="123456789 RT0001"
             onChange={event => editor.patch('quoteSettings', { taxRegistrationNumber: event.target.value })} />

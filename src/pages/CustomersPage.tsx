@@ -3,8 +3,8 @@ import { ActionButton } from '../components/ui/button';
 import { usePendingAction } from '../components/ui/usePendingAction';
 import { dateTime } from '../lib/dateTimeFormat';
 import { ORDER_LIFECYCLE_LABELS } from '../domain/operations';
-import { useChatInbox } from '../chat/api';
-import { openDispatcherChat } from '../chat/navigation';
+import { CompanyChatPanel } from '../components/chat/CompanyChatDialog';
+import { useWorkspaceAccount } from '../portal/WorkspaceAccount';
 import { Tabs } from '../components/ui/Tabs';
 import { ListSummary } from '../components/layout/ListSummary';
 import { Button } from '../components/ui/button';
@@ -19,8 +19,7 @@ Building2,
 Edit2,
 ExternalLink,
 Plus,
-Trash2,
-MessageSquare
+Trash2
 } from 'lucide-react';
 import React,{ useEffect,useMemo,useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -51,7 +50,6 @@ interface CustomersPageProps {
   dialogsOnly?: boolean;
   onDialogsClose?: () => void;
   jobs?: Job[];
-  onBackToMonitor: () => void;
   onNotification?: Notify;
   openCustomerId?: string;
   onOpenHandled?: () => void;
@@ -61,7 +59,6 @@ interface CustomersPageProps {
 export const CustomersPage: React.FC<CustomersPageProps> = ({
   dialogsOnly = false, onDialogsClose,
   jobs = [],
-  onBackToMonitor,
   onNotification,
   onSelectJob,
   openCustomerId, onOpenHandled
@@ -77,8 +74,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   const [localCustomers, setCustomers] = useState<Customer[]>(() => slug ? [] : loadCustomers());
   const customers = slug ? (shipperQuery.data ?? []).map(shipperToCustomer) : localCustomers;
   const [warehouseCoordinates, setWarehouseCoordinates] = useState<SelectedAddress | undefined>();
-  const companyChats = useChatInbox(slug ?? '', !!slug);
-  const companyUnread = (identity: string) => companyChats.data?.find(row => row.kind === 'DISPATCH_SHIPPER' && row.shipper_id === identity)?.unread ?? 0;
+  const timeZone = useWorkspaceAccount()?.settings.data.time_zone;
   const [initialCredential, setInitialCredential] = useState<{ name: string; email: string; password: string } | null>(null);
   // Pricing lookups for the relationship section, read-only here, edited under Organization Settings.
   const [pricing] = useState(() => loadPricingConfig());
@@ -99,6 +95,8 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<Customer | null>(null);
   const [selectedCustomerForView, setSelectedCustomerForView] = useState<Customer | null>(null);
+  const [detailsTab, setDetailsTab] = useState('details');
+  useEffect(() => { setDetailsTab('details'); }, [selectedCustomerForView?.id]);
   useEffect(() => {
     if (!openCustomerId) return;
     const record = customers.find(row => row.id === openCustomerId);
@@ -307,7 +305,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             onClick={handleOpenAddModal}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New Shipper</span>
+            <span>New shipper</span>
           </Button>
       </>} />
 
@@ -434,9 +432,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                       {/* Actions */}
                       <td className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
-                          {slug && <button type="button" className="app-icon-button relative" onClick={() => openDispatcherChat({ shipperId: customer.id })} title="Chat with shipper" aria-label={`Chat with ${customer.name}${companyUnread(customer.id) ? `, ${companyUnread(customer.id)} unread` : ''}`}>
-                            <MessageSquare className="w-3.5 h-3.5" />{companyUnread(customer.id) > 0 && <span className="absolute -right-1 -top-1 min-w-3 rounded-full bg-rose-600 px-1 text-[9px] text-white">{companyUnread(customer.id)}</span>}
-                          </button>}
                           <button
                             type="button"
                             onClick={() => handleOpenEditModal(customer)}
@@ -476,7 +471,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             leading={<div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 font-medium text-sm flex items-center justify-center shrink-0">{selectedCustomerForView.name.substring(0, 2).toUpperCase()}</div>}
             title={selectedCustomerForView.name} description={<span className="font-mono">{selectedCustomerForView.code}</span>} />
           <DialogBody className="app-sections">
-            <Tabs key={selectedCustomerForView.id} label="Shipper information" items={[
+            <Tabs key={selectedCustomerForView.id} label="Shipper information" onActiveChange={setDetailsTab} items={[
               { id: 'details', label: 'Details', content: <>
             <div className="flex flex-wrap items-center gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
@@ -549,13 +544,14 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             </section>
 
               </> },
+              { id: 'messages', label: 'Messages', hidden: !slug, keepMounted: false, content: slug && <CompanyChatPanel slug={slug} shipperId={selectedCustomerForView.id} timeZone={timeZone} /> },
             ]} />
           </DialogBody>
-          <DialogFooter>
-            {slug && <Button type="button" variant="outline" onClick={() => openDispatcherChat({ shipperId: selectedCustomerForView.id })}><MessageSquare /> Chat with shipper</Button>}
-            <Button type="button" variant="outline" onClick={() => { handleOpenEditModal(selectedCustomerForView); setSelectedCustomerForView(null); }}><Edit2 /> Edit Account</Button>
-            <Button type="button" onClick={() => { onBackToMonitor(); onNotification?.(`Returning to Monitor filtered by ${selectedCustomerForView.name}`); }}><ExternalLink /> View on Map</Button>
-          </DialogFooter>
+          {detailsTab === 'details' && (
+            <DialogFooter>
+              <Button type="button" onClick={() => { handleOpenEditModal(selectedCustomerForView); setSelectedCustomerForView(null); }}><Edit2 /> Edit</Button>
+            </DialogFooter>
+          )}
         </Dialog>
       )}
 
@@ -564,7 +560,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
       {/* ADD / EDIT SHIPPER MODAL */}
       {isModalOpen && (
         <Dialog size="form" onClose={() => setIsModalOpen(false)}>
-          <DialogHeader onClose={() => setIsModalOpen(false)} title={editingCustomer ? 'Edit Shipper' : 'New Shipper'} />
+          <DialogHeader onClose={() => setIsModalOpen(false)} title={editingCustomer ? 'Edit shipper' : 'New shipper'} />
           <DialogBody className="space-y-5">
             <form id="shipper-form" onSubmit={handleSaveCustomer} className="space-y-5">
               <FormSection title="Shipper" description="The email is the portal login and receives quotes and updates.">
@@ -573,14 +569,14 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                 {formData.customerType !== 'INDIVIDUAL' && <label className="block sm:col-span-2"><span className="app-label">Company name</span><input type="text" required placeholder="e.g. Pacific Fresh Logistics" value={formData.legalName || ''} onChange={(e) => setFormData({ ...formData, legalName: e.target.value })} className="app-input w-full" /></label>}
                 <label className="block"><span className="app-label">Phone</span><ContactInput type="tel" placeholder="(604) 555-0100" value={formData.phone || ''} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="app-input w-full" /></label>
                 <label className="block"><span className="app-label">Email</span><ContactInput type="email" placeholder="logistics@company.ca" value={formData.email || ''} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="app-input w-full" required /></label>
-                {editingCustomer && <div><span className="app-label">Status</span><Select aria-label="Shipper status" className="w-full" value={formData.status || 'Active'} onValueChange={(v) => setFormData({ ...formData, status: v as Customer['status'] })} options={[{ value: 'Active', label: 'Active' }, { value: 'On Hold', label: 'On Hold' }, { value: 'Inactive', label: 'Inactive' }]} /></div>}
+                {editingCustomer && <div><span className="app-label">Status</span><Select aria-label="Shipper status" className="w-full" value={formData.status || 'Active'} onValueChange={(v) => setFormData({ ...formData, status: v as Customer['status'] })} options={[{ value: 'Active', label: 'Active' }, { value: 'On Hold', label: 'On hold' }, { value: 'Inactive', label: 'Inactive' }]} /></div>}
               </FormSection>
 
               <FormSection title="Location" description="Default pickup address for this shipper’s orders.">
-                <div className="sm:col-span-2"><label htmlFor="shipper-warehouse-address" className="app-label">Warehouse Address</label><AddressAutocomplete id="shipper-warehouse-address" aria-label="Warehouse Address" placeholder="e.g. 1420 Derwent Way, Delta, BC V3M 6M7" value={formData.address || ''} includeCoordinates onChange={(address, selected) => { setFormData(current => ({ ...current, address })); setWarehouseCoordinates(selected); }} className="app-input w-full" /></div>
+                <div className="sm:col-span-2"><label htmlFor="shipper-warehouse-address" className="app-label">Warehouse address</label><AddressAutocomplete id="shipper-warehouse-address" aria-label="Warehouse address" placeholder="e.g. 1420 Derwent Way, Delta, BC V3M 6M7" value={formData.address || ''} includeCoordinates onChange={(address, selected) => { setFormData(current => ({ ...current, address })); setWarehouseCoordinates(selected); }} className="app-input w-full" /></div>
               </FormSection>
 
-              <FormSection title="Billing" description={chosenCardIds.length > 1 ? 'One rate card per load size. The default prices any other size and can be changed per order.' : 'One rate card per load size. Set a card’s size in Settings → Rate Cards.'}>
+              <FormSection title="Billing" description={chosenCardIds.length > 1 ? 'One rate card per load size. The default prices any other size and can be changed per order.' : 'One rate card per load size. Set a card’s size in Settings → Rate cards.'}>
                 <div className="sm:col-span-2"><span className="app-label">Rate cards</span><MultiSelect aria-label="Shipper rate cards" className="w-full" value={chosenCardIds} onValueChange={(picked) => { const ids = withDefaultCard(pickCards(picked), chosenCardIds[0]); setFormData({ ...formData, rateCardIds: ids, rateCardId: ids[0] ?? null }); }} options={cardGroups} /></div>
                 {chosenCardIds.length > 1 && <div className="sm:col-span-2"><span className="app-label">Default rate card</span><Select aria-label="Default rate card" className="w-full" value={chosenCardIds[0]} onValueChange={(id) => { const ids = withDefaultCard(chosenCardIds, id); setFormData({ ...formData, rateCardIds: ids, rateCardId: ids[0] ?? null }); }} options={chosenCardIds.map(id => ({ value: id, label: `${cardName(id) ?? defaultCardName} (${cardSize(id)})` }))} /></div>}
               </FormSection>
@@ -609,7 +605,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             </form>
             {slug && editingCustomer && <DirectoryPasswordForm key={editingCustomer.id} slug={slug} kind="shipper" record={shipperQuery.data?.find(row => row.id === editingCustomer.id)} />}
           </DialogBody>
-          <DialogFooter><Button loading={handleSaveCustomerAction.pending} type="submit" form="shipper-form">{editingCustomer ? 'Save Changes' : 'Create Shipper'}</Button></DialogFooter>
+          <DialogFooter><Button loading={handleSaveCustomerAction.pending} type="submit" form="shipper-form">{editingCustomer ? 'Save changes' : 'Create shipper'}</Button></DialogFooter>
         </Dialog>
       )}
     </div>

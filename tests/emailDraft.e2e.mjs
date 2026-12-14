@@ -12,7 +12,7 @@ const service={id:id(3),version:1,kind:'SERVICE',code:'DIRECT',active:true,creat
 const browser=await chromium.launch({headless:true,channel:'chrome'});const results=[];
 try {for(const width of [1440,390]) {
  const context=await browser.newContext({viewport:{width,height:1000}});await context.addInitScript(()=>{window.WebSocket=undefined;});
- let row={id:id(1),version:1,status:'NEEDS_REVIEW',shipper_id:shipper.id,shipper_name:shipper.name,sender_verified:false,from_address:shipper.email,from_name:'Shipper',subject:'New Order',received_at:time,created_at:time,summary:'Two pallets of books, urgent delivery with liftgate.',missing:['Stop 2: complete address','Package 1: weight'],body:'Hi,\nI have 2 pallets of books 48x48x48. Please send a driver directly.\nThanks',order_id:null,order_number:null,error_code:null,extraction:null,completion_requested_at:null,completion_submitted_at:null,
+ let row={id:id(1),version:1,status:'NEEDS_REVIEW',shipper_id:shipper.id,shipper_name:shipper.name,sender_verified:false,from_address:shipper.email,from_name:'Shipper',subject:'New order',received_at:time,created_at:time,summary:'Two pallets of books, urgent delivery with liftgate.',missing:['Stop 2: complete address','Package 1: weight'],body:'Hi,\nI have 2 pallets of books 48x48x48. Please send a driver directly.\nThanks',order_id:null,order_number:null,error_code:null,extraction:null,completion_requested_at:null,completion_submitted_at:null,
  draft:{shipper_id:shipper.id,service_id:service.id,scheduled_at:time,stops:[{id:id(4),kind:'PICKUP',address,contact_name:'',phone:'',instructions:''},{id:id(5),kind:'DROPOFF',address:{text:'456 Lougheed hiway, Burnaby',city:'Burnaby',province:'',postal_code:'',country:'CA'},contact_name:'',phone:'',instructions:'Liftgate required'}],items:[{id:id(6),pickup_id:id(4),delivery_id:id(5),quantity:2,weight_kg:null,length_cm:'121.92',width_cm:'121.92',height_cm:'121.92',pallets:1,fragile:false,dangerous_goods:false,description:'Books'}],accessorials:[],internal_notes:'Dispatcher note'}};
  let saves=0,requests=0,submissions=0,role='DISPATCHER';const errors=[],unexpected=[];
  await context.route('**/*',async route=>{
@@ -43,7 +43,7 @@ try {for(const width of [1440,390]) {
  });
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(25000);
  await page.goto(origin+'/acme/orders');try { await page.getByTitle('Review draft').click(); } catch(error) { console.log(JSON.stringify({errors,unexpected,body:(await page.locator('body').innerText()).slice(0,3000)}));await page.screenshot({path:output+'/failure.png'});throw error; }
- const dialog=page.getByRole('dialog');await dialog.getByRole('heading',{name:'New Order',exact:true}).waitFor();
+ const dialog=page.getByRole('dialog');await dialog.getByRole('heading',{name:'New order',exact:true}).waitFor();
  assert.equal(await dialog.getByLabel('Package 1 quantity').inputValue(),'2');assert.equal(await dialog.getByLabel('Package 1 length').inputValue(),'48.0');assert.equal(await dialog.getByLabel('Package 1 weight').inputValue(),'');
  assert.equal(await dialog.getByText('Distance and duration are calculated',{exact:false}).count(),0);assert.equal(await dialog.getByText('The order can be created',{exact:false}).count(),0);
  await page.screenshot({path:`${output}/draft-form-${width}.png`,fullPage:true});
@@ -58,7 +58,7 @@ try {for(const width of [1440,390]) {
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);await page.close();role='SHIPPER';row.draft.stops[1].address={...address,text:'500 Granville Street, Vancouver, BC V6C 1W6, Canada',postal_code:'V6C 1W6'};row.draft.items[0].weight_kg=null;
  const shipperPage=await context.newPage();shipperPage.on('pageerror',e=>errors.push(e.message));await shipperPage.goto(origin+`/acme/shipper?draft=${row.id}`);
- const form=shipperPage.getByRole('dialog');await form.getByRole('heading',{name:'New Order',exact:true}).waitFor();
+ const form=shipperPage.getByRole('dialog');await form.getByRole('heading',{name:'New order',exact:true}).waitFor();
  assert.equal(await form.getByLabel('Package 1 weight').inputValue(),'');assert.equal(await form.getByText('Original email',{exact:true}).count(),0);assert.equal(await form.getByText('Dispatcher note',{exact:true}).count(),0);
  await form.getByLabel('Package 1 weight').fill('200');await form.getByRole('button',{name:'Send details to dispatcher',exact:true}).click();await shipperPage.getByText('Details sent to your dispatcher for review.',{exact:true}).waitFor();assert.equal(submissions,1);assert.equal(new URL(shipperPage.url()).search,'');
  assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);results.push({width,directForm:true,blankFields:true,saveReopen:true,completionRequest:true,expandableEmail:true,shipperCompletion:true});await context.close();

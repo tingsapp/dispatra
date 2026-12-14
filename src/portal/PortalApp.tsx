@@ -37,11 +37,11 @@ export function parsePortal(path: string): PortalRoute | null {
   return null;
 }
 const ROLE = { platform:'ADMIN', dispatch:'DISPATCHER', customer:'SHIPPER', driver:'DRIVER' } as const;
-/** Owner login aliases open Companies; valid owner deep links keep their destination. */
+/** Owner login aliases open Monitor; valid owner deep links keep their destination. */
 export function loginDestination(account: Account, path: string, search = ''): string {
   const draft = new URLSearchParams(search).get('draft');
   if (account.role === 'SHIPPER' && account.organization && path === `/${account.organization.slug}/shipper` && draft && /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i.test(draft)) return `${path}?draft=${encodeURIComponent(draft)}`;
-  return account.role === 'ADMIN' ? adminHref(adminRoute(path) ?? { page: 'companies' }) : accountWorkspace(account) ?? '/';
+  return account.role === 'ADMIN' ? adminHref(adminRoute(path) ?? { page: 'monitor' }) : accountWorkspace(account) ?? '/';
 }
 export { roleHome } from '../lib/pageRoutes';
 export default function PortalApp() { return <QueryClientProvider client={cache}><Portal /></QueryClientProvider>; }

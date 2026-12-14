@@ -46,7 +46,7 @@ test('verified full-workspace dispatchers start in Settings without changing lat
 test('homepage offers a direct free-trial action without a workspace input', async () => {
   api.me = anonymous;
   render(React.createElement(PublicHome));
-  const trial = await within(document.querySelector('.home-hero')!).findByRole('link', { name: 'Get Started' }, {timeout:30000});
+  const trial = await within(document.querySelector('.home-hero')!).findByRole('link', { name: 'Get started' }, {timeout:30000});
   const hero = screen.getByRole('heading', { level: 1, name: /AI that runs your dispatch while keeping you in control/ }).closest('section');
   assert.ok(hero?.contains(trial));
   assert.equal(within(hero!).queryByRole('link', { name: 'See how it works' }), null);
@@ -82,7 +82,7 @@ test('authenticated resume uses the session company even with a remembered compa
   api.me = async () => account('DRIVER');
   render(React.createElement(PublicHome));
   assert.equal(screen.queryByRole('textbox'), null);
-  assert.equal((await within(document.querySelector('.home-hero')!).findByRole('link', { name: 'Get Started' }, {timeout:30000})).getAttribute('href'), '/plans');
+  assert.equal((await within(document.querySelector('.home-hero')!).findByRole('link', { name: 'Get started' }, {timeout:30000})).getAttribute('href'), '/plans');
   await waitFor(() => assert.equal(screen.getByRole('link', { name: 'Open my workspace' }).getAttribute('href'), '/acme/driver'));
 });
 

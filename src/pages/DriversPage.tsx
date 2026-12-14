@@ -79,6 +79,8 @@ export function DriversPage({
 
   // Selected driver for slide-over drawer
   const [activeDriverDrawer, setActiveDriverDrawer] = useState<Driver | null>(null);
+  const [detailsTab, setDetailsTab] = useState('details');
+  useEffect(() => { setDetailsTab('details'); }, [activeDriverDrawer?.id]);
   useEffect(() => {
     if (!openDriverId) return;
     const driver = drivers.find(row => row.id === openDriverId);
@@ -182,7 +184,7 @@ export function DriversPage({
           className="app-action app-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition-colors shadow-2xs"
         >
           <Plus className="w-3.5 h-3.5" />
-          <span>Add Driver</span>
+          <span>Add driver</span>
         </Button>
       </>} />
 
@@ -221,7 +223,7 @@ export function DriversPage({
                 aria-pressed={statusFilter === 'on_route'}
                 className="app-tab inline-flex items-center gap-2 whitespace-nowrap"
               >
-                On Route
+                On route
               </button>
               <button onClick={() => setStatusFilter('assigned')} aria-pressed={statusFilter === 'assigned'} className="app-tab inline-flex items-center gap-2 whitespace-nowrap">
                 Assigned
@@ -255,7 +257,7 @@ export function DriversPage({
                 }}
                 className="mt-4 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
               >
-                Reset Filters
+                Reset filters
               </button>
             </div>
           ) : (
@@ -267,10 +269,10 @@ export function DriversPage({
                   <tr className="bg-slate-50/75 border-b border-slate-200 text-xs font-medium text-slate-600">
                     <th className="py-3 px-4">Driver</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Assigned Vehicle</th>
-                    <th className="py-3 px-4">Next Destination / Job</th>
-                    <th className="py-3 px-4">ETA & Distance</th>
-                    <th className="py-3 px-4">GPS Freshness</th>
+                    <th className="py-3 px-4">Assigned vehicle</th>
+                    <th className="py-3 px-4">Next destination / job</th>
+                    <th className="py-3 px-4">ETA & distance</th>
+                    <th className="py-3 px-4">GPS freshness</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -330,7 +332,7 @@ export function DriversPage({
                         <button type="button" aria-label={`Details for ${driver.name}`} onClick={() => openDriverDetails(driver)} className="mr-2 rounded-md px-2 py-1.5 font-medium text-slate-700 hover:bg-slate-100">Details</button>
                         <button
                           onClick={() => onSelectDriver(driver.id)}
-                          title="Locate on Map"
+                          title="Locate on map"
                           className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
                         >
                           <MapPin className="w-4 h-4" />
@@ -357,7 +359,7 @@ export function DriversPage({
             title={<>{activeDriverDrawer.name}<span className="text-xs font-mono font-medium bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">{activeDriverDrawer.driverNumber ?? activeDriverDrawer.id}</span></>}
             description={formatPhone(activeDriverDrawer.phone)} />
           <DialogBody>
-            <Tabs key={activeDriverDrawer.id} label="Driver details tabs" items={[
+            <Tabs key={activeDriverDrawer.id} label="Driver details tabs" onActiveChange={setDetailsTab} items={[
               { id: 'details', label: 'Details', content: <><section aria-label="Driver profile">
                 <DriverEditor driver={drivers.find(row => row.id === activeDriverDrawer.id) ?? activeDriverDrawer} drivers={drivers} vehicleOptions={vehicleOptions} onRegisterVehicle={openVehicleModal} createdVehicle={createdVehicle} formId="driver-details-form" hideActions onCancel={() => setActiveDriverDrawer(null)} onSave={saveDriver} />
               </section>
@@ -367,10 +369,11 @@ export function DriversPage({
               { id: 'message', label: 'Message', hidden: !slug, keepMounted: false, content: slug && <CompanyChatPanel slug={slug} driverId={activeDriverDrawer.id} /> },
             ]} />
           </DialogBody>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => { onSelectDriver(activeDriverDrawer.id); setActiveDriverDrawer(null); }}><MapPin /> Locate on Monitor</Button>
-            <Button loading={saveDriverAction.pending} type="submit" form="driver-details-form">Save driver</Button>
-          </DialogFooter>
+          {detailsTab === 'details' && (
+            <DialogFooter>
+              <Button loading={saveDriverAction.pending} type="submit" form="driver-details-form">Save driver</Button>
+            </DialogFooter>
+          )}
         </Dialog>
       )}
 
@@ -379,14 +382,14 @@ export function DriversPage({
       {/* ADD DRIVER MODAL */}
       {showAddModal && (
         <Dialog size="form" onClose={() => setShowAddModal(false)}>
-            <DialogHeader onClose={() => setShowAddModal(false)} title="Add Driver" />
+            <DialogHeader onClose={() => setShowAddModal(false)} title="Add driver" />
           <DialogBody><DriverEditor drivers={drivers} vehicleOptions={vehicleOptions} onRegisterVehicle={openVehicleModal} createdVehicle={createdVehicle} formId="driver-add-form" hideActions onCancel={() => setShowAddModal(false)} onSave={saveDriver} /></DialogBody>
           <DialogFooter><Button loading={saveDriverAction.pending} type="submit" form="driver-add-form">Save driver</Button></DialogFooter>
         </Dialog>
       )}
       {showVehicleModal && (
         <Dialog size="md" zIndex="z-[60]" onClose={() => setShowVehicleModal(false)}>
-          <DialogHeader onClose={() => setShowVehicleModal(false)} title="Register Vehicle" />
+          <DialogHeader onClose={() => setShowVehicleModal(false)} title="Register vehicle" />
           <DialogBody><VehicleEditor vehicles={vehicleOptions ?? (slug ? [] : loadVehicles())} vehicleTypes={vehicleTypes} live={!!slug} formId="driver-vehicle-add-form" hideActions onCancel={() => setShowVehicleModal(false)} onSave={handleRegisterVehicle} /></DialogBody>
           <DialogFooter><Button loading={handleRegisterVehicleAction.pending} type="submit" form="driver-vehicle-add-form">Save vehicle</Button></DialogFooter>
         </Dialog>

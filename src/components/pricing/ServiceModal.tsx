@@ -70,10 +70,10 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
 
   return (
     <Dialog size="form" onClose={onClose}>
-      <DialogHeader onClose={onClose} closeLabel="Close service form" title={initialService ? 'Edit Delivery Service' : 'Add New Delivery Service'} description="Service details and a fixed charge per order." />
+      <DialogHeader onClose={onClose} closeLabel="Close service form" title={initialService ? 'Edit delivery service' : 'Add delivery service'} description="Service details and a fixed charge per order." />
         <form onSubmit={event => { event.preventDefault(); void saveAction.run(() => handleSubmit(event)); }} className="app-dialog-body space-y-5">
           <div>
-            <label htmlFor="service-name" className={labelClass}>Service Name <span className="text-rose-500">*</span></label>
+            <label htmlFor="service-name" className={labelClass}>Service name <span className="text-rose-500">*</span></label>
             <input id="service-name" aria-label="Service name" type="text" required value={name} onChange={event => setName(event.target.value)} placeholder="e.g., Rush Delivery" className={fieldClass} />
           </div>
 
@@ -106,7 +106,7 @@ export const ServiceModal: React.FC<ServiceModalProps> = ({
               type="submit"
               className="app-action app-primary px-4 py-2 text-xs font-medium text-white bg-slate-900 hover:bg-slate-800 rounded-full shadow-xs transition-colors"
             >
-              {initialService ? 'Save Changes' : 'Create Service'}
+              {initialService ? 'Save changes' : 'Create service'}
             </Button>
           </div>
         </form>

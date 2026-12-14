@@ -239,6 +239,30 @@ test('shared vehicle parking opens every vehicle, supports keyboard dismissal an
   assert.equal(live.title, '');
   assert.match(live.querySelector('[aria-hidden="true"].opacity-0')!.textContent!, /V1.*Live GPS.*No driver attached/, 'Vehicles show a branded hover label');
 });
+
+test('focusVehicle opens the matching Monitor vehicle popup once per request and respects dismissal', async () => {
+  document.body.appendChild(pane);
+  const vehicles = [
+    { id: 'V1', label: 'V1', lat: 49.2, lng: -123.1, source: 'PARKING' as const, address: 'Yard A', unavailable: false },
+    { id: 'V2', label: 'V2', lat: 49.2, lng: -123.1, source: 'PARKING' as const, address: 'Yard A', unavailable: false },
+    { id: 'V3', label: 'V3', lat: 49.25, lng: -123.15, source: 'GPS' as const, driverName: 'Dana', unavailable: false },
+  ];
+  const renderMarkers = (rows: typeof vehicles, focusVehicle: { id: string; key: number } | null) =>
+    React.createElement(APIProviderContext.Provider, { value: context }, React.createElement(GoogleVehicleMarkers, { vehicles: rows, focusVehicle }));
+  const view = render(renderMarkers(vehicles, null));
+  assert.equal(screen.queryByRole('dialog', { name: 'Vehicle location details' }), null);
+  const firstFocus = { id: 'V2', key: 1 };
+  view.rerender(renderMarkers(vehicles, firstFocus));
+  const sharedDialog = await screen.findByRole('dialog', { name: 'Vehicle location details' });
+  assert.match(sharedDialog.textContent!, /Vehicle V2/);
+  fireEvent.click(screen.getByRole('button', { name: 'Close vehicle details' }));
+  assert.equal(screen.queryByRole('dialog', { name: 'Vehicle location details' }), null);
+  view.rerender(renderMarkers(vehicles.map(v => ({ ...v })), firstFocus));
+  assert.equal(screen.queryByRole('dialog', { name: 'Vehicle location details' }), null, 'Refreshes do not reopen a dismissed popup');
+  view.rerender(renderMarkers(vehicles, { id: 'V3', key: 2 }));
+  const liveDialog = await screen.findByRole('dialog', { name: 'Vehicle location details' });
+  assert.match(liveDialog.textContent!, /Vehicle V3/);
+});
 test('operational maps hide place and transit-station pins but keep street and area names', () => {
   const hidden = CLEAN_MAP_STYLE.filter(rule => rule.stylers?.some(styler => (styler as { visibility?: string }).visibility === 'off')).map(rule => rule.featureType);
   assert.deepEqual(hidden, ['poi', 'transit.station']);

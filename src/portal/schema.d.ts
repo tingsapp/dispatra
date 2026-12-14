@@ -4311,6 +4311,19 @@ export interface components {
             /** Selected Driver Id */
             selected_driver_id?: string | null;
         };
+        /**
+         * AssistantHandoff
+         * @description A reviewed route to a secure workspace form; the assistant does not receive its sensitive fields.
+         */
+        AssistantHandoff: {
+            /**
+             * Destination
+             * @enum {string}
+             */
+            destination: "profile" | "subscription" | "integrations" | "orders" | "settings";
+            /** Label */
+            label: string;
+        };
         /** AssistantReference */
         AssistantReference: {
             /** Key */
@@ -4336,6 +4349,7 @@ export interface components {
             briefing?: components["schemas"]["DailyBriefing"] | null;
             action?: components["schemas"]["AssistantAction"] | null;
             change?: components["schemas"]["AssistantChange"] | null;
+            handoff?: components["schemas"]["AssistantHandoff"] | null;
             /** Message */
             message: string;
             /** References */

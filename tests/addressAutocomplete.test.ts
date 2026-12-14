@@ -174,7 +174,7 @@ test('driver address suggestions appear only after Google confirms the complete 
   render(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { gcTime: 0 }, mutations: { gcTime: 0 } } }) }, React.createElement(DriversPage, {
     drivers: [], jobs: [], onSelectDriver: () => {}, onUpdateDriver: () => {}, onCreateDriver: driver => { saved = driver; }, onNotification: () => {},
   })));
-  fireEvent.click(screen.getByRole('button', { name: 'Add Driver' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add driver' }));
   fireEvent.change(screen.getByLabelText('Driver name'), { target: { value: 'New Driver' } });
   fireEvent.change(screen.getByLabelText('Phone'), { target: { value: '6045550199' } });
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'driver@example.ca' } });

@@ -36,7 +36,7 @@ export const MapControls: React.FC<MapControlsProps> = ({
       </button>
       <FloatingPanel open={showSettingsPopover} onOpenChange={setShowSettingsPopover}
         side="left" align="end" label="Map settings" size="compact" trigger={
-          <button type="button" className="app-metric app-map-icon" title="Map Layer Settings">
+          <button type="button" className="app-metric app-map-icon" title="Map layer settings">
             <SettingsIcon className="w-4 h-4" />
           </button>
         }>
@@ -66,8 +66,8 @@ export const MapControls: React.FC<MapControlsProps> = ({
         </div>
       </FloatingPanel>
       <div className="monitor-map-zoom w-11 bg-white rounded-xl shadow-sm overflow-hidden flex flex-col">
-        <button type="button" onClick={onZoomIn} className="w-full h-11 p-0 grid place-items-center text-slate-700 hover:bg-slate-50 transition-colors" title="Zoom In"><Plus size={18} /></button>
-        <button type="button" onClick={onZoomOut} className="w-full h-11 p-0 grid place-items-center text-slate-700 hover:bg-slate-50 transition-colors" title="Zoom Out"><Minus size={18} /></button>
+        <button type="button" onClick={onZoomIn} className="w-full h-11 p-0 grid place-items-center text-slate-700 hover:bg-slate-50 transition-colors" title="Zoom in"><Plus size={18} /></button>
+        <button type="button" onClick={onZoomOut} className="w-full h-11 p-0 grid place-items-center text-slate-700 hover:bg-slate-50 transition-colors" title="Zoom out"><Minus size={18} /></button>
       </div>
     </div>
     <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 mt-1 mr-1">

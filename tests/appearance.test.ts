@@ -212,14 +212,15 @@ test('Help topic dropdown combines with search, clears correctly and supports ke
   render(React.createElement(HelpSupportPage));
   const topic = screen.getByRole('combobox', { name: 'Help topic' });
   assert.equal(screen.queryByRole('button', { name: 'All Topics' }), null);
-  assert.ok(screen.getByRole('heading', { name: 'Standard Operational Guides (6)' }));
+  assert.equal(screen.queryByText(/Sarah K\.|99\.98%/), null);
+  assert.ok(screen.getByRole('heading', { name: 'Operational guides (6)' }));
   await user.click(topic);
   assert.equal(screen.getAllByRole('option').length, 6);
-  await user.click(screen.getByRole('option', { name: 'Exceptions & Delays' }));
-  assert.ok(screen.getByRole('heading', { name: 'Standard Operational Guides (2)' }));
+  await user.click(screen.getByRole('option', { name: 'Exceptions & delays' }));
+  assert.ok(screen.getByRole('heading', { name: 'Operational guides (2)' }));
   const search = screen.getByRole('searchbox', { name: 'Search help articles' });
   await user.type(search, 'unattended');
-  assert.ok(screen.getByRole('heading', { name: 'Standard Operational Guides (1)' }));
+  assert.ok(screen.getByRole('heading', { name: 'Operational guides (1)' }));
   const question = screen.getByRole('button', { name: /What is the Proof of Delivery/ });
   assert.equal(question.getAttribute('aria-expanded'), 'false');
   await user.click(question); assert.equal(question.getAttribute('aria-expanded'), 'true');
@@ -227,13 +228,22 @@ test('Help topic dropdown combines with search, clears correctly and supports ke
   await user.clear(search); await user.type(search, 'privacy');
   assert.ok(screen.getByText('No matching articles found'));
   await user.click(screen.getByRole('button', { name: 'Clear search' }));
-  assert.ok(screen.getByRole('heading', { name: 'Standard Operational Guides (2)' }));
+  assert.ok(screen.getByRole('heading', { name: 'Operational guides (2)' }));
   topic.focus(); await user.keyboard('{ArrowDown}{End}{Enter}');
-  assert.match(topic.textContent!, /Drivers & Telemetry/);
-  assert.ok(screen.getByRole('heading', { name: 'Standard Operational Guides (1)' }));
+  assert.match(topic.textContent!, /Drivers & telemetry/);
+  assert.ok(screen.getByRole('heading', { name: 'Operational guides (1)' }));
   assert.ok(screen.getByRole('button', { name: /What happens when a driver ends their shift/ }));
-  await user.click(topic); await user.click(screen.getByRole('option', { name: 'All Topics' }));
-  assert.ok(screen.getByRole('heading', { name: 'Standard Operational Guides (6)' }));
+  await user.click(topic); await user.click(screen.getByRole('option', { name: 'All topics' }));
+  assert.ok(screen.getByRole('heading', { name: 'Operational guides (6)' }));
+  await user.type(screen.getByLabelText('Subject'), 'Route question');
+  await user.type(screen.getByLabelText('Details'), 'Order DTO-1001 did not optimize.');
+  await user.click(screen.getByRole('button', { name: 'Prepare email' }));
+  const mailto = screen.getByRole('link', { name: 'Open email draft' });
+  assert.match(mailto.getAttribute('href') ?? '', /^mailto:contact@dispatra\.com\?subject=/);
+  for (const link of screen.getAllByRole('link', { name: /Message Dispatra|Support chat/ })) {
+    assert.equal(link.getAttribute('href'), '/contact');
+  }
+  assert.equal(screen.queryByRole('button', { name: /Message Dispatra|Support chat|Open support chat/ }), null);
 });
 
 test('driver assignment popup searches drivers, navigates by keyboard, restores focus and closes after selecting', async () => {
@@ -246,7 +256,7 @@ test('driver assignment popup searches drivers, navigates by keyboard, restores 
       drivers: names.map(name => ({ id: name.toLowerCase(), name: `${name} Driver`, avatar: '/dispatra-icon-v2.svg', statusLabel: 'Available' })) });
   }
   render(React.createElement(Example));
-  const trigger = screen.getByRole('button', { name: 'Assign Driver' });
+  const trigger = screen.getByRole('button', { name: 'Assign driver' });
   await user.click(trigger);
   const popup = screen.getByRole('dialog', { name: 'Assign driver' });
   assert.equal(trigger.parentElement!.contains(popup), false, 'The popup escapes table clipping through the shared portal');

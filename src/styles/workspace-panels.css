@@ -4,7 +4,7 @@
   --workspace-sidebar: 205px;
   --workspace-content-left: calc(var(--workspace-inset) + var(--workspace-sidebar) + 16px);
   --workspace-shadow: 0 0 0 1px rgb(30 35 42 / 5%), 0 3px 8px rgb(30 35 42 / 5%), 0 16px 40px rgb(30 35 42 / 8%);
-  background: #eff0f2;
+  background: var(--color-app-canvas);
   isolation: isolate;
 }
 .app-workspace[data-sidebar-open="false"] { --workspace-content-left: 92px; }
@@ -68,27 +68,24 @@
 .app-workspace.app-monitor-nav .app-nav-item[aria-current="page"] { background: var(--color-app-selected); color: var(--color-app-accent); }
 .app-workspace.app-monitor-nav .app-nav-item[aria-current="page"] > svg { color: currentColor; }
 
-/* Content scrolls inside its own quiet surface; navigation never moves with it. */
+/* Content sits directly on the page beside the floating sidebar rather than inside a card. */
 .dispatcher-workspace:not(.dispatcher-monitor) > main,
 .app-portal-workspace > .app-workspace-body {
-  margin: var(--workspace-inset) var(--workspace-inset) var(--workspace-inset) var(--workspace-content-left);
-  height: calc(100dvh - 2 * var(--workspace-inset));
-  border: 1px solid rgb(30 35 42 / 8%);
-  border-radius: 16px;
-  background: #fcfcfd;
-  box-shadow: 0 2px 8px rgb(30 35 42 / 3%);
-  --color-app-canvas: #fcfcfd;
+  margin: 0 0 0 var(--workspace-content-left);
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .dispatcher-monitor > main { margin: 0; border: 0; border-radius: 0; }
-/* Beside the Monitor sidebar card, content sits directly on the page rather than in a card. */
-.app-workspace.app-monitor-nav { background: var(--color-app-canvas); }
-.app-workspace.app-monitor-nav > :is(main, .app-workspace-body) {
-  margin: 0 0 0 var(--workspace-content-left); height: 100dvh;
-  border: 0; border-radius: 0; background: transparent; box-shadow: none;
-}
 /* As on the Monitor, a portal map runs beneath the floating sidebar card; its controls stay beside it. */
-.app-workspace.app-portal-map > .app-workspace-body { margin: 0; height: 100dvh; border: 0; border-radius: 0; box-shadow: none; }
+.app-workspace.app-portal-map > .app-workspace-body { margin: 0; }
 .app-workspace.app-portal-map > .app-workspace-body > header { left: var(--workspace-content-left); }
+/* Admin Monitor canvas fills the full viewport beneath the floating sidebar without a card frame. */
+.app-workspace.app-portal-canvas { background: var(--color-app-canvas); }
+.app-workspace.app-portal-canvas > .app-workspace-body { margin: 0; }
+.app-workspace.app-portal-canvas .app-page-machine { padding-left: var(--workspace-content-left); }
 /* Keep floating map notifications on the same right edge as map controls. */
 .app-workspace.app-portal-map > .app-workspace-body > header > .page-content { padding-right: 1.5rem; }
 @media (max-width: 767px) {
@@ -113,7 +110,9 @@
   .app-workspace, .app-workspace[data-sidebar-open="false"] { --workspace-content-left: 8px; --workspace-inset: 8px; }
   .app-workspace > .app-workspace-sidebar { inset: 12px auto 12px 12px; z-index: 50; }
   .app-workspace[data-sidebar-open="false"] > .app-workspace-sidebar { visibility: hidden; pointer-events: none; }
-  .app-workspace.app-monitor-nav > :is(main, .app-workspace-body) { margin-left: 0; }
+  .dispatcher-workspace:not(.dispatcher-monitor) > main,
+  .app-portal-workspace > .app-workspace-body { margin-left: 0; }
+  .app-workspace.app-portal-canvas .app-page-machine { padding-left: 0; }
   .app-workspace.app-portal-map > .app-workspace-body > header { left: 0; }
   .app-workspace .app-nav-item, .app-workspace.app-monitor-nav .app-nav-item { min-height: 44px; }
   .app-workspace .app-page:not(.app-page-machine) { padding-top: 52px; }
@@ -134,9 +133,8 @@
   .app-workspace.app-monitor-nav :is(.app-workspace-sidebar > aside, .app-portal-sidebar) { background: #fafafb; }
 }
 @media (forced-colors: active) {
-  .app-workspace :is(.app-workspace-sidebar > aside, .app-portal-sidebar, .app-workspace-body),
-  .app-workspace.app-monitor-nav :is(.app-workspace-sidebar > aside, .app-portal-sidebar),
-  .dispatcher-workspace:not(.dispatcher-monitor) > main { background: Canvas; border-color: CanvasText; box-shadow: none; backdrop-filter: none; }
+  .app-workspace :is(.app-workspace-sidebar > aside, .app-portal-sidebar),
+  .app-workspace.app-monitor-nav :is(.app-workspace-sidebar > aside, .app-portal-sidebar) { background: Canvas; border-color: CanvasText; box-shadow: none; backdrop-filter: none; }
   :is(.public-chat-composer, .chat-composer):focus-within { outline: 1px solid Highlight; outline-offset: 2px; }
   .dispatcher-monitor :is(input, textarea, select):focus-visible { outline: 1px solid Highlight; }
   .dispatcher-monitor :is(.public-chat-composer, .chat-composer) :is(input, textarea):focus-visible { outline: none; }

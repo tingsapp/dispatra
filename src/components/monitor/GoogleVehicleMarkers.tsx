@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMap } from '@vis.gl/react-google-maps';
 import { GoogleOverlayMarker } from './GoogleOverlayMarker';
 import { VehicleMarkerCircle } from '../map/VehicleMarkerCircle';
@@ -28,12 +28,21 @@ function VehicleHeading({ vehicle }: { vehicle: MapVehicle }) {
 
 /** Vehicles sharing a yard use one marker; every vehicle remains reachable in its details, with its active Route as a
  *  timeline of Orders in stop order. An open marker reports its Routes so the map highlights their lines. */
-export function GoogleVehicleMarkers({ vehicles, onOpenVehicle, routes, jobs = [], timeZone, onSelectJob, onFocusRoutes }: { vehicles: MapVehicle[];
+export function GoogleVehicleMarkers({ vehicles, onOpenVehicle, routes, jobs = [], timeZone, onSelectJob, onFocusRoutes, focusVehicle }: { vehicles: MapVehicle[];
   onOpenVehicle?: (id: string) => void; routes?: Route[]; jobs?: Job[]; timeZone?: string; onSelectJob?: (jobNumber: string) => void;
-  onFocusRoutes?: (ids: string[]) => void }) {
+  onFocusRoutes?: (ids: string[]) => void; focusVehicle?: { id: string; key: number } | null }) {
   const map = useMap();
   const [open, setOpen] = useState<string | null>(null);
+  const vehiclesRef = useRef(vehicles);
+  vehiclesRef.current = vehicles;
   useEffect(() => { const listener = map?.addListener('click', () => setOpen(null)); return () => listener?.remove(); }, [map]);
+  useEffect(() => {
+    if (!focusVehicle) return;
+    const target = vehiclesRef.current.find(vehicle => vehicle.id === focusVehicle.id);
+    if (!target) return;
+    const key = vehiclesRef.current.filter(vehicle => vehicle.lat === target.lat && vehicle.lng === target.lng).map(vehicle => vehicle.id).sort().join('|');
+    setOpen(key);
+  }, [focusVehicle]);
   const routeOf = (vehicle: MapVehicle) => routes?.find(route => route.vehicle_id === vehicle.id && isActiveRoute(route));
   const focused = open ? vehicles.filter(vehicle => open.split('|').includes(vehicle.id)).flatMap(vehicle => routeOf(vehicle)?.id ?? []) : [];
   const focusKey = focused.join('|');

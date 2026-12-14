@@ -38,7 +38,12 @@ test('plans precede signup and the popup preserves the company identifier, dismi
   await screen.findByRole('heading', {name:'Full Workspace'});
   assert.equal(screen.getAllByText('Contact us for pricing').length, 2);
   assert.ok(screen.getByRole('heading', {name:'AI Dispatch'}));
-  assert.deepEqual(screen.getAllByRole('link', {name:'Contact now'}).map(link => link.getAttribute('href')), ['/contact?plan=full', '/contact?plan=dispatch']);
+  const contactLinks = screen.getAllByRole('link', {name:'Contact now'});
+  assert.deepEqual(contactLinks.map(link => link.getAttribute('href')), ['/contact?plan=full', '/contact?plan=dispatch']);
+  for (const link of contactLinks) {
+    assert.equal(link.classList.contains('hero-get-started'), true);
+    assert.equal(link.classList.contains('w-full'), false);
+  }
   assert.ok(await screen.findByRole('heading', {name:'One month free trial'}));
   assert.equal(screen.getByRole('link', {name:'Sign in'}).getAttribute('href'), '/login');
   assert.equal(screen.queryByLabelText('Email'), null);

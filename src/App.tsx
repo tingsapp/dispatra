@@ -395,10 +395,36 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
     });
   };
 
+  const mapVehicles = useMemo(() => slug ? vehicleMapLocations(vehicleQuery.data ?? [], driverQuery.data ?? [], monitorQuery.isError ? [] : monitorQuery.data?.drivers ?? []) : undefined, [slug, vehicleQuery.data, driverQuery.data, monitorQuery.isError, monitorQuery.data]);
+  const [focusedVehicle, setFocusedVehicle] = useState<{ id: string; key: number } | null>(null);
+  const handleSelectVehicle = useCallback((vehicleId: string) => {
+    setShowJobDetail(false);
+    setShowAssignDriver(false);
+    setShowAiRecommendation(false);
+    setShowDriverPopover(false);
+    setShowDriverActions(false);
+    if (!slug) {
+      const driver = drivers.find(d => d.currentVehicleId === vehicleId);
+      if (driver) { handleSelectDriver(driver.id); return; }
+      showToast('This vehicle has no map location.', 'warning');
+      return;
+    }
+    const found = mapVehicles?.find(vehicle => vehicle.id === vehicleId);
+    if (!found) {
+      showToast('This vehicle has no map location yet. Add a start and return address or wait for live GPS.', 'warning');
+      return;
+    }
+    if (mapRef.current) {
+      mapRef.current.flyTo({ center: [found.lng, found.lat], zoom: 13.5, duration: 800, essential: true });
+    }
+    setFocusedVehicle({ id: found.id, key: Date.now() });
+    showToast(`Located vehicle ${found.label}`);
+  }, [slug, mapVehicles, drivers, handleSelectDriver]);
+
   // Navigating from a list page to the Monitor map with the entity selected.
   // The map is unmounted while a list page is open, so the selection is queued
   // and applied once the remounted map can project coordinates again.
-  const [pendingLocate, setPendingLocate] = useState<{ type: 'job' | 'driver'; id: string } | null>(null);
+  const [pendingLocate, setPendingLocate] = useState<{ type: 'job' | 'driver' | 'vehicle'; id: string } | null>(null);
 
   const handleLocateJobOnMap = useCallback((jobNumber: string) => {
     setActiveTab('monitor');
@@ -408,6 +434,11 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   const handleLocateDriverOnMap = useCallback((driverId: string) => {
     setActiveTab('monitor');
     setPendingLocate({ type: 'driver', id: driverId });
+  }, []);
+
+  const handleLocateVehicleOnMap = useCallback((vehicleId: string) => {
+    setActiveTab('monitor');
+    setPendingLocate({ type: 'vehicle', id: vehicleId });
   }, []);
 
   useEffect(() => {
@@ -428,6 +459,8 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
       }
       if (pendingLocate.type === 'job') {
         handleSelectJob(pendingLocate.id);
+      } else if (pendingLocate.type === 'vehicle') {
+        handleSelectVehicle(pendingLocate.id);
       } else {
         handleSelectDriver(pendingLocate.id);
       }
@@ -440,7 +473,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
       if (apply()) window.clearInterval(timer);
     }, 250);
     return () => window.clearInterval(timer);
-  }, [activeTab, pendingLocate, handleSelectJob, handleSelectDriver]);
+  }, [activeTab, pendingLocate, handleSelectJob, handleSelectDriver, handleSelectVehicle]);
 
   // Job & Driver mutations coming from the Jobs / Drivers pages
   const handleMonitorAssignDriver = async (job: Job, driverId: string) => {
@@ -668,6 +701,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
           <SubscriptionPage />
         ) : activeTab === 'profile' ? (
           <ProfilePage
+            initialSection={new URLSearchParams(window.location.search).get('section') === 'security' ? 'security' : 'company'}
             onNotification={showToast}
           />
         ) : activeTab === 'help' ? (
@@ -677,7 +711,6 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         ) : activeTab === 'customers' ? (
           <CustomersPage
             jobs={jobs}
-            onBackToMonitor={() => setActiveTab('monitor')}
             onNotification={showToast}
             onSelectJob={number => { const order = jobs.find(job => job.jobNumber === number); if (order) handleOpenJobDossier(order); }}
           />
@@ -707,7 +740,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         ) : activeTab === 'vehicles' ? (
           <VehiclesPage
             drivers={drivers}
-            onSelectDriver={handleLocateDriverOnMap}
+            onLocateVehicle={handleLocateVehicleOnMap}
             onNotification={showToast}
           />
         ) : activeTab === 'reports' ? (
@@ -724,7 +757,8 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
               jobs={mapOrders}
               routes={slug ? monitorRoutes : undefined}
               timeZone={monitorTimeZone}
-              vehicles={slug ? vehicleMapLocations(vehicleQuery.data ?? [], driverQuery.data ?? [], monitorQuery.isError ? [] : monitorQuery.data?.drivers ?? []) : undefined}
+              vehicles={mapVehicles}
+              focusVehicle={focusedVehicle}
               onOpenVehicle={id => openRecordOverlay('vehicle', id)}
               selectedDriverId={selectedDriverId}
               selectedJobId={selectedJobId}
@@ -877,9 +911,9 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
           draftId={recordOverlay.kind === 'draft' ? recordOverlay.id : undefined} onDraftHandled={recordOpened}
           editJobId={recordOverlay.kind === 'order' ? recordOverlay.id : undefined} onEditHandled={recordOpened} />}
         {recordOverlay.kind === 'vehicle' && <VehiclesPage dialogsOnly onDialogsClose={() => setRecordOverlay(null)} drivers={drivers} onNotification={showToast}
-          openVehicleId={recordOverlay.id} onOpenHandled={recordOpened} onSelectDriver={handleSelectDriver} />}
+          openVehicleId={recordOverlay.id} onOpenHandled={recordOpened} onLocateVehicle={id => { setRecordOverlay(null); handleSelectVehicle(id); }} />}
         {recordOverlay.kind === 'shipper' && <CustomersPage dialogsOnly onDialogsClose={() => setRecordOverlay(null)} jobs={jobs} onNotification={showToast}
-          openCustomerId={recordOverlay.id} onOpenHandled={recordOpened} onBackToMonitor={() => setRecordOverlay(null)}
+          openCustomerId={recordOverlay.id} onOpenHandled={recordOpened}
           onSelectJob={number => { setRecordOverlay(null); const job = jobs.find(row => row.jobNumber === number); if (job) handleOpenJobDossier(job); }} />}
         {recordOverlay.kind === 'driver' && <DriversPage dialogsOnly onDialogsClose={() => setRecordOverlay(null)} drivers={drivers} jobs={jobs} onNotification={showToast}
           openDriverId={recordOverlay.id} onOpenHandled={recordOpened} onSelectDriver={handleSelectDriver}

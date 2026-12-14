@@ -32,9 +32,11 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
   const [selectedDriver, setSelectedDriver] = useState(savedDriver);
   const [saving, setSaving] = useState(false);
   const [sourceEmailOpen, setSourceEmailOpen] = useState(false);
+  const [detailsTab, setDetailsTab] = useState('details');
   const completion = usePendingAction();
   const cancellation = usePendingAction();
   useEffect(() => { setSelectedDriver(savedDriver); }, [job.id, savedDriver]);
+  useEffect(() => { setDetailsTab('details'); }, [job.id]);
   const assignable = orderAssignable(job);
   const changed = selectedDriver !== savedDriver;
   const confirmAssignment = async () => {
@@ -67,7 +69,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
     {/* One bordered section per New Order form section; inner groups are borderless grey */}
     <DialogBody className="space-y-5">
       {late.length > 0 && <div role="alert" className="flex gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><div><p className="font-medium">{lateTitle}</p><p className="mt-0.5 text-rose-700">{cancellable ? 'Reschedule or cancel this order.' : 'Reschedule this order.'}</p></div></div>}
-      <Tabs key={job.id} label="Order details tabs" items={[
+      <Tabs key={job.id} label="Order details tabs" onActiveChange={setDetailsTab} items={[
         { id: 'details', label: 'Details', content: <>
           <OrderDossierSections job={job} ctx={ctx} onOpenSourceEmail={slug ? () => setSourceEmailOpen(true) : undefined} dispatch={<section className="rounded-xl border border-slate-200 p-5 space-y-3">
             <h4 className="app-section-title flex items-center gap-1.5"><Truck className="h-3.5 w-3.5" />Dispatch</h4>
@@ -103,12 +105,12 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
           content: slug && job.assignedDriverId && <OrderChat key={`${job.id}:${job.assignedDriverId}`} slug={slug} orderId={job.id} initialKind="DISPATCH_DRIVER" expectedDriverId={job.assignedDriverId} timeZone={ctx.billing.general.timeZone} /> },
       ]} />
     </DialogBody>
-    {(editable || completable || cancellable || locatable || rebookable) && <DialogFooter>
+    {detailsTab === 'details' && (editable || completable || cancellable || locatable || rebookable) && <DialogFooter>
       {cancelled && <p className="text-sm text-slate-500 sm:mr-auto">Cancelled orders can’t be changed.</p>}
       {rebookable && <Button variant="outline" onClick={() => onRebook!(job)}><RotateCcw /> Rebook as new order</Button>}
-      {cancellable && <Button loading={cancellation.pending} disabled={completion.pending} variant="outline" className="text-rose-700 sm:mr-auto" onClick={() => cancellation.run(() => onCancel!(job))}><Ban /> Cancel order</Button>}
-      {editable && <Button variant="outline" onClick={() => onEdit!(job)}>Edit order</Button>}
-      {completable && <Button loading={completion.pending} disabled={cancellation.pending} variant="outline" onClick={() => completion.run(() => onComplete!(job))}><CheckCircle2 /> Complete order</Button>}
+      {editable && <Button variant="outline" onClick={() => onEdit!(job)}>Edit</Button>}
+      {cancellable && <Button loading={cancellation.pending} disabled={completion.pending} variant="outline" className="text-rose-700" onClick={() => cancellation.run(() => onCancel!(job))}><Ban /> Cancel</Button>}
+      {completable && <Button loading={completion.pending} disabled={cancellation.pending} variant="outline" onClick={() => completion.run(() => onComplete!(job))}><CheckCircle2 /> Complete</Button>}
       {locatable && <Button onClick={() => onLocate!(job)}><MapPin /> Locate on Monitor</Button>}
     </DialogFooter>}
     {slug && sourceEmailOpen && <SourceEmailDialog slug={slug} orderId={job.id} orderNumber={job.jobNumber} timeZone={ctx.billing.general.timeZone} onClose={() => setSourceEmailOpen(false)} />}

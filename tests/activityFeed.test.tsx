@@ -73,21 +73,39 @@ test('Monitor briefs once per page load; focusing the composer does not expand o
   assert.deepEqual(requests, ['BRIEFING', 'CHAT', 'CHAT', 'BRIEFING']);
 });
 
+test('secure account requests link to the existing form without a chat write', async () => {
+  operations.assistant = async (_slug, body) => body.kind === 'BRIEFING'
+    ? { message: 'Briefing ready.', references: [], mode: 'SEARCH', observed_at: new Date().toISOString(), limited: false }
+    : { message: 'Open your secure Profile form to finish this request.', references: [], mode: 'SEARCH', observed_at: new Date().toISOString(), limited: false,
+        handoff: { destination: 'profile', label: 'Security and account deletion' } };
+  mount();
+  const user = userEvent.setup({ document });
+  await screen.findByText('Briefing ready.');
+  await user.type(screen.getByRole('textbox', { name: 'Message Dispatra' }), 'Delete our company account{Enter}');
+  const link = await screen.findByRole('link', { name: 'Security and account deletion' });
+  assert.equal(link.getAttribute('href'), '/acme/profile?section=security');
+  assert.equal(screen.queryByRole('button', { name: 'Confirm' }), null);
+});
+
 test('the open briefing follows workspace changes and leaves overdue orders out of the card', async () => {
   const opening = { day: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Vancouver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()), time_zone: 'America/Vancouver', evening: false, received: 1, unassigned: 1, assigned: 0, in_progress: 0, completed: 0, overdue_count: 0, open_incidents: 0, dispatch_mode: 'MANUAL' as const, assigned_by_driver: [] as { driver_name: string; orders: number }[] };
   let totals = opening;
+  let briefingFetches = 0;
   operations.assistant = async () => ({ message: 'Assign the waiting order.', references: [], mode: 'AI', observed_at: '2026-11-04T17:00:00Z', limited: false, briefing: opening });
   operations.briefing = async () => {
+    briefingFetches++;
     const briefing = { ...totals, overdue_count: 1, overdue_orders: [{ order_number: 'ORD-OLD', scheduled_at: '2026-11-03T16:00:00Z', status: 'ASSIGNED' as const }] };
     return { briefing, observed_at: new Date().toISOString() };
   };
   mount();
   await screen.findByText('Auto dispatch is off. 1 order waiting for you to assign.');
+  assert.equal(briefingFetches, 0, 'the opening reply already contains the fresh briefing');
   assert.equal(screen.queryByText('Assign the waiting order.'), null);
   const count = (label: string) => within(screen.getByLabelText('Status of today’s orders')).getByText(label).nextElementSibling?.textContent;
   totals = { ...opening, received: 2, unassigned: 1, assigned: 1, overdue_count: 0, open_incidents: 1, assigned_by_driver: [{ driver_name: 'Alex Chen', orders: 1 }] };
   await act(() => cache.invalidateQueries({ queryKey: syncInvalidations('DISPATCHER', 'acme', [{ entity: 'route', type: 'route.assigned' } as never]).find(key => key.includes('briefing')) }));
   await screen.findByText('1 open issue to review');
+  assert.equal(briefingFetches, 1, 'a workspace change refetches the briefing');
   assert.equal(count('Assigned'), '1');
   assert.ok(screen.getByText('Auto dispatch is off. 1 order assigned to Alex Chen. You can still change them.'));
   assert.ok(screen.getByText('orders for today').parentElement?.textContent?.startsWith('2'));

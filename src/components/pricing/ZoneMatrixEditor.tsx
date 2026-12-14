@@ -125,7 +125,7 @@ export function ZoneMatrixEditor({ rates, zones, units, currency, onChange }: Pr
 
   return <section aria-label="Zone prices" className={`${cardClass} app-zone-panel min-w-0 space-y-4`}>
     <div>
-      <div className="flex items-center justify-between gap-3"><h3 className="app-section-title app-zone-section-title">Zone-to-Zone Matrix</h3>
+      <div className="flex items-center justify-between gap-3"><h3 className="app-section-title app-zone-section-title">Zone-to-zone matrix</h3>
         <Button type="button" size="sm" onClick={addRow} disabled={!zones.length || rows.some(row => row.maxWeightKg == null)}
           className="app-zone-add"><Plus aria-hidden="true" />Add weight range</Button></div>
       <p id={descriptionId} className="mt-0.5 text-xs text-slate-500">Prices ({currency}) are based on delivery zone and weight ({units.weightUnit}) from the central pickup. Existing weight ranges are shown below. Orders use the greater of actual and dimensional weight.</p>

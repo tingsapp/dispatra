@@ -21,9 +21,9 @@ function CompanyEditor() {
         ...(change.address !== undefined ? { address: change.selectedAddress ? streetAddress(change.address, undefined, change.selectedAddress) : change.address || null } : {}),
         ...(change.logoDataUrl !== undefined ? { logo_url: change.logoDataUrl } : {}),
       })}>
-        <div><h4 className="app-section-title text-slate-900 mb-4">Contact Information</h4>
+        <div><h4 className="app-section-title text-slate-900 mb-4">Contact information</h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-            <Field label="Full Name" maxLength={160} value={data.contact_name} onChange={e => editor.patch({ contact_name: e.target.value })} />
+            <Field label="Full name" maxLength={160} value={data.contact_name} onChange={e => editor.patch({ contact_name: e.target.value })} />
             <Field label="Email" readOnly value={account.login_id} autoComplete="username" />
             <Field label="Phone" type="tel" maxLength={50} value={data.phone} onChange={e => editor.patch({ phone: e.target.value })} />
             <Field label="Role" readOnly value="Dispatcher" />
@@ -33,7 +33,7 @@ function CompanyEditor() {
         </div>
       </CompanyIdentity>
     </fieldset>
-    <SaveSettings editor={editor} label="Save Company" />
+    <SaveSettings editor={editor} label="Save company" />
   </form>;
 }
 

@@ -39,7 +39,7 @@ try {
   await page.getByRole('heading',{name:'Change password',exact:true}).waitFor();
   await nav.getByRole('link',{name:'Orders',exact:true}).click();
   await page.getByRole('button',{name:'New order',exact:true}).click();
-  await page.getByRole('dialog',{name:'New Order',exact:true}).waitFor();
+  await page.getByRole('dialog',{name:'New order',exact:true}).waitFor();
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await page.setViewportSize({width:390,height:844});
   await page.reload();

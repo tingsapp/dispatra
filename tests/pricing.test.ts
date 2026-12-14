@@ -262,7 +262,7 @@ test('revised settings and shared order form render without a browser', async ()
   const { ContractRulesEditor } = await import('../src/components/pricing/ContractRulesEditor');
   const noop = () => { };
   const company = renderToStaticMarkup(React.createElement(PreferencesPage, {}));
-  assert.match(company, /Regional Preferences/); assert.doesNotMatch(company, /Vehicle Running Cost|Invoicing Basics|Fuel surcharge/);
+  assert.match(company, /Regional preferences/); assert.doesNotMatch(company, /Vehicle Running Cost|Invoicing Basics|Fuel surcharge/);
   const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
   const rates = renderToStaticMarkup(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { gcTime: 0 }, mutations: { gcTime: 0 } } }) }, React.createElement(RateCardsPage, {})));
   assert.match(rates, /Accessorials/); assert.match(rates, /Add card/); assert.doesNotMatch(rates, /Minute Rate|Included Minutes|Additional settings|Minimum Freight|Vehicle Restriction/);

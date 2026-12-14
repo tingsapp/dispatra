@@ -24,6 +24,7 @@ function historyContent(row: ChatMessage): string {
     const summary = change.lines.slice(0, 6).map(line => `${line.field}: ${line.after ?? 'Empty'}`).join('; ');
     parts.push(`Proposed change (${row.action?.status ?? 'open'}): ${change.title} ${change.subject}${summary ? ` [${summary}]` : ''}.`);
   }
+  if (row.reply?.handoff) parts.push(`Suggested workspace form: ${row.reply.handoff.label}.`);
   for (const ref of row.reply?.references ?? []) {
     parts.push(`${ref.kind}: ${ref.label}${ref.detail ? ` (${ref.detail.slice(0, 120)})` : ''}`);
   }

@@ -169,7 +169,7 @@ export const MonitorActions: React.FC<MonitorActionsProps> = ({
                   <button
                     onClick={() => setIsNotificationOpen(false)}
                     className="text-slate-400 hover:text-slate-600 p-1 rounded-md hover:bg-slate-100 transition-colors"
-                    title="Close Notifications"
+                    title="Close notifications"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

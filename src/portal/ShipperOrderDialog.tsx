@@ -63,7 +63,7 @@ export function ShipperOrderDialog({ slug, ctx, initial, editing, drivers, rateC
     finally { setBusy(false); }
   };
   return <Dialog size="xl" onClose={close}>
-    <DialogHeader onClose={close} title={editing ? 'Edit Order' : 'New Order'} />
+    <DialogHeader onClose={close} title={editing ? 'Edit order' : 'New order'} />
     <form id="shipper-order-form" onSubmit={submit} className="app-dialog-body bg-slate-50 pt-5">
       <fieldset disabled={busy} className="min-w-0"><div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 space-y-5 text-xs">
@@ -82,7 +82,7 @@ export function ShipperOrderDialog({ slug, ctx, initial, editing, drivers, rateC
     </form>
     <DialogFooter>
       <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
-      <Button loading={busy} type="submit" form="shipper-order-form" disabled={busy}>{busy ? 'Saving…' : draft ? 'Send details to dispatcher' : editing ? 'Save Order' : 'Create Order'}</Button>
+      <Button loading={busy} type="submit" form="shipper-order-form" disabled={busy}>{busy ? 'Saving…' : draft ? 'Send details to dispatcher' : editing ? 'Save order' : 'Create order'}</Button>
     </DialogFooter>
   </Dialog>;
 }

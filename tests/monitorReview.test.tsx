@@ -81,7 +81,7 @@ test('draft opens the shared form directly over the Monitor and saves without na
  let saved=0, closed=0;
  function Harness(){const[id,setId]=React.useState<string|undefined>('draft-1');return <><div aria-label="Monitor map"/><JobsPage {...jobProps} dialogsOnly draftId={id} onDraftHandled={()=>setId(undefined)} onDialogsClose={()=>{closed++;}}/></>;}
  mount(<Harness/>);operations.saveEmailDraft=async()=>{saved++;return {...email,version:2};};
- assert.ok(await screen.findByRole('dialog',{name:'New Order'},{timeout:5000}));
+ assert.ok(await screen.findByRole('dialog',{name:'New order'},{timeout:5000}));
  assert.equal(screen.queryByText('Orders summary'),null);
  fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
  assert.ok(await screen.findByText('Draft saved.'));assert.equal(saved,1);
@@ -96,25 +96,25 @@ test('failed draft detail read can retry the same draft without leaving the map'
  mount(<Harness/>, {emailIntake:async()=>{if(++calls===1) throw Error('Connection lost');return email;}});
  assert.ok(await screen.findByText('Connection lost'));
  fireEvent.click(screen.getByRole('button',{name:'Try again'}));
- assert.ok(await screen.findByRole('dialog',{name:'New Order'}));assert.equal(calls,2);assert.equal(location.pathname,'/acme/');
+ assert.ok(await screen.findByRole('dialog',{name:'New order'}));assert.equal(calls,2);assert.equal(location.pathname,'/acme/');
 });
 
 for (const kind of ['vehicle','driver','shipper'] as const) test(`${kind} overlay has a closeable unavailable state instead of opening its list page`, async()=>{
  let closed=0;const common={dialogsOnly:true,onDialogsClose:()=>{closed++;},onNotification:()=>{}};
- mount(kind==='vehicle'?<VehiclesPage {...common} drivers={[]} openVehicleId="missing"/>:kind==='driver'?<DriversPage {...common} drivers={[]} jobs={[]} openDriverId="missing" onSelectDriver={()=>{}} onUpdateDriver={()=>{}} onCreateDriver={()=>{}}/>:<CustomersPage {...common} openCustomerId="missing" onBackToMonitor={()=>{}}/>);
+ mount(kind==='vehicle'?<VehiclesPage {...common} drivers={[]} openVehicleId="missing"/>:kind==='driver'?<DriversPage {...common} drivers={[]} jobs={[]} openDriverId="missing" onSelectDriver={()=>{}} onUpdateDriver={()=>{}} onCreateDriver={()=>{}}/>:<CustomersPage {...common} openCustomerId="missing"/>);
  assert.ok(await screen.findByText('This record is no longer available.'));
- assert.equal(screen.queryByText(kind==='vehicle'?'Register Vehicle':kind==='driver'?'Add Driver':'New Shipper'),null);
+ assert.equal(screen.queryByText(kind==='vehicle'?'Register vehicle':kind==='driver'?'Add driver':'New shipper'),null);
  fireEvent.click(screen.getByRole('button',{name:'Close dialog'}));assert.equal(closed,1);assert.equal(location.pathname,'/acme/');
 });
 
 test('shipper password change lives in Edit Shipper, not the details popup', async()=>{
  const shipper={id:'shipper-1',version:3,number:'CUST-1001',name:'Alex Morgan',kind:'BUSINESS',company_name:'Pacific Fresh',email:'alex@example.com',phone:'',status:'ACTIVE',warehouse:{text:'1420 Derwent Way, Delta, BC V3M 6M7',city:'Delta'},assigned_driver_id:null,assigned_driver_name:null,rate_card_id:null,discount:{kind:'NONE',value:'0'},instructions:'',created_at:new Date().toISOString()} as any;
- function Harness(){const[id,setId]=React.useState<string|undefined>('shipper-1');return <CustomersPage dialogsOnly openCustomerId={id} onOpenHandled={()=>setId(undefined)} onDialogsClose={()=>{}} onNotification={()=>{}} onBackToMonitor={()=>{}}/>;}
+ function Harness(){const[id,setId]=React.useState<string|undefined>('shipper-1');return <CustomersPage dialogsOnly openCustomerId={id} onOpenHandled={()=>setId(undefined)} onDialogsClose={()=>{}} onNotification={()=>{}}/>;}
  mount(<Harness/>,{},{shippers:async()=>[shipper]});
  const details=await screen.findByRole('dialog',{name:'Alex Morgan'});
  assert.equal(screen.queryByRole('region',{name:'Account password'}),null);
- fireEvent.click(screen.getByRole('button',{name:'Edit Account'}));
- await screen.findByRole('heading',{name:'Edit Shipper'});assert.ok(!details.isConnected);
+ fireEvent.click(screen.getByRole('button',{name:'Edit'}));
+ await screen.findByRole('heading',{name:'Edit shipper'});assert.ok(!details.isConnected);
  assert.ok(screen.getByRole('region',{name:'Account password'}));
  assert.equal(document.querySelector('#shipper-form [aria-label="Account password"]'),null);
 });
@@ -128,7 +128,7 @@ for (const kind of ['vehicle','driver','shipper'] as const) test(`${kind} shared
   const record=kind==='vehicle'?loadVehicles()[0]:kind==='driver'?INITIAL_DRIVERS[0]:loadCustomers()[0];
   let closed=0;
   function Harness(){const[id,setId]=React.useState<string|undefined>(record.id);const common={dialogsOnly:true,onOpenHandled:()=>setId(undefined),onDialogsClose:()=>{closed++;},onNotification:()=>{}};
-   return <><div aria-label="Retained map"/>{kind==='vehicle'?<VehiclesPage {...common} drivers={INITIAL_DRIVERS} openVehicleId={id}/>:kind==='driver'?<DriversPage {...common} drivers={INITIAL_DRIVERS} jobs={[]} openDriverId={id} onSelectDriver={()=>{}} onUpdateDriver={()=>{}} onCreateDriver={()=>{}}/>:<CustomersPage {...common} openCustomerId={id} onBackToMonitor={()=>{}}/>}</>;
+   return <><div aria-label="Retained map"/>{kind==='vehicle'?<VehiclesPage {...common} drivers={INITIAL_DRIVERS} openVehicleId={id}/>:kind==='driver'?<DriversPage {...common} drivers={INITIAL_DRIVERS} jobs={[]} openDriverId={id} onSelectDriver={()=>{}} onUpdateDriver={()=>{}} onCreateDriver={()=>{}}/>:<CustomersPage {...common} openCustomerId={id}/>}</>;
   }
   mount(<Harness/>);
   await waitFor(()=>{assert.ok(screen.getByRole('dialog'));assert.equal(screen.queryByText('This record is no longer available.'),null);});
@@ -158,7 +158,7 @@ for (const surface of ['menu', 'full list'] as const) test(`Needs Attention ${su
  rows=[];
  await act(async()=>{await cache.invalidateQueries({queryKey:['operations','acme','email-intakes']});});
  assert.ok(await screen.findByText('No requests need review.'));
- if(surface==='menu')assert.ok(screen.getByRole('button',{name:/^0\s*Needs Attention$/}));
+ if(surface==='menu')assert.ok(screen.getByRole('button',{name:/^0\s*Needs attention$/}));
 });
 
 test('Needs Attention full list preserves combined capped counts and partial failures',async()=>{

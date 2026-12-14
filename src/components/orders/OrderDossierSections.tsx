@@ -28,7 +28,7 @@ export function OrderDossierSections({ job, ctx, dispatch, showShipper = true, s
   const origin = orderOrigin(job);
   return <>
     <section className="rounded-xl border border-slate-200 p-5">
-      <h4 className="app-section-title flex items-center gap-1.5 mb-3"><Building2 className="w-3.5 h-3.5 text-slate-700" /><span>{showShipper ? 'Shipper & Service' : 'Service'}</span></h4>
+      <h4 className="app-section-title flex items-center gap-1.5 mb-3"><Building2 className="w-3.5 h-3.5 text-slate-700" /><span>{showShipper ? 'Shipper & service' : 'Service'}</span></h4>
       <dl className="grid grid-cols-1 sm:grid-cols-3 gap-x-6 gap-y-3">
         {showShipper && <Detail label="Shipper" value={job.customerName} hint={job.customerPhone} />}
         {job.loadSize && <Detail label="Load size" value={loadSizeLabel(job.loadSize)} />}

@@ -1,4 +1,4 @@
-/** Platform administration URLs. `/platform` remains a compatibility entry for the Companies list. */
+/** Platform administration URLs. `/platform` remains a compatibility entry for Monitor. */
 export type AdminRoute = { page: 'companies' } | { page: 'company'; id: string; tab?: 'subscription' | 'payment-method' } | { page: 'profile' } | { page: 'monitor' } | { page: 'billing' } | { page: 'revenue' } | { page: 'integrations' } | { page: 'chat' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -12,7 +12,8 @@ export function adminRoute(path: string): AdminRoute | null {
   const [, section, id, ...rest] = parts;
   if (section === 'companies' && id && UUID.test(id) && rest.length === 1 && ['subscription', 'payment-method'].includes(rest[0])) return { page: 'company', id: id.toLowerCase(), tab: rest[0] as 'subscription' | 'payment-method' };
   if (rest.length) return null;
-  if (!section || section === 'login' || (section === 'companies' && !id)) return { page: 'companies' };
+  if (!section || section === 'login') return { page: 'monitor' };
+  if (section === 'companies' && !id) return { page: 'companies' };
   if (section === 'companies' && id && UUID.test(id)) return { page: 'company', id: id.toLowerCase() };
   if (section === 'chat' && !id) return { page: 'chat' };
   if (section === 'profile' && !id) return { page: 'profile' };

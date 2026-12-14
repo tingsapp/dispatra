@@ -149,11 +149,11 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
               setIsSaved(false);
             }}>
               <div>
-                <h4 className="app-section-title text-slate-900 mb-4">Contact Information</h4>
+                <h4 className="app-section-title text-slate-900 mb-4">Contact information</h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                 <div>
                   <label htmlFor="company-contact-name" className="app-label">
-                    Full Name
+                    Full name
                   </label>
                   <div className="relative">
                     <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
@@ -226,10 +226,10 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
                 {isSaved ? (
                   <>
                     <Check className="w-3.5 h-3.5" />
-                    <span>Changes Saved</span>
+                    <span>Changes saved</span>
                   </>
                 ) : (
-                  <span>Save Company</span>
+                  <span>Save company</span>
                 )}
               </button>
             </div>
@@ -243,7 +243,7 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
             <div className="app-panel app-panel-plain space-y-4">
               <div>
                 <h3 className="app-section-title text-slate-900">
-                  Account Credentials
+                  Account credentials
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
                   Update your authentication password. Minimum 8 characters required.
@@ -260,7 +260,7 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
               <form onSubmit={handlePasswordSubmit} className="space-y-4">
                 <div>
                   <label htmlFor="profile-current-password" className="app-label">
-                    Current Password
+                    Current password
                   </label>
                   <PasswordInput
                     label="Current password"
@@ -277,7 +277,7 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
                 <div className="grid grid-cols-1 sm:grid-cols-2 max-w-xl gap-4">
                   <div>
                     <label htmlFor="profile-new-password" className="app-label">
-                      New Password
+                      New password
                     </label>
                     <PasswordInput
                       label="New password"
@@ -292,7 +292,7 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
 
                   <div>
                     <label htmlFor="profile-confirm-password" className="app-label">
-                      Confirm New Password
+                      Confirm new password
                     </label>
                     <PasswordInput
                       label="Confirm new password"
@@ -310,7 +310,7 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
                   type="submit"
                   className="app-action app-primary px-4 py-2 text-xs font-medium bg-slate-900 hover:bg-black text-white rounded-full transition-colors"
                 >
-                  Update Password
+                  Update password
                 </Button>
               </form>
             </div>
@@ -320,7 +320,7 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="app-section-title text-slate-900">
-                    Two-Factor Authentication (2FA)
+                    Two-factor authentication (2FA)
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
                     Hardware key or TOTP Authenticator app verification.
@@ -328,7 +328,7 @@ const PrototypeProfilePage: React.FC<ProfilePageProps> = ({
                 </div>
                 <span className="text-xs font-medium bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full border border-emerald-200/80 flex items-center gap-1.5">
                   <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                  <span>Enforced & Active</span>
+                  <span>Enforced & active</span>
                 </span>
               </div>
               <p className="text-xs text-slate-600">

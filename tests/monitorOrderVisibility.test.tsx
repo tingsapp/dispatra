@@ -212,8 +212,8 @@ test('Monitor toolbar exposes drivers and attention without an Active Orders men
     showAvailableDriversMenu={false} setShowAvailableDriversMenu={()=>{}} showNeedsAttentionPopover={false} setShowNeedsAttentionPopover={()=>{}}
     onSelectJob={()=>{}} onSelectDriver={()=>{}} onActionNotification={()=>{}} />);
   assert.equal(screen.queryByRole('button', {name:/Active Orders/}), null);
-  assert.ok(screen.getByRole('button', {name:/Available Drivers/}));
-  assert.ok(screen.getByRole('button', {name:/Needs Attention/}));
+  assert.ok(screen.getByRole('button', {name:/Available drivers/}));
+  assert.ok(screen.getByRole('button', {name:/Needs attention/}));
 });
 
 test('assigned driver is excluded from Available and labelled in the full roster', async () => {

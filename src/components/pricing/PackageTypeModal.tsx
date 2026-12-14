@@ -28,7 +28,7 @@ export function PackageTypeModal({ initialType, onSave, onClose }: { initialType
       defaultWeightKg: defaultWeightKg ?? null, lengthCm: lengthCm ?? null, widthCm: widthCm ?? null, heightCm: heightCm ?? null });
   };
   return <Dialog size="form" onClose={onClose}>
-    <DialogHeader onClose={onClose} closeLabel="Close package type form" title={initialType ? 'Edit Package Type' : 'Add Package Type'} description="What is being sent. It does not change the price." />
+    <DialogHeader onClose={onClose} closeLabel="Close package type form" title={initialType ? 'Edit package type' : 'Add package type'} description="What is being sent. It does not change the price." />
     <form onSubmit={event => { event.preventDefault(); void saveAction.run(async () => submit()); }} noValidate className="app-dialog-body space-y-4">
       <label className="block"><span className="app-label">Name</span><input className="app-input w-full" aria-label="Name" required value={draft.name ?? ''} onChange={event => patch({ name: event.target.value })} placeholder="e.g. Envelope" /></label>
       <label className="block"><span className="app-label">Description</span><input className="app-input w-full" aria-label="Description" value={draft.description ?? ''} onChange={event => patch({ description: event.target.value })} placeholder="e.g. Letters and documents" /></label>
@@ -41,7 +41,7 @@ export function PackageTypeModal({ initialType, onSave, onClose }: { initialType
             onChange={event => patch({ [key]: event.target.value === '' ? null : fromDisplayDimension(Number(event.target.value), units) })} /></label>)}
       </div>
       {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
-      <div data-popup-actions className="flex flex-wrap items-center justify-end gap-2 pt-2"><Button loading={saveAction.pending} type="submit">{initialType ? 'Save Changes' : 'Add Package Type'}</Button></div>
+      <div data-popup-actions className="flex flex-wrap items-center justify-end gap-2 pt-2"><Button loading={saveAction.pending} type="submit">{initialType ? 'Save changes' : 'Add package type'}</Button></div>
     </form>
   </Dialog>;
 }

@@ -56,7 +56,7 @@ export function PackageTypesSection({ onNotification, onChanged }: { onNotificat
     {catalogQuery.isPending && <p role="status" className="text-sm text-slate-500">Loading package types…</p>}
     {catalogQuery.error && <p role="alert" className="text-sm text-rose-700">{catalogQuery.error.message}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="app-section-title text-slate-900">Package types</h2><p className="text-xs text-slate-500 mt-1">Chosen for each package on an order to fill in size and weight. They don’t change the price. Emailed orders use the Default when the type is unclear.</p></div>
-      <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0"><Plus className="w-3.5 h-3.5" />Add Package Type</button></div>
+      <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0"><Plus className="w-3.5 h-3.5" />Add package type</button></div>
     <div className="app-table-shell overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="app-table w-full min-w-[620px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>
       <th className="px-4 py-3 font-medium">Name</th><th className="px-4 py-3 font-medium">Description</th><th className="px-4 py-3 font-medium">Default weight ({units.weightUnit})</th>
       <th className="px-4 py-3 font-medium">Default L × W × H ({units.dimensionUnit})</th><th className="px-4 py-3 font-medium">Action</th>

@@ -67,7 +67,7 @@ for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(','
       // A real portalled account menu must retain the same font outside the sidebar.
       if (width === 1440 && dpr === 1) {
         await page.goto(origin + '/prototype/orders');
-        await page.getByRole('button', { name: 'Dispatcher Account', exact: true }).click();
+        await page.getByRole('button', { name: 'Dispatcher account', exact: true }).click();
         const menu = page.getByRole('menu', { name: 'Account menu', exact: true });
         await menu.waitFor();
         const font = await menu.getByRole('menuitem').first().evaluate(el => ({ family: getComputedStyle(el).fontFamily, size: getComputedStyle(el).fontSize }));

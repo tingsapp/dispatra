@@ -41,10 +41,10 @@ try {
       return route.fulfill({ json: { items: [], next_after: null, unread: 0 } });
     });
     await page.goto(origin + '/zia/settings', { waitUntil: 'domcontentloaded', timeout: 60000 });
-    const amount = page.getByLabel('Fixed Amount per Delivery');
+    const amount = page.getByLabel('Fixed amount per delivery');
     try { await amount.waitFor(); } catch (error) { console.log(JSON.stringify({ errors, url: page.url(), body: (await page.locator('body').innerText()).slice(0,1800) })); await page.screenshot({path: `${output}/failure.png`}); throw error; }
     await amount.fill('105');
-    await page.getByRole('button', { name: 'Save Card', exact: true }).click();
+    await page.getByRole('button', { name: 'Save card', exact: true }).click();
     const saving = page.getByRole('button', { name: 'Saving…', exact: true });
     await saving.locator('[data-button-spinner]').waitFor({ state: 'visible' });
     assert.equal(await saving.isDisabled(), true);
@@ -52,15 +52,15 @@ try {
     assert.equal(await saving.locator('svg').evaluate(el => getComputedStyle(el).animationName), 'app-button-spin');
     await page.screenshot({ path: `${output}/rate-card-${width}.png`, fullPage: true });
     assert.equal(writes, 1); release('success'); await page.getByRole('button', { name: 'Saved', exact: true }).waitFor();
-    await amount.fill('115'); await page.getByRole('button', { name: 'Save Card', exact: true }).click();
+    await amount.fill('115'); await page.getByRole('button', { name: 'Save card', exact: true }).click();
     await saving.locator('[data-button-spinner]').waitFor({ state: 'visible' }); release('error');
-    const retry = page.getByRole('button', { name: 'Save Card', exact: true }); await retry.waitFor();
+    const retry = page.getByRole('button', { name: 'Save card', exact: true }); await retry.waitFor();
     assert.equal(await amount.inputValue(), '115'); assert.equal(await retry.isEnabled(), true);
     // Resolve another save before navigating so the unsaved-edits guard stays meaningful.
     await retry.click(); await saving.waitFor(); release('success'); await page.getByRole('button', { name: 'Saved', exact: true }).waitFor();
-    await page.getByRole('tab', { name: 'Fuel Surcharge', exact: true }).click();
+    await page.getByRole('tab', { name: 'Fuel surcharge', exact: true }).click();
     await page.getByLabel('Fuel surcharge (%)').fill('25');
-    const fuel = page.getByRole('button', { name: 'Save Fuel Surcharge', exact: true }); await fuel.click();
+    const fuel = page.getByRole('button', { name: 'Save fuel surcharge', exact: true }); await fuel.click();
     await fuel.locator('[data-button-spinner]').waitFor({ state: 'visible' });
     await page.screenshot({ path: `${output}/fuel-${width}.png`, fullPage: true });
     release('error'); await fuel.locator('[data-button-spinner]').waitFor({ state: 'detached' });

@@ -22,8 +22,8 @@ import type { Notify } from '../ui/popupFeedback';
 type Section = 'services' | 'accessorials';
 type Item = DeliveryService | AccessorialItem;
 const descriptions = {
-  services: ['Services', 'Time windows and fixed charges added once per order. New orders, and emails that don’t name a service, use the Default.', 'Service'],
-  accessorials: ['Accessorials', 'Fragile and DG are charged for each flagged package; other selected charges apply once per order.', 'Accessorial'],
+  services: ['Services', 'Time windows and fixed charges added once per order. New orders, and emails that don’t name a service, use the Default.', 'service'],
+  accessorials: ['Accessorials', 'Fragile and DG are charged for each flagged package; other selected charges apply once per order.', 'accessorial'],
 };
 const button = 'inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0';
 
@@ -96,7 +96,7 @@ export function CatalogueSection({ section, onNotification, onChanged }: { secti
     {slug && catalogQuery.isPending && <p role="status" className="text-sm text-slate-500">Loading {title.toLowerCase()}…</p>}
     {slug && catalogQuery.error && <p role="alert" className="text-sm text-rose-700">{catalogQuery.error.message}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="app-section-title text-slate-900">{title}</h2><p className="text-xs text-slate-500 mt-1">{description}</p></div><button type="button" onClick={() => setEditing(null)} className={button}><Plus className="w-3.5 h-3.5" />Add {singular}</button></div>
-    {section === 'accessorials' && <input aria-label="Search Accessorials" placeholder="Search Accessorials" value={search} onChange={event => setSearch(event.target.value)} className="app-input w-full sm:max-w-xs" />}
+    {section === 'accessorials' && <input aria-label="Search accessorials" placeholder="Search accessorials" value={search} onChange={event => setSearch(event.target.value)} className="app-input w-full sm:max-w-xs" />}
     <div className="app-table-shell overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className={`app-table w-full min-w-[620px] text-left text-xs ${section === 'services' ? 'app-services-table' : ''}`}><thead className="bg-slate-50 text-slate-500"><tr>
       <th className="px-4 py-3 font-medium">Name</th>
       <th className="px-4 py-3 font-medium">{section === 'services' ? 'Time window' : 'Rate'}</th>

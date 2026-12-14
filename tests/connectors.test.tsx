@@ -207,7 +207,7 @@ test('Dispatra checkbox reflects saved TMS preference and saves both choices wit
  assert.equal(screen.getByRole('checkbox',{name:tmsLabel}),checkbox);
  assert.equal(externalView.getAttribute('data-active'),'false');
  assert.ok(externalView.hasAttribute('inert'));
- assert.ok(screen.getByRole('button',{name:'Dispatcher Account'}));assert.equal(screen.queryByRole('button',{name:'Log out'}),null);
+ assert.ok(screen.getByRole('button',{name:'Dispatcher account'}));assert.equal(screen.queryByRole('button',{name:'Log out'}),null);
  assert.deepEqual(screen.getAllByRole('article').map(e=>e.getAttribute('aria-label')),['Dispatra']);
  assert.equal(screen.queryByRole('tablist',{name:'Integration sections'}),null);
  assert.equal(screen.queryAllByRole('tab').length,0);
@@ -222,7 +222,7 @@ test('Dispatra checkbox reflects saved TMS preference and saves both choices wit
  assert.equal(screen.queryByRole('region',{name:'Dispatra workspace'}),null);
  assert.equal(screen.getByRole('article',{name:'Rose Rocket'}),externalCard);
  assert.equal(externalView.hasAttribute('inert'),false);
- assert.equal(screen.queryByRole('button',{name:'Log out'}),null);assert.ok(screen.getByRole('button',{name:'Dispatcher Account'}));
+ assert.equal(screen.queryByRole('button',{name:'Log out'}),null);assert.ok(screen.getByRole('button',{name:'Dispatcher account'}));
  await screen.findByRole('article',{name:'Rose Rocket'});assert.equal(screen.getAllByRole('article').length,7);
  assert.deepEqual(screen.getAllByRole('tab').map(e=>e.textContent),['Connectors','TMS API','Dispatra API']);
  assert.equal(writes[1].version,6);assert.equal(writes[1].data.dispatch_mode,'AUTO');
@@ -235,7 +235,7 @@ test('failed TMS preference saves retain the checked Dispatra state and retry th
  const user=mount(<WorkspaceAccount account={dispatcher}><WorkspacePreferences /></WorkspaceAccount>);
  const checkbox=await screen.findByRole('checkbox',{name:tmsLabel}) as HTMLInputElement;assert.equal(checkbox.checked,true);
  assert.equal(screen.queryByRole('tab',{name:'Dispatra API'}),null);
- await user.click(checkbox);await screen.findByRole('alert');assert.equal(checkbox.checked,true);assert.ok(screen.getByRole('button',{name:'Dispatcher Account'}));
+ await user.click(checkbox);await screen.findByRole('alert');assert.equal(checkbox.checked,true);assert.ok(screen.getByRole('button',{name:'Dispatcher account'}));
  assert.ok(screen.getByText('Dispatra workspace'));
  assert.equal(screen.queryByRole('tab',{name:'Dispatra API'}),null);
  await user.click(checkbox);await waitFor(()=>assert.equal(checkbox.disabled,true));assert.equal(keys[0],keys[1]);
@@ -369,7 +369,7 @@ test('sidebar account uses Profile name and company logo, follows saved settings
    setShowAccountPopover={setOpen} onActionNotification={()=>{}} onOpenPricing={()=>{}} dispatchMode="AUTO" onDispatchModeChange={()=>{}} />;
  }
  const user=mount(<WorkspaceAccount account={account}><AccountSidebar /></WorkspaceAccount>);
- const card=await screen.findByRole('button',{name:'Dispatcher Account'});
+ const card=await screen.findByRole('button',{name:'Dispatcher account'});
  assert.equal(card.querySelector('.app-account-name')?.textContent?.trim(),'John');
  assert.ok(within(card).getByText('Demo',{exact:true}));
  assert.equal(card.querySelector('img')?.getAttribute('src'),'/company-logo.png');
@@ -402,7 +402,7 @@ test('prototype sidebar follows saved company logo changes and removal without n
  saveBillingConfig({...config,company:{...config.company,name:'Demo',logoDataUrl:'/demo-logo.png'}});
  mount(<Sidebar activeTab="profile" isOpen onToggle={()=>{}} setActiveTab={()=>{}} showAccountPopover={false}
   setShowAccountPopover={()=>{}} onActionNotification={()=>{}} dispatchMode="AUTO" onDispatchModeChange={()=>{}} />);
- const card=screen.getByRole('button',{name:'Dispatcher Account'});
+ const card=screen.getByRole('button',{name:'Dispatcher account'});
  assert.equal(card.querySelector('img')?.getAttribute('src'),'/demo-logo.png');
  act(()=>saveBillingConfig({...config,company:{...config.company,name:'New Company',logoDataUrl:'/new-company-logo.png'}}));
  assert.equal(card.querySelector('img')?.getAttribute('src'),'/new-company-logo.png');
@@ -425,21 +425,21 @@ test('saving Profile contact name and company logo updates the mounted authentic
    setShowAccountPopover={()=>{}} onActionNotification={()=>{}} dispatchMode="AUTO" onDispatchModeChange={()=>{}} />
   <CompanyProfilePage />
  </WorkspaceAccount>);
- const card=await screen.findByRole('button',{name:'Dispatcher Account'});
+ const card=await screen.findByRole('button',{name:'Dispatcher account'});
  const png=new dom.window.File([Uint8Array.from([137,80,78,71])],'company.png',{type:'image/png'});
  await user.upload(document.querySelector('input[type=file]') as HTMLInputElement,png);
  await screen.findByRole('button',{name:'Change company logo'});
  assert.equal(card.querySelector('img'),null,'Unsaved draft must not replace the saved logo.');
- await user.clear(screen.getByLabelText('Full Name'));
- await user.type(screen.getByLabelText('Full Name'),'Jane Brown');
+ await user.clear(screen.getByLabelText('Full name'));
+ await user.type(screen.getByLabelText('Full name'),'Jane Brown');
  assert.equal(card.querySelector('.app-account-name')?.textContent?.trim(),'John');
- await user.click(screen.getByRole('button',{name:'Save Company'}));
+ await user.click(screen.getByRole('button',{name:'Save company'}));
  await waitFor(()=>assert.ok(card.querySelector('img')?.getAttribute('src')?.startsWith('data:image/png;base64,')));
  assert.equal(card.querySelector('img')?.getAttribute('src'),saved.data.logo_url);
  assert.equal(card.querySelector('.app-account-name')?.textContent?.trim(),'Jane');
  await user.click(screen.getByRole('button',{name:'Remove company logo'}));
  assert.ok(card.querySelector('img'),'Removal is still an unsaved draft.');
- await user.click(screen.getByRole('button',{name:'Save Company'}));
+ await user.click(screen.getByRole('button',{name:'Save company'}));
  await waitFor(()=>assert.ok(card.querySelector('img') === null, 'expected element to be absent'));
  assert.ok(within(card).getByText('D',{exact:true}));
  assert.equal(saved.data.logo_url,'');

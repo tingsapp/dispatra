@@ -48,7 +48,7 @@ async function select(page, label, option) {
 }
 async function book(page, dispatcher) {
   await page.getByRole('button', {name:/^New order$/i}).click();
-  const dialog = page.getByRole('dialog', {name:'New Order',exact:true});
+  const dialog = page.getByRole('dialog', {name:'New order',exact:true});
   if (dispatcher) await select(page, 'Shipper', 'Demo Shipper');
   for (let i=0;i<2;i++) {
     const text=address(i?200:100);
@@ -64,7 +64,7 @@ async function book(page, dispatcher) {
   await select(page,'Stop 1 ready at time hours',clock.hour);
   await select(page,'Stop 1 ready at time minutes',clock.minute);
   const response = page.waitForResponse(r => r.url() === base+'/orders' && r.request().method()==='POST',{timeout:15000});
-  await dialog.getByRole('button', {name:'Create Order',exact:true}).click();
+  await dialog.getByRole('button', {name:'Create order',exact:true}).click();
   const order=await json(await response);
   await dialog.waitFor({state:'hidden'});
   assert.equal(order.status,'NEW'); assert.equal(order.pricing.status,'PRICED');
@@ -90,7 +90,7 @@ try {
   // Orders from another account appear without a page reload.
   const row=desk.getByRole('row').filter({hasText:order.number});
   await row.waitFor();
-  await row.getByRole('button',{name:'Assign Driver',exact:true}).click();
+  await row.getByRole('button',{name:'Assign driver',exact:true}).click();
   const assignment=desk.waitForResponse(r=>r.url()===base+`/orders/${order.id}/assign` && r.request().method()==='POST');
   await desk.getByRole('menuitem').filter({hasText:'Demo Driver'}).click();
   await json(await assignment);
@@ -127,7 +127,7 @@ try {
   assert.equal((await desk.request.get(base+'/invoices')).status(),404);
   const proof=await json(await shipper.request.get(base+`/orders/${order.id}/delivery-proof`));
   assert.equal(proof[0].recipient_name,'Browser Test Receiver'); assert.equal(proof[0].evidence[0].kind,'SIGNATURE');
-  await desk.getByRole('button',{name:'1 Available Drivers',exact:true}).waitFor();
+  await desk.getByRole('button',{name:'1 Available drivers',exact:true}).waitFor();
   let vehicle=(await json(await desk.request.get(base+'/vehicles')))[0];
   const originalVehicle=vehicle.data;
   const saveVehicle=async data => {
@@ -138,13 +138,13 @@ try {
   };
   try {
     await saveVehicle({...originalVehicle,availability:'UNAVAILABLE',unavailable_reason:'Browser verification'});
-    await desk.getByRole('button',{name:'0 Available Drivers',exact:true}).waitFor();
+    await desk.getByRole('button',{name:'0 Available drivers',exact:true}).waitFor();
   } finally { await saveVehicle(originalVehicle); }
-  await desk.getByRole('button',{name:'1 Available Drivers',exact:true}).waitFor();
+  await desk.getByRole('button',{name:'1 Available drivers',exact:true}).waitFor();
   await driver.getByRole('button',{name:'Close',exact:true}).click();
   await driver.getByRole('switch',{name:/^(Online|Duty status)$/}).click();
   await monitor(data=>data.drivers.every(d=>!d.on_duty && d.location===null));
-  await desk.getByRole('button',{name:'0 Available Drivers',exact:true}).waitFor();
+  await desk.getByRole('button',{name:'0 Available drivers',exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   console.log('PASS: cross-account order refresh, browser assignment, driver duty/GPS, route start, pickup, signature POD, delivery, unchanged saved price, no invoicing, Monitor order/driver/vehicle updates.');
 } catch (error) {

@@ -49,6 +49,7 @@ interface GoogleMonitorMapProps {
   /** Company time zone for route stop times. */
   timeZone?: string;
   onOpenVehicle?: (id: string) => void;
+  focusVehicle?: { id: string; key: number } | null;
   selectedDriverId?: string | null;
   selectedJobId?: string | null;
   onSelectDriver: (id: string, markerPosition?: [number, number]) => void;
@@ -262,7 +263,7 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   return <>
     <GoogleTraffic enabled={props.active !== false && props.layerConfig.traffic} />
     <GoogleVehicleMarkers vehicles={props.vehicles ?? []} onOpenVehicle={props.onOpenVehicle} routes={props.routes} jobs={props.jobs} timeZone={props.timeZone}
-      onSelectJob={jobNumber => props.onSelectJob(jobNumber)} onFocusRoutes={setFocusedRoutes} />
+      onSelectJob={jobNumber => props.onSelectJob(jobNumber)} onFocusRoutes={setFocusedRoutes} focusVehicle={props.focusVehicle} />
     {(hasPreview || failedPaths > 0 || routeLines.failed > 0) &&
       <div className="absolute bottom-8 right-16 z-10 max-w-[calc(100%-5rem)] rounded bg-white/95 px-2 py-1 text-[10px] text-slate-600" aria-label="Route information">
         {hasPreview && <div>Road preview · no vehicle assigned</div>}

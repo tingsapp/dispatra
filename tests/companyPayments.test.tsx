@@ -142,10 +142,10 @@ test('dispatcher account menu places Subscription and Integration under Settings
   render(<Harness />);
   assert.equal(screen.queryByRole('button',{name:'Subscription'}), null);
   assert.equal(screen.queryByRole('button',{name:'Integrations'}), null);
-  await user.click(screen.getByRole('button',{name:'Dispatcher Account'}));
+  await user.click(screen.getByRole('button',{name:'Dispatcher account'}));
   assert.deepEqual(screen.getAllByRole('menuitem').map(item=>item.textContent),['Profile','Settings','Subscription','Integration','Help','Logout']);
   await user.click(screen.getByRole('menuitem',{name:'Subscription'}));
-  await user.click(screen.getByRole('button',{name:'Dispatcher Account'}));
+  await user.click(screen.getByRole('button',{name:'Dispatcher account'}));
   await user.click(screen.getByRole('menuitem',{name:'Integration'}));
   assert.deepEqual(selected,['subscription','integrations']);
 });

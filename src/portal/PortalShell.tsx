@@ -45,7 +45,7 @@ export function PortalShell({ company, login, primary, icon: Icon, settings, onH
   const PageHeading = headerActions && !canvas ? 'div' : 'header';
   const menuButton = <button type="button" className={hidden ? 'app-icon-button' : 'hidden'} aria-hidden={!hidden} tabIndex={hidden ? 0 : -1} aria-label="Open menu" onClick={() => setOpen(true)}><SidebarToggleIcon className="h-4.5 w-4.5" strokeWidth={1.5} aria-hidden="true" /></button>;
 
-  return <div className={`app-workspace app-portal-workspace ${monitorNav ? 'app-monitor-nav' : ''} ${map ? 'app-portal-map' : ''} relative flex h-dvh overflow-hidden bg-app-canvas text-app-text`} data-sidebar-open={open}>
+  return <div className={`app-workspace app-portal-workspace ${monitorNav ? 'app-monitor-nav' : ''} ${map ? 'app-portal-map' : ''} ${canvas ? 'app-portal-canvas' : ''} relative flex h-dvh overflow-hidden bg-app-canvas text-app-text`} data-sidebar-open={open}>
     <ConfirmDialogHost />
     {open && mobile && <button type="button" aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/20 sm:hidden" onClick={() => setOpen(false)} />}
     <aside ref={panelRef} role={open && mobile ? 'dialog' : undefined} aria-modal={open && mobile ? true : undefined} aria-label="Workspace sidebar" aria-hidden={hidden} inert={hidden} data-collapsed={collapsed}

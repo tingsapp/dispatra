@@ -17,7 +17,7 @@ const { CustomersPage } = await import('../src/pages/CustomersPage');
 const { phoneHref } = await import('../src/lib/phone');
 const { VehiclesPage } = await import('../src/pages/VehiclesPage');
 const { INITIAL_DRIVERS, INITIAL_JOBS } = await import('../src/data/mockData');
-const { loadVehicles } = await import('../src/lib/vehicleStorage');
+const { loadVehicles, saveVehicles } = await import('../src/lib/vehicleStorage');
 const { VehicleTable } = await import('../src/components/entities/VehicleTable');
 const { formatDateValue } = await import('../src/lib/dateValues');
 const { loadPricingContext, createDefaultOrderInput } = await import('../src/lib/orderPricing');
@@ -63,13 +63,13 @@ test('order details dismiss through the header X without redundant Close or comp
   const pending = Array.from(rows).find(row => row.textContent?.includes('#9902'))!;
   assert.equal(within(completed as HTMLElement).queryByTitle('Locate on Monitor'), null);
   assert.ok(within(pending as HTMLElement).getByTitle('Locate on Monitor'));
-  await user.click(within(completed as HTMLElement).getByTitle('View Full Dossier'));
+  await user.click(within(completed as HTMLElement).getByTitle('View full dossier'));
   const dialog = within(document.querySelector('[data-entity-dialog]') as HTMLElement);
   assert.equal(dialog.queryByText('Priority'), null);
   assert.equal(dialog.queryByRole('button', { name: 'Locate on Monitor' }), null);
   assert.equal(dialog.queryByRole('button', { name: /^Close$/ }), null);
   await user.click(dialog.getByRole('button', { name: 'Close dialog' }));
-  await user.click(within(pending as HTMLElement).getByTitle('View Full Dossier'));
+  await user.click(within(pending as HTMLElement).getByTitle('View full dossier'));
   assert.ok(within(document.querySelector('[data-entity-dialog]') as HTMLElement).getByRole('button', { name: 'Locate on Monitor' }));
   assert.equal(within(document.querySelector('[data-entity-dialog]') as HTMLElement).queryByRole('button', { name: /^Close$/ }), null);
 });
@@ -85,14 +85,14 @@ test('vehicle list first column displays public ID with only year underneath', (
 const scenarios = [
   { name: 'Orders', view: () => React.createElement(JobsPage, { jobs: INITIAL_JOBS, drivers: INITIAL_DRIVERS, onSelectJob: noop, onUpdateJob: noop, onCreateJob: noop, onNotification: noop }), total: () => INITIAL_JOBS.length },
   { name: 'Drivers', view: () => React.createElement(DriversPage, { jobs: INITIAL_JOBS, drivers: INITIAL_DRIVERS, onSelectDriver: noop, onCreateDriver: noop, onUpdateDriver: noop, onNotification: noop }), total: () => INITIAL_DRIVERS.length },
-  { name: 'Shippers', view: () => React.createElement(CustomersPage, { jobs: INITIAL_JOBS, onBackToMonitor: noop }), total: () => loadCustomers().length },
+  { name: 'Shippers', view: () => React.createElement(CustomersPage, { jobs: INITIAL_JOBS }), total: () => loadCustomers().length },
   { name: 'Vehicles', view: () => React.createElement(VehiclesPage, { drivers: INITIAL_DRIVERS, onNotification: noop }), total: () => loadVehicles().length },
 ];
 for (const scenario of scenarios) test(`${scenario.name} summary stays accurate while search filters and restores the table`, async () => {
   const user = userEvent.setup({ document });
   const total = scenario.total();
   render(scenario.view());
-  if (scenario.name === 'Orders') assert.ok(screen.getByRole('columnheader', { name: 'Pickup → Delivery' }));
+  if (scenario.name === 'Orders') assert.ok(screen.getByRole('columnheader', { name: 'Pickup → delivery' }));
   const summary = screen.getByLabelText(`${scenario.name} summary`);
   assert.equal(summary.tagName, 'DL');
   assert.equal(within(summary).getByText('Total').closest('dt')!.nextElementSibling!.textContent, total.toLocaleString());
@@ -169,7 +169,7 @@ test('Orders date menu filters scheduled rows and resets with other filters', as
   const trigger = screen.getByRole('button', { name: /^Filter orders by date:/ });
   assert.ok(document.querySelector('.app-list-filters')?.contains(trigger));
   assert.equal(screen.getByRole('banner').querySelectorAll('button').length, 2);
-  assert.ok(screen.getByRole('button', { name: 'New Quote' }));
+  assert.ok(screen.getByRole('button', { name: 'New quote' }));
   assert.equal(screen.queryByRole('button', { name: 'Unassigned' }), null);
   await user.click(screen.getByRole('combobox', { name: 'Filter by order status' }));
   assert.ok(screen.getByRole('option', { name: 'New' }));
@@ -202,7 +202,7 @@ test('drivers without photos show a first-letter avatar in the list and details'
   assert.equal(screen.getAllByRole('img', { name: withoutPhoto.name }).filter(node => node.textContent?.trim() === 'A').length, 2);
 });
 
-test('shipper details retains contact links, linked orders, notes and navigation actions', async () => {
+test('shipper details retains contact links, linked orders, notes and Details-only Edit action', async () => {
   const user = userEvent.setup({ document });
   const shipper = loadCustomers()[0];
   const jobs = [
@@ -211,15 +211,17 @@ test('shipper details retains contact links, linked orders, notes and navigation
     { ...INITIAL_JOBS[0], id: 'other-shipper', customerId: 'another-shipper', jobNumber: '#OTHER' },
   ];
   const selected: string[] = [];
-  let mapOpened = 0;
-  render(React.createElement(CustomersPage, { jobs, onSelectJob: number => selected.push(number), onBackToMonitor: () => { mapOpened += 1; } }));
+  render(React.createElement(CustomersPage, { jobs, onSelectJob: number => selected.push(number) }));
   await user.click(screen.getByText(shipper.name));
   const dialog = screen.getByRole('dialog', { name: shipper.name });
   assert.equal(within(dialog).getByRole('link', { name: shipper.email }).getAttribute('href'), `mailto:${shipper.email}`);
   assert.ok(dialog.querySelector(`a[href="${phoneHref(shipper.phone)}"]`));
   assert.ok(within(dialog).getByText(shipper.address));
   assert.ok(within(dialog).getByText(shipper.notes!));
+  assert.equal(within(dialog).queryByRole('button', { name: 'View on Map' }), null);
+  assert.ok(within(dialog).getByRole('button', { name: 'Edit' }));
   await user.click(within(dialog).getByRole('tab', { name: 'Orders' }));
+  assert.equal(within(dialog).queryByRole('button', { name: 'Edit' }), null);
   const summary = within(dialog).getByLabelText('Shipper order summary');
   assert.match(summary.textContent ?? '', /Total volume\s*2/);
   assert.match(summary.textContent ?? '', /Active on road\s*1/);
@@ -228,10 +230,9 @@ test('shipper details retains contact links, linked orders, notes and navigation
   assert.equal(within(history).queryByText(/#OTHER/), null);
   await user.click(within(history).getByRole('button', { name: /^#SHIP-1\b/ }));
   assert.deepEqual(selected, ['#SHIP-1']);
-  await user.click(within(dialog).getByRole('button', { name: 'View on Map' }));
-  assert.equal(mapOpened, 1);
-  await user.click(within(dialog).getByRole('button', { name: 'Edit Account' }));
-  assert.ok(screen.getByRole('heading', { name: 'Edit Shipper' }));
+  await user.click(within(dialog).getByRole('tab', { name: 'Details' }));
+  await user.click(within(dialog).getByRole('button', { name: 'Edit' }));
+  assert.ok(screen.getByRole('heading', { name: 'Edit shipper' }));
   assert.equal((screen.getByLabelText('Shipper name') as HTMLInputElement).value, shipper.name);
 });
 
@@ -239,7 +240,7 @@ test('shipper details keeps on-hold status explicit, handles empty history and c
   const user = userEvent.setup({ document });
   const shipper = { ...loadCustomers()[0], status: 'On Hold' as const, notes: '', rateCardId: null };
   saveCustomers([shipper]);
-  render(React.createElement(CustomersPage, { jobs: [], onBackToMonitor: noop }));
+  render(React.createElement(CustomersPage, { jobs: [] }));
   await user.click(screen.getByText(shipper.name));
   const dialog = screen.getByRole('dialog', { name: shipper.name });
   assert.ok(within(dialog).getByText('On Hold'));
@@ -256,7 +257,7 @@ test('shipper list supports keyboard details, status filtering and named edit ac
   const user = userEvent.setup({ document });
   const [active, held] = loadCustomers();
   saveCustomers([{ ...active, status: 'Active' }, { ...held, status: 'On Hold' }]);
-  render(React.createElement(CustomersPage, { jobs: [], onBackToMonitor: noop }));
+  render(React.createElement(CustomersPage, { jobs: [] }));
   const name = screen.getByRole('button', { name: active.name });
   name.focus();
   await user.keyboard('{Enter}');
@@ -270,6 +271,38 @@ test('shipper list supports keyboard details, status filtering and named edit ac
   assert.equal(within(table).queryByRole('button', { name: active.name }), null);
   assert.ok(within(table).getByRole('button', { name: `Delete ${held.name}` }));
   await user.click(within(table).getByRole('button', { name: `Edit ${held.name}` }));
-  assert.ok(screen.getByRole('dialog', { name: 'Edit Shipper' }));
+  assert.ok(screen.getByRole('dialog', { name: 'Edit shipper' }));
   assert.equal((screen.getByLabelText('Shipper name') as HTMLInputElement).value, held.name);
+});
+
+test('Locate on Monitor lives in Vehicle details (for active vehicles) and not in Driver details', async () => {
+  const user = userEvent.setup({ document });
+  const driver = INITIAL_DRIVERS[0];
+  render(React.createElement(DriversPage, { jobs: [], drivers: [driver], onSelectDriver: noop, onCreateDriver: noop, onUpdateDriver: noop, onNotification: noop }));
+  await user.click(screen.getByRole('button', { name: `Details for ${driver.name}` }));
+  const driverDialog = screen.getByRole('dialog');
+  assert.equal(within(driverDialog).queryByRole('button', { name: 'Locate on Monitor' }), null);
+  assert.ok(within(driverDialog).getByRole('button', { name: 'Save driver' }));
+  await user.click(within(driverDialog).getByRole('tab', { name: 'Orders' }));
+  assert.equal(within(driverDialog).queryByRole('button', { name: 'Save driver' }), null);
+  await user.click(within(driverDialog).getByRole('tab', { name: 'Details' }));
+  assert.ok(within(driverDialog).getByRole('button', { name: 'Save driver' }));
+  cleanup();
+
+  const [active, inactive] = [
+    { ...loadVehicles()[0], id: 'v-active', unitNumber: 'UNIT-1', recordStatus: 'ACTIVE' as const },
+    { ...loadVehicles()[0], id: 'v-inactive', unitNumber: 'UNIT-2', vehicleNumber: 'DDV-V2', plateNumber: 'INACT-2', recordStatus: 'INACTIVE' as const },
+  ];
+  saveVehicles([active, inactive]);
+  const located: string[] = [];
+  render(React.createElement(VehiclesPage, { drivers: [], onLocateVehicle: id => located.push(id), onNotification: noop }));
+  await user.click(screen.getByRole('button', { name: 'Details for UNIT-1' }));
+  const activeDialog = screen.getByRole('dialog');
+  await user.click(within(activeDialog).getByRole('button', { name: 'Locate on Monitor' }));
+  assert.deepEqual(located, ['v-active']);
+  assert.equal(screen.queryByRole('dialog'), null);
+
+  await user.click(screen.getByRole('button', { name: 'Details for UNIT-2' }));
+  const inactiveDialog = screen.getByRole('dialog');
+  assert.equal(within(inactiveDialog).queryByRole('button', { name: 'Locate on Monitor' }), null);
 });

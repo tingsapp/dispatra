@@ -57,7 +57,7 @@ export function VehicleTypesSection({ onNotification, onChanged }: { onNotificat
     {slug && catalogQuery.isPending && <p role="status" className="text-sm text-slate-500">Loading vehicle types…</p>}
     {slug && catalogQuery.error && <p role="alert" className="text-sm text-rose-700">{catalogQuery.error.message}</p>}
     <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="app-section-title text-slate-900">Vehicle types</h2><p className="text-xs text-slate-500 mt-1">Offered when registering or editing a vehicle.</p></div>
-      <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0"><Plus className="w-3.5 h-3.5" />Add Vehicle Type</button></div>
+      <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0"><Plus className="w-3.5 h-3.5" />Add vehicle type</button></div>
     <div className="app-table-shell overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="app-table w-full min-w-[700px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>
       <th className="px-4 py-3 font-medium">Name</th><th className="px-4 py-3 font-medium">Load sizes</th><th className="px-4 py-3 font-medium">Max payload ({units.weightUnit})</th><th className="px-4 py-3 font-medium">Pallet capacity</th>
       <th className="px-4 py-3 font-medium">Cargo L × W × H ({units.dimensionUnit})</th><th className="px-4 py-3 font-medium">Surcharge</th><th className="px-4 py-3 font-medium">Action</th>

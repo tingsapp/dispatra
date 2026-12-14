@@ -8,6 +8,7 @@ Route,
 CircleCheck,
 CirclePause,
 Wrench,
+MapPin,
 Plus,
 Truck
 } from 'lucide-react';
@@ -36,14 +37,14 @@ interface VehiclesPageProps {
   onNotification: Notify;
   openVehicleId?: string;
   onOpenHandled?: () => void;
-  onSelectDriver?: (driverId: string) => void;
+  onLocateVehicle?: (vehicleId: string) => void;
 }
 
 export function VehiclesPage({
   dialogsOnly = false, onDialogsClose,
   drivers,
   onNotification,
-  onSelectDriver,
+  onLocateVehicle,
   openVehicleId, onOpenHandled
 }: VehiclesPageProps) {
   const slug = companySlugForCurrentPath();
@@ -142,7 +143,7 @@ export function VehiclesPage({
       {dialogsOnly && <RecordDialogBoundary open={!!activeVehicleDrawer || showRegisterModal} pending={!!slug && (fleetQuery.isPending || catalogQuery.isPending)} error={fleetQuery.error || catalogQuery.error} onRetry={() => Promise.all([fleetQuery.refetch(), catalogQuery.refetch()])} onClose={() => onDialogsClose?.()} />}
       {!dialogsOnly && <>
       <PageHeader title="Vehicles" description="Manage fleet vehicles, capacity, pricing and availability." actions={<>
-          <Button type="button" onClick={() => setShowRegisterModal(true)}><Plus /> Register Vehicle</Button>
+          <Button type="button" onClick={() => setShowRegisterModal(true)}><Plus /> Register vehicle</Button>
       </>} />
 
       {/* BODY CONTENT */}
@@ -208,7 +209,7 @@ export function VehiclesPage({
                     }}
                     className="mt-4 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors cursor-pointer"
                   >
-                    Reset Filters
+                    Reset filters
                   </button>
                 </div>
               ) : (
@@ -226,14 +227,21 @@ export function VehiclesPage({
           <DialogHeader onClose={() => setActiveVehicleDrawer(null)}
             title={<><span className="font-mono">{activeVehicleDrawer.vehicleNumber ?? activeVehicleDrawer.unitNumber}</span><span className="text-xs font-medium px-2 py-0.5 bg-slate-200 text-slate-800 rounded">{activeVehicleDrawer.plateNumber}</span></>} />
           <DialogBody><VehicleEditor vehicle={activeVehicleDrawer} vehicles={vehicles} vehicleTypes={vehicleTypes} live={!!slug} formId="vehicle-details-form" hideActions onCancel={() => setActiveVehicleDrawer(null)} onSave={handleSaveVehicle} /></DialogBody>
-          <DialogFooter><Button loading={handleSaveVehicleAction.pending} type="submit" form="vehicle-details-form">Save vehicle</Button></DialogFooter>
+          <DialogFooter>
+            {onLocateVehicle && activeVehicleDrawer.recordStatus !== 'INACTIVE' && (
+              <Button type="button" variant="outline" onClick={() => { onLocateVehicle(activeVehicleDrawer.id); setActiveVehicleDrawer(null); }}>
+                <MapPin /> Locate on Monitor
+              </Button>
+            )}
+            <Button loading={handleSaveVehicleAction.pending} type="submit" form="vehicle-details-form">Save vehicle</Button>
+          </DialogFooter>
         </Dialog>
       )}
 
       {/* REGISTER VEHICLE MODAL */}
       {showRegisterModal && (
         <Dialog size="md" onClose={() => setShowRegisterModal(false)}>
-          <DialogHeader onClose={() => setShowRegisterModal(false)} title="Register Vehicle" />
+          <DialogHeader onClose={() => setShowRegisterModal(false)} title="Register vehicle" />
           <DialogBody><VehicleEditor vehicles={vehicles} vehicleTypes={vehicleTypes} live={!!slug} formId="vehicle-add-form" hideActions onCancel={() => setShowRegisterModal(false)} onSave={handleSaveVehicle} /></DialogBody>
           <DialogFooter><Button loading={handleSaveVehicleAction.pending} type="submit" form="vehicle-add-form">Save vehicle</Button></DialogFooter>
         </Dialog>

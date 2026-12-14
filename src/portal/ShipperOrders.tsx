@@ -1,8 +1,8 @@
 import { ShipperDraftCompletion } from './ShipperDraftCompletion';
 import { useChatInbox } from '../chat/api';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ChevronRight, CircleCheck, Clock, MapPin, Package, Pencil, Truck } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Clock, EllipsisVertical, MapPin, Package, Pencil, Truck } from 'lucide-react';
 import { allOperations, operations, type Order } from '../operations/api';
 import { orderToUi, withMatchedZones } from '../operations/orderAdapters';
 import { shipperPricingContext } from '../operations/pricingAdapters';
@@ -60,6 +60,8 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
   const chats = useChatInbox(slug);
   const driverUnread = (identity: string) => chats.data?.find(row => row.order_id === identity && row.kind === 'DRIVER_SHIPPER')?.unread ?? 0;
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [detailTab, setDetailTab] = useState('details');
+  useEffect(() => { setDetailTab('details'); }, [detailId]);
   const [editing, setEditing] = useState<Order | null>(null);
   const [message, setMessage] = useState('');
   const detail = jobs.find(job => job.id === detailId) ?? null;
@@ -111,7 +113,7 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
           {jobs.length > 0 && <button type="button" onClick={() => { setSearch(''); setLifecycle('all'); setDateFilter({ kind: 'all' }); }} className="mt-4 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors">Clear all filters</button>}
         </div> : <div className="overflow-x-auto"><table aria-label="Orders" className="app-table w-full text-left border-collapse">
           <thead><tr className="bg-slate-50/75 border-b border-slate-200 text-xs font-medium text-slate-600">
-            <th className="py-3 px-4">Order / Status</th><th className="py-3 px-4">Pickup → Delivery</th><th className="py-3 px-4">Scheduled Window</th><th className="py-3 px-4">Service & Price</th><th className="py-3 px-4 text-right">Actions</th>
+            <th className="py-3 px-4">Order / status</th><th className="py-3 px-4">Pickup → delivery</th><th className="py-3 px-4">Scheduled window</th><th className="py-3 px-4">Service & price</th><th className="py-3 px-4 text-right">Actions</th>
           </tr></thead>
           <tbody className="divide-y divide-slate-100 text-xs text-slate-800">{filtered.map(job => {
             const price = describePrice(job);
@@ -138,7 +140,7 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
               <td className="py-3.5 px-4 text-right whitespace-nowrap" onClick={event => event.stopPropagation()}>
                 <div className="inline-flex items-center gap-1">
                   {shipperEditable(job) && <button type="button" onClick={() => startEdit(job)} title="Edit order" aria-label={`Edit ${job.jobNumber}`} className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"><Pencil className="w-4 h-4" /></button>}
-                  <button type="button" onClick={() => setDetailId(job.id)} title="View order details" aria-label={`View ${job.jobNumber}`} className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"><ChevronRight className="w-4 h-4" /></button>
+                  <button type="button" onClick={() => setDetailId(job.id)} title="View order details" aria-label={`View ${job.jobNumber}`} className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors"><EllipsisVertical className="w-4 h-4" /></button>
                 </div>
               </td>
             </tr>;
@@ -154,7 +156,7 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
         {detail.pricing?.status === 'PRICED' && <span className="text-sm font-normal text-slate-600">${detail.pricing.total.toFixed(2)} {detail.pricing.currency}</span>}
       </>} />
       <DialogBody className="space-y-5">
-        <Tabs key={detail.id} label="Order details tabs" items={[
+        <Tabs key={detail.id} label="Order details tabs" onActiveChange={setDetailTab} items={[
           { id: 'details', label: 'Details', content: <>
             <OrderDossierSections job={detail} ctx={ctx} showShipper={false} showMargin={false} dispatch={<section className="rounded-xl border border-slate-200 p-5 space-y-3 text-sm">
               <h4 className="app-section-title">Delivery</h4>
@@ -167,13 +169,13 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
             content: <OrderChat key={detail.id} slug={slug} orderId={detail.id} initialKind="DRIVER_SHIPPER" driverOnly timeZone={timeZone} /> },
         ]} />
       </DialogBody>
-      <DialogFooter note={shipperEditable(detail) ? undefined : 'Orders can be edited until they are assigned to a driver.'}>
+      {detailTab === 'details' && <DialogFooter note={shipperEditable(detail) ? undefined : 'Orders can be edited until they are assigned to a driver.'}>
         <Button variant="outline" asChild><a href={`/${slug}/shipper/tracking?order=${encodeURIComponent(detail.id)}`} onClick={event => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); setDetailId(null); onNavigate(event.currentTarget.getAttribute('href')!);
         }}><MapPin size={16} />Track</a></Button>
         {shipperEditable(detail) && <Button variant="outline" onClick={() => startEdit(detail)}>Edit order</Button>}
-      </DialogFooter>
+      </DialogFooter>}
     </Dialog>}
 
     {draftId && ctx && profile.data && <ShipperDraftCompletion slug={slug} id={draftId} ctx={ctx} drivers={drivers.data ?? []} rateCardName={profile.data.rate_card_name ?? null}

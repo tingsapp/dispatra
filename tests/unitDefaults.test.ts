@@ -46,7 +46,7 @@ test('Company settings shows the new defaults and keeps a saved metric preferenc
   for (const [name, option] of [['Weight unit', 'kg, Kilograms'], ['Dimension unit', 'cm, Centimetres']]) {
     await user.click(screen.getByRole('combobox', { name })); await user.click(screen.getByRole('option', { name: option }));
   }
-  await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+  await user.click(screen.getByRole('button', { name: 'Save preferences' }));
   page.unmount(); page = render(React.createElement(PreferencesPage, {}));
   assert.match(screen.getByRole('combobox', { name: 'Weight unit' }).textContent!, /Kilograms/);
   assert.match(screen.getByRole('combobox', { name: 'Dimension unit' }).textContent!, /Centimetres/);
@@ -98,7 +98,7 @@ test('converted zone dimensional divisors accept fractional values without chang
     return React.createElement(DimensionalWeightFields, { card: draft, units, patch: changes => { card = { ...draft, ...changes }; setDraft(card); } });
   }
   const user = userEvent.setup({ document }); render(React.createElement(Form));
-  const field = screen.getByLabelText('Dimensional Divisor') as HTMLInputElement;
+  const field = screen.getByLabelText('Dimensional divisor') as HTMLInputElement;
   assert.ok(screen.getByText('in³/lb'));
   assert.equal(field.validity.stepMismatch, false);
   assert.equal(card.dimensionalDivisor, 5000);

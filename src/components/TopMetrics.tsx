@@ -81,8 +81,8 @@ export const TopMetrics: React.FC<TopMetricsProps> = ({
     <div className="app-map-metrics flex min-w-0 flex-wrap items-start justify-end gap-2 pointer-events-auto select-none">
       {/* 2. AVAILABLE DRIVERS BADGE & MENU */}
       <FloatingPanel open={showAvailableDriversMenu} onOpenChange={changeAvailableDrivers}
-        label="Available Drivers menu" role="region" size="rich" className="app-map-menu p-3" autoFocusSelector="input"
-        trigger={<MetricTrigger icon={UserCheck} count={availableDriversCount} label="Available Drivers" title="Click to view Available Drivers menu" />}>
+        label="Available drivers menu" role="region" size="rich" className="app-map-menu p-3" autoFocusSelector="input"
+        trigger={<MetricTrigger icon={UserCheck} count={availableDriversCount} label="Available drivers" title="Click to view available drivers menu" />}>
 
 
               {/* Header */}
@@ -92,14 +92,14 @@ export const TopMetrics: React.FC<TopMetricsProps> = ({
                     <UserCheck className="w-3.5 h-3.5 stroke-[2.2]" />
                   </div>
                   <h3 className="font-medium text-slate-900 text-sm">
-                    Available Drivers
+                    Available drivers
                   </h3>
                   <MonitorBadge>{availableDriversCount}</MonitorBadge>
                 </div>
                 <button
                   onClick={() => setShowAvailableDriversMenu(false)}
                   className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
-                  title="Close Available Drivers"
+                  title="Close available drivers"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -184,21 +184,21 @@ export const TopMetrics: React.FC<TopMetricsProps> = ({
       </FloatingPanel>
 
       <FloatingPanel open={showNeedsAttentionPopover} onOpenChange={changeNeedsAttention}
-        label="Needs Attention menu" role="region" size="rich" className="app-map-menu p-3"
-        trigger={<MetricTrigger data-tone="warning" icon={AlertTriangle} count={`${needsAttentionCount + reviewCount}${reviewCapped ? '+' : ''}`} label="Needs Attention" title="Click to view Needs Attention items" />}>
+        label="Needs attention menu" role="region" size="rich" className="app-map-menu p-3"
+        trigger={<MetricTrigger data-tone="warning" icon={AlertTriangle} count={`${needsAttentionCount + reviewCount}${reviewCapped ? '+' : ''}`} label="Needs attention" title="Click to view needs attention items" />}>
               {/* Header with Close Icon */}
               <div className="flex items-center justify-between pb-3">
                 <div className="flex items-center gap-2">
                   <div className="w-5 h-5 flex items-center justify-center text-orange-700">
                     <AlertTriangle className="w-3.5 h-3.5 stroke-[2.5]" />
                   </div>
-                  <span className="font-medium text-slate-900 text-sm">Needs Attention</span>
+                  <span className="font-medium text-slate-900 text-sm">Needs attention</span>
                   <MonitorBadge>{needsAttentionItems.length + reviewCount}{reviewCapped ? '+' : ''}</MonitorBadge>
                 </div>
                 <button
                   onClick={() => setShowNeedsAttentionPopover(false)}
                   className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition-colors"
-                  title="Close Needs Attention"
+                  title="Close needs attention"
                 >
                   <X className="w-4 h-4" />
                 </button>

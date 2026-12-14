@@ -281,12 +281,12 @@ const AllJobsRosterView: React.FC<OrderMapVisibilityProps & {
 
   return (
     <>
-      <DialogHeader title="Active Orders" description={filtered.length === jobs.length ? `${jobs.length} ${jobs.length === 1 ? 'order' : 'orders'}` : `${filtered.length} of ${jobs.length} orders`} onClose={onClose} />
+      <DialogHeader title="Active orders" description={filtered.length === jobs.length ? `${jobs.length} ${jobs.length === 1 ? 'order' : 'orders'}` : `${filtered.length} of ${jobs.length} orders`} onClose={onClose} />
 
       <div className="px-6 pb-3 flex flex-col sm:flex-row items-center gap-2.5 shrink-0">
         <SearchInput className="flex-1 w-full" value={searchQuery} onChange={setSearchQuery} placeholder="Search orders, shippers or addresses..." />
         <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-auto text-xs">
-          {tab('all', `All (${jobs.length})`)}{tab('at_risk', 'At Risk')}{tab('on_time', 'On Time')}
+          {tab('all', `All (${jobs.length})`)}{tab('at_risk', 'At risk')}{tab('on_time', 'On time')}
         </div>
       </div>
 
@@ -407,7 +407,7 @@ const AllExceptionsView: React.FC<ReviewAttentionProps & {
   const count = exceptions.length + (review.reviewCount ?? 0);
   return (
     <>
-      <DialogHeader title="Needs Attention" description={`${count}${review.reviewCapped ? '+' : ''} ${count === 1 ? 'alert' : 'alerts'}`} onClose={onClose} />
+      <DialogHeader title="Needs attention" description={`${count}${review.reviewCapped ? '+' : ''} ${count === 1 ? 'alert' : 'alerts'}`} onClose={onClose} />
 
       <DialogBody>
         <ul aria-label="Alerts requiring attention" className="divide-y divide-slate-100">

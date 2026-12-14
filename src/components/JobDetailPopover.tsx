@@ -211,7 +211,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
               <button
                 onClick={handleParentClose}
                 className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-                title="Close Job Details"
+                title="Close job details"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -243,8 +243,8 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
               {/* Prototype-only AI fix demonstration */}
               {!live && <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-2.5 flex items-center justify-between text-rose-600 font-medium">
                 <span className="text-xs truncate max-w-[170px]">{job.riskText}</span>
-                <button data-map-detail-toggle="recommendation" onClick={() => setShowAiRecommendation((prev) => !prev)} className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-app-accent hover:bg-app-accent/90 text-white text-xs font-medium shadow-xs transition-colors" title="Toggle Recommendation">
-                  <BrandMark size={14} /><span>AI Fix</span>
+                <button data-map-detail-toggle="recommendation" onClick={() => setShowAiRecommendation((prev) => !prev)} className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-app-accent hover:bg-app-accent/90 text-white text-xs font-medium shadow-xs transition-colors" title="Toggle recommendation">
+                  <BrandMark size={14} /><span>AI fix</span>
                 </button>
               </div>}
             </div>
@@ -288,7 +288,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
               }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
-              <span>{showAssignDriver ? 'Hide Drivers' : !canAssign ? 'Assignment closed' : driver ? 'Change Driver' : 'Find Driver'}</span>
+              <span>{showAssignDriver ? 'Hide drivers' : !canAssign ? 'Assignment closed' : driver ? 'Change driver' : 'Find driver'}</span>
             </button>
           </div>
         </div>
@@ -437,7 +437,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                   <button
                     onClick={handleGrandChildClose}
                     className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
-                    title="Close Recommendation"
+                    title="Close recommendation"
                   >
                     <X className="w-3.5 h-3.5" />
                   </button>

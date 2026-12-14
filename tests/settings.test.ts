@@ -60,15 +60,15 @@ test('Profile has Company and Security; Taxes and Preferences are separate Prici
   const page = render(React.createElement(ProfilePage, {}));
   assert.deepEqual(screen.getAllByRole('button', { name: /^(Company|Security|Security & Sessions|Taxes & Preferences|Taxes|Preferences)$/ }).map(button => button.textContent), ['Company', 'Security']);
   assert.ok(screen.getByRole('button', { name: 'Company', pressed: true }));
-  for (const label of ['Company name', 'Full Name', 'Email', 'Phone', 'Role', 'Company address']) assert.ok(screen.getByLabelText(label), label);
+  for (const label of ['Company name', 'Full name', 'Email', 'Phone', 'Role', 'Company address']) assert.ok(screen.getByLabelText(label), label);
   assert.ok(screen.getByText('Company Logo'));
   assert.ok(screen.getByRole('button', { name: 'Upload company logo' }));
   assert.equal(screen.queryByRole('textbox', { name: 'GST/HST registration number' }), null);
   await user.click(screen.getByRole('button', { name: 'Security' }));
-  for (const label of ['Current Password', 'New Password', 'Confirm New Password']) assert.ok(screen.getByLabelText(label), label);
+  for (const label of ['Current password', 'New password', 'Confirm new password']) assert.ok(screen.getByLabelText(label), label);
   page.unmount();
   const pricing = render(React.createElement(RateCardsPage, {}));
-  assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['Rate Cards', 'Service Level', 'Accessorials', 'Fuel Surcharge', 'Taxes', 'Vehicle Types', 'Preferences']);
+  assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['Rate cards', 'Service level', 'Accessorials', 'Fuel surcharge', 'Taxes', 'Vehicle types', 'Preferences']);
   await user.click(screen.getByRole('tab', { name: 'Taxes' }));
   const taxes = within(screen.getByRole('tabpanel', { name: 'Taxes' }));
   assert.ok(taxes.getByRole('textbox', { name: 'GST/HST registration number' }));
@@ -82,7 +82,7 @@ test('Profile has Company and Security; Taxes and Preferences are separate Prici
   assert.equal(preferences.queryByRole('spinbutton', { name: 'GST/HST rate' }), null);
   pricing.unmount();
   render(React.createElement(RateCardsPage, {}));
-  await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
+  await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
   assert.ok(screen.getByRole('button', { name: 'Add card' }));
   const list = within(screen.getByRole('complementary', { name: 'Rate cards' }));
   assert.equal(list.queryByRole('heading', { name: 'Rate cards' }), null);
@@ -93,7 +93,7 @@ test('old Company URL opens the Company tab in Profile', () => {
   try {
     render(React.createElement(ProfilePage, {}));
     assert.ok(screen.getByRole('button', { name: 'Company', pressed: true }));
-    assert.ok(screen.getByRole('heading', { name: 'Company Identity' }));
+    assert.ok(screen.getByRole('heading', { name: 'Company identity' }));
   } finally {
     window.history.replaceState(null, '', '/');
   }
@@ -101,34 +101,34 @@ test('old Company URL opens the Company tab in Profile', () => {
 
 test('new cards choose one method, do not persist before Save, and cancelled drafts leave no records', async () => {
   const user = userEvent.setup({ document }); seedCard(); const before = loadPricingConfig();
-  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
+  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
   await user.click(screen.getByRole('combobox', { name: 'Filter pricing method' })); assert.equal(screen.queryByRole('option', { name: 'Imported price' }), null); await user.keyboard('{Escape}');
   await user.click(screen.getByRole('button', { name: 'Add card' }));
   assert.deepEqual(loadPricingConfig(), before);
   await user.click(screen.getByRole('combobox', { name: 'Pricing method' })); assert.equal(screen.queryByRole('option', { name: 'Imported price' }), null); assert.ok(screen.getByRole('option', { name: 'Fixed per delivery' })); await user.keyboard('{Escape}');
-  assert.equal(screen.getByLabelText('Minimum Charge').closest('.grid'), screen.getByLabelText('Rate card name').closest('.grid'));
-  await select(user, 'Pricing method', 'Fixed per delivery'); assert.ok(screen.getByLabelText('Fixed Amount per Delivery')); assert.equal(screen.queryByLabelText('Base Fee'), null);
+  assert.equal(screen.getByLabelText('Minimum charge').closest('.grid'), screen.getByLabelText('Rate card name').closest('.grid'));
+  await select(user, 'Pricing method', 'Fixed per delivery'); assert.ok(screen.getByLabelText('Fixed amount per delivery')); assert.equal(screen.queryByLabelText('Base fee'), null);
   await user.click(screen.getByRole('button', { name: 'Cancel' })); assert.deepEqual(loadPricingConfig(), before);
   await user.click(screen.getByRole('button', { name: 'Add card' })); await select(user, 'Pricing method', 'Fixed per delivery');
-  await user.clear(screen.getByLabelText('Rate card name')); await user.type(screen.getByLabelText('Rate card name'), 'Local fixed'); await user.clear(screen.getByLabelText('Fixed Amount per Delivery')); await user.type(screen.getByLabelText('Fixed Amount per Delivery'), '42');
-  await user.click(screen.getByRole('button', { name: 'Save Card' })); const saved = loadPricingConfig().rateCards.find(card => card.name === 'Local fixed')!; assert.equal(saved.fixedAmount, 42); assert.equal(saved.pricingMethod, 'FIXED'); assert.equal(saved.version, 1); assert.equal(screen.queryByRole('combobox', { name: 'Pricing method' }), null);
+  await user.clear(screen.getByLabelText('Rate card name')); await user.type(screen.getByLabelText('Rate card name'), 'Local fixed'); await user.clear(screen.getByLabelText('Fixed amount per delivery')); await user.type(screen.getByLabelText('Fixed amount per delivery'), '42');
+  await user.click(screen.getByRole('button', { name: 'Save card' })); const saved = loadPricingConfig().rateCards.find(card => card.name === 'Local fixed')!; assert.equal(saved.fixedAmount, 42); assert.equal(saved.pricingMethod, 'FIXED'); assert.equal(saved.version, 1); assert.equal(screen.queryByRole('combobox', { name: 'Pricing method' }), null);
 });
 test('stored background contract exceptions are normalised on load; editing keeps the discount and unrelated billing data', async () => {
   const original = seedCard({ fuelPercent: 0, waitFreeMinutes: 0, minimumOrderSubtotal: 0, applyAdminFee: false, accessorialRateOverrides: { acc_stairs: 0 }, discount: { type: 'NONE', value: 0, scope: 'SUBTOTAL' } });
-  const billing = loadBillingConfig(); saveBillingConfig(billing); const user = userEvent.setup({ document }); render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
+  const billing = loadBillingConfig(); saveBillingConfig(billing); const user = userEvent.setup({ document }); render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
   await user.click(screen.getByRole('button', { name: 'Contract A' })); assert.equal(screen.queryByText('Additional settings'), null); assert.deepEqual([...document.querySelectorAll('details summary')].map(el => el.textContent!.split('Example')[0].trim()), ['How pricing works']); assert.equal(screen.queryByRole('note'), null);
   for (const hidden of ['Code', 'Applies to', 'Customer', 'Service restriction', 'Status', 'Vehicle restriction', 'Priority', 'Effective From', 'Effective To', 'Currency', 'Notes', 'Minimum Freight', 'Included Pieces', 'Wait-Free Allowance']) assert.equal(within(screen.getByRole('region', { name: 'Rate card editor' })).queryByLabelText(hidden), null, hidden);
-  assert.equal(within(screen.getByRole('region', { name: 'Rate card editor' })).queryByLabelText('Fuel Surcharge'), null);
-  await user.clear(screen.getByLabelText('Base Fee')); await user.type(screen.getByLabelText('Base Fee'), '27'); await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  assert.equal(within(screen.getByRole('region', { name: 'Rate card editor' })).queryByLabelText('Fuel surcharge'), null);
+  await user.clear(screen.getByLabelText('Base fee')); await user.type(screen.getByLabelText('Base fee'), '27'); await user.click(screen.getByRole('button', { name: 'Save card' }));
   const saved = loadPricingConfig().rateCards[0];
   assert.deepEqual({ ...original, ...RATE_CARD_BACKGROUND_DEFAULTS, baseFee: 27, code: 'CONTRACT-A', discount: { ...original.discount, scope: 'TRANSPORT_ONLY' }, version: original.version + 2, updatedAt: saved.updatedAt }, saved);
   assert.equal(saved.discount.type, 'NONE'); assert.equal(saved.minimumOrderSubtotal, 0); assert.deepEqual(loadBillingConfig(), billing);
   assert.equal(rateCardCode(' Pacific Fresh — 2026 '), 'PACIFIC-FRESH-2026'); assert.equal(rateCardCode(''), 'CARD');
 });
 test('hourly and zone cards show required method terms without exposing other methods', async () => {
-  const user = userEvent.setup({ document }); seedCard({ pricingMethod: 'HOURLY' }); const page = render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate Cards' })); await user.click(screen.getByRole('button', { name: 'Contract A' }));
-  const terms = screen.getAllByRole('checkbox', { name: /Billable clock|Includes|Settled/ }); assert.equal(terms.length, 5); assert.ok(terms.every(box => (box as HTMLInputElement).checked && (box as HTMLInputElement).disabled)); assert.ok(screen.getByRole('checkbox', { name: 'Billable clock starts: Arrival at first pickup' })); assert.equal(screen.queryByRole('textbox', { name: /Billable clock/ }), null); assert.equal(terms[0].closest('details'), null); assert.equal(screen.queryByLabelText('Base Fee'), null); page.unmount();
-  seedCard({ pricingMethod: 'ZONE', zoneMatrixMode: 'CONTRACT', zoneNoMatchFallback: 'NEEDS_ATTENTION' }); render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate Cards' })); await user.click(screen.getByRole('button', { name: 'Contract A' })); assert.equal(screen.queryByRole('combobox', { name: 'Zone prices' }), null); assert.equal(screen.queryByRole('checkbox', { name: /organization rates/ }), null); assert.equal(screen.queryByRole('combobox', { name: 'Pickup zone' }), null); assert.equal(screen.getAllByRole('table').length, 2); assert.ok(screen.getByRole('button', { name: 'Add' })); assert.equal(screen.queryByRole('combobox', { name: 'Zone no-match fallback' }), null); assert.equal(screen.queryByLabelText('Base Fee'), null); assert.equal(screen.queryByLabelText('Hourly Rate'), null);
+  const user = userEvent.setup({ document }); seedCard({ pricingMethod: 'HOURLY' }); const page = render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' })); await user.click(screen.getByRole('button', { name: 'Contract A' }));
+  const terms = screen.getAllByRole('checkbox', { name: /Billable clock|Includes|Settled/ }); assert.equal(terms.length, 5); assert.ok(terms.every(box => (box as HTMLInputElement).checked && (box as HTMLInputElement).disabled)); assert.ok(screen.getByRole('checkbox', { name: 'Billable clock starts: Arrival at first pickup' })); assert.equal(screen.queryByRole('textbox', { name: /Billable clock/ }), null); assert.equal(terms[0].closest('details'), null); assert.equal(screen.queryByLabelText('Base fee'), null); page.unmount();
+  seedCard({ pricingMethod: 'ZONE', zoneMatrixMode: 'CONTRACT', zoneNoMatchFallback: 'NEEDS_ATTENTION' }); render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' })); await user.click(screen.getByRole('button', { name: 'Contract A' })); assert.equal(screen.queryByRole('combobox', { name: 'Zone prices' }), null); assert.equal(screen.queryByRole('checkbox', { name: /organization rates/ }), null); assert.equal(screen.queryByRole('combobox', { name: 'Pickup zone' }), null); assert.equal(screen.getAllByRole('table').length, 2); assert.ok(screen.getByRole('button', { name: 'Add' })); assert.equal(screen.queryByRole('combobox', { name: 'Zone no-match fallback' }), null); assert.equal(screen.queryByLabelText('Base fee'), null); assert.equal(screen.queryByLabelText('Hourly rate'), null);
 });
 test('hourly cards use Minimum Billable only: Minimum Charge is hidden and saved hourly minimums clear while other methods keep theirs', async () => {
   const config = loadPricingConfig();
@@ -141,13 +141,13 @@ test('hourly cards use Minimum Billable only: Minimum Charge is hidden and saved
   const user = userEvent.setup({ document });
   render(React.createElement(RateCardsPage, {}));
   await user.click(screen.getByRole('button', { name: 'Hourly A' }));
-  assert.equal(screen.queryByLabelText('Minimum Charge'), null); assert.ok(screen.getByLabelText('Minimum Billable'));
+  assert.equal(screen.queryByLabelText('Minimum charge'), null); assert.ok(screen.getByLabelText('Minimum billable'));
   await user.click(screen.getByRole('button', { name: 'Fixed A' }));
-  assert.equal((screen.getByLabelText('Minimum Charge') as HTMLInputElement).value, '40');
+  assert.equal((screen.getByLabelText('Minimum charge') as HTMLInputElement).value, '40');
   await user.click(screen.getByRole('button', { name: 'Add card' }));
-  assert.ok(screen.getByLabelText('Minimum Charge'));
+  assert.ok(screen.getByLabelText('Minimum charge'));
   await user.click(screen.getByRole('combobox', { name: 'Pricing method' })); await user.click(screen.getByRole('option', { name: /Hourly/ }));
-  assert.equal(screen.queryByLabelText('Minimum Charge'), null);
+  assert.equal(screen.queryByLabelText('Minimum charge'), null);
 });
 test('rate cards have Apply fuel and Apply vehicle surcharge checkboxes that save and survive reload; Imported cards are hidden; new Hourly and Zone cards start without the vehicle surcharge', async () => {
   const config = loadPricingConfig();
@@ -161,7 +161,7 @@ test('rate cards have Apply fuel and Apply vehicle surcharge checkboxes that sav
   assert.equal(fuel.checked, true); assert.equal(vehicle.checked, true);
   assert.equal(fuel.closest('label')!.textContent, 'Apply fuel surcharge'); assert.equal(screen.queryByText(/Untick a surcharge/), null);
   await user.click(fuel); await user.click(vehicle);
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   page.unmount(); page = render(React.createElement(RateCardsPage, {}));
   const saved = loadPricingConfig().rateCards.find(card => card.id === 'fixed-all-in')!;
   assert.equal(saved.applyFuelSurcharge, false); assert.equal(saved.applyVehicleSurcharge, false);
@@ -188,9 +188,9 @@ test('Imported cards are hidden from the rate card list; the other cards keep th
   assert.deepEqual(names.map(name => name.match(/Imported price \(TMS\)|Zone B|Fixed A/)![0]), ['Zone B', 'Fixed A']);
 });
 test('unsaved card navigation can be cancelled without losing changes', async () => {
-  const user = userEvent.setup({ document }); seedCard(); const config = loadPricingConfig(); config.rateCards.push(createEmptyRateCard({ id: 'contract-b', name: 'Contract B', status: 'ACTIVE', pricingMethod: 'FIXED', fixedAmount: 55 })); savePricingConfig(config); render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate Cards' })); await user.click(screen.getByRole('button', { name: 'Contract A' })); await user.type(screen.getByLabelText('Rate card name'), ' edited'); window.confirm = () => false;
+  const user = userEvent.setup({ document }); seedCard(); const config = loadPricingConfig(); config.rateCards.push(createEmptyRateCard({ id: 'contract-b', name: 'Contract B', status: 'ACTIVE', pricingMethod: 'FIXED', fixedAmount: 55 })); savePricingConfig(config); render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' })); await user.click(screen.getByRole('button', { name: 'Contract A' })); await user.type(screen.getByLabelText('Rate card name'), ' edited'); window.confirm = () => false;
   assert.equal(window.dispatchEvent(new Event(SETTINGS_NAVIGATION_EVENT, { cancelable: true })), false); await user.click(screen.getByRole('button', { name: 'Add card' })); assert.equal((screen.getByLabelText('Rate card name') as HTMLInputElement).value, 'Contract A edited'); assert.equal(loadPricingConfig().rateCards[0].name, 'Contract A');
-  await user.click(screen.getByRole('button', { name: 'Contract B' })); assert.equal((screen.getByLabelText('Rate card name') as HTMLInputElement).value, 'Contract A edited'); window.confirm = () => true; await user.click(screen.getByRole('button', { name: 'Contract B' })); assert.equal((screen.getByLabelText('Fixed Amount per Delivery') as HTMLInputElement).value, '55'); assert.ok(screen.getByRole('tab', { name: 'Rate Cards', selected: true }));
+  await user.click(screen.getByRole('button', { name: 'Contract B' })); assert.equal((screen.getByLabelText('Rate card name') as HTMLInputElement).value, 'Contract A edited'); window.confirm = () => true; await user.click(screen.getByRole('button', { name: 'Contract B' })); assert.equal((screen.getByLabelText('Fixed amount per delivery') as HTMLInputElement).value, '55'); assert.ok(screen.getByRole('tab', { name: 'Rate cards', selected: true }));
 });
 test('driver details have no order limit field and saving keeps an existing individual limit', async () => {
   const { DriverEditor } = await import('../src/components/entities/DriverEditor');
@@ -208,13 +208,13 @@ test('Pricing Service Level edits core details while preserving hidden settings 
   const config = loadSimplePricingConfig(); config.services[0].additionalCharge = 0; config.services[0].exclusiveVehicle = true; config.services[0].active = false; saveSimplePricingConfig(config);
   const service = config.services[0]; const user = userEvent.setup({ document });
   render(React.createElement(RateCardsPage, {}));
-  await user.click(screen.getByRole('tab', { name: 'Service Level' }));
+  await user.click(screen.getByRole('tab', { name: 'Service level' }));
   await user.click(screen.getByRole('button', { name: `Edit ${service.name}` }));
   for (const label of ['Booking cutoff', 'Delivery promise', 'Code']) assert.equal(screen.queryByLabelText(label), null);
   assert.equal(screen.queryAllByRole('checkbox').length, 0);
   assert.equal((screen.getByLabelText('Additional charge (CAD)') as HTMLInputElement).value, '0');
   await user.type(screen.getByLabelText('Service name'), ' Updated');
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal(loadSimplePricingConfig().services[0].additionalCharge, 0);
   const savedService = loadSimplePricingConfig().services[0];
   for (const key of ['code', 'bookingCutoffTime', 'estimatedTime', 'exclusiveVehicle', 'active'] as const) assert.equal(savedService[key], service[key], key);
@@ -222,7 +222,7 @@ test('Pricing Service Level edits core details while preserving hidden settings 
   await user.clear(screen.getByLabelText('Additional charge (CAD)'));
   await user.type(screen.getByLabelText('Additional charge (CAD)'), '1.5');
   const other = loadSimplePricingConfig(); other.accessorials[0].rate = 123; saveSimplePricingConfig(other);
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal(loadSimplePricingConfig().services[0].additionalCharge, 1.5);
   assert.equal(loadSimplePricingConfig().accessorials[0].rate, 123);
   assert.ok(within(screen.getByRole('row', { name: new RegExp(`${service.name} Updated`) })).getByText('$1.50'));
@@ -232,25 +232,25 @@ test('Pricing Service Level edits core details while preserving hidden settings 
 test('a service time window is chosen in the service form and saved with it', async () => {
   const service = loadSimplePricingConfig().services.find(s => s.code === 'RUSH_4H')!; const user = userEvent.setup({ document });
   render(React.createElement(RateCardsPage, {}));
-  await user.click(screen.getByRole('tab', { name: 'Service Level' }));
+  await user.click(screen.getByRole('tab', { name: 'Service level' }));
   assert.ok(within(screen.getByRole('row', { name: new RegExp(service.name) })).getByText('Within 4 hours of pickup'));
   await user.click(screen.getByRole('button', { name: `Edit ${service.name}` }));
   await user.click(screen.getByRole('combobox', { name: 'Time window' }));
   await user.click(screen.getByRole('option', { name: 'Within 3 hours of pickup' }));
   assert.ok(screen.getByText('An order’s delivery time is its pickup time plus 3 hours and can’t be edited.'));
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal(loadSimplePricingConfig().services.find(s => s.id === service.id)!.windowHours, 3);
   await user.click(screen.getByRole('button', { name: `Edit ${service.name}` }));
   await user.click(screen.getByRole('combobox', { name: 'Time window' }));
   await user.click(screen.getByRole('option', { name: 'No fixed window' }));
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal(loadSimplePricingConfig().services.find(s => s.id === service.id)!.windowHours, null);
 });
 test('new services default to zero and reject blank, negative or fractional-cent charges', async () => {
   const user = userEvent.setup({ document });
   render(React.createElement(RateCardsPage, {}));
-  await user.click(screen.getByRole('tab', { name: 'Service Level' }));
-  await user.click(screen.getByRole('button', { name: 'Add Service' }));
+  await user.click(screen.getByRole('tab', { name: 'Service level' }));
+  await user.click(screen.getByRole('button', { name: 'Add service' }));
   for (const label of ['Booking cutoff', 'Delivery promise', 'Code']) assert.equal(screen.queryByLabelText(label), null);
   assert.equal(screen.queryAllByRole('checkbox').length, 0);
   assert.equal((screen.getByLabelText('Additional charge (CAD)') as HTMLInputElement).value, '0');
@@ -259,12 +259,12 @@ test('new services default to zero and reject blank, negative or fractional-cent
   for (const invalid of ['', '-1', '1.234']) {
     await user.clear(screen.getByLabelText('Additional charge (CAD)'));
     if (invalid) await user.type(screen.getByLabelText('Additional charge (CAD)'), invalid);
-    await user.click(screen.getByRole('button', { name: 'Create Service' }));
+    await user.click(screen.getByRole('button', { name: 'Create service' }));
     assert.equal(loadSimplePricingConfig().services.length, before);
   }
   await user.clear(screen.getByLabelText('Additional charge (CAD)'));
   await user.type(screen.getByLabelText('Additional charge (CAD)'), '1.25');
-  await user.click(screen.getByRole('button', { name: 'Create Service' }));
+  await user.click(screen.getByRole('button', { name: 'Create service' }));
   const created = loadSimplePricingConfig().services.find(service => service.name === 'Custom service')!;
   assert.equal(created.additionalCharge, 1.25);
   assert.equal(created.code, 'CUSTOM_SERVICE');
@@ -282,12 +282,12 @@ test('Accessorial edit keeps only dollar rate and Taxable, preserving other cata
   await user.clear(screen.getByLabelText('Accessorial rate')); await user.type(screen.getByLabelText('Accessorial rate'), '12.34');
   await user.click(screen.getByRole('checkbox', { name: 'Taxable' }));
   const other = loadSimplePricingConfig(); other.services[0].description = 'Concurrent service edit'; saveSimplePricingConfig(other);
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
   const saved = loadSimplePricingConfig(); assert.equal(saved.accessorials[0].rate, 12.34); assert.equal(saved.accessorials[0].taxable, false);
   assert.equal(saved.services[0].description, 'Concurrent service edit');
-  await user.click(screen.getByRole('button', { name: 'Add Accessorial' }));
+  await user.click(screen.getByRole('button', { name: 'Add accessorial' }));
   await user.type(screen.getByLabelText('Accessorial name'), 'Special handling');
-  await user.click(screen.getByRole('button', { name: 'Create Accessorial' }));
+  await user.click(screen.getByRole('button', { name: 'Create accessorial' }));
   const created = loadSimplePricingConfig().accessorials.find(a => a.name === 'Special handling')!;
   assert.deepEqual([created.calculationType, created.appliesAt, created.autoRule, created.minimumCharge, created.maximumCharge, created.taxable], ['FLAT', 'ORDER', 'NONE', null, null, true]);
 });
@@ -314,7 +314,7 @@ test('Settings hides imported cards and methods while preserving them for automa
   await user.click(screen.getByRole('button', { name: 'Discard changes' }));
   assert.equal((screen.getByLabelText('Rate card name') as HTMLInputElement).value, native.name);
   await user.type(screen.getByLabelText('Rate card name'), ' updated');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.deepEqual(loadPricingConfig().rateCards.find(card => card.id === imported.id), before);
 });
 
@@ -339,16 +339,16 @@ test('Settings never opens an imported editor when no native cards remain', asyn
 test('Taxes and Preferences save independently', async () => {
   const user = userEvent.setup({ document });
   render(React.createElement(React.Fragment, null, React.createElement(TaxesPage), React.createElement(PreferencesPage)));
-  assert.deepEqual(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent), ['Tax Registration', 'GST/HST', 'Provincial tax', 'Regional Preferences']);
+  assert.deepEqual(screen.getAllByRole('heading', { level: 2 }).map(heading => heading.textContent), ['Tax registration', 'GST/HST', 'Provincial tax', 'Regional preferences']);
   for (const label of ['Company phone', 'Company email']) assert.equal(screen.queryByLabelText(label), null);
   await select(user, 'Organization timezone', 'Toronto');
   await user.clear(screen.getByRole('spinbutton', { name: 'GST/HST rate' }));
   await user.type(screen.getByRole('spinbutton', { name: 'GST/HST rate' }), '12');
   assert.equal(loadBillingConfig().companyTax.ratePercent, 5);
-  await user.click(screen.getByRole('button', { name: 'Save Taxes' }));
+  await user.click(screen.getByRole('button', { name: 'Save taxes' }));
   assert.equal(loadBillingConfig().companyTax.ratePercent, 12);
   assert.notEqual(loadBillingConfig().general.timeZone, 'America/Toronto');
-  await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+  await user.click(screen.getByRole('button', { name: 'Save preferences' }));
   const saved = loadBillingConfig();
   assert.equal(saved.general.timeZone, 'America/Toronto');
   assert.equal(saved.companyTax.ratePercent, 12);
@@ -358,8 +358,8 @@ test('Taxes and Preferences save independently', async () => {
 test('shipper create and edit forms have no payment-term controls', async () => {
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   const user = userEvent.setup({ document });
-  render(React.createElement(CustomersPage, { onBackToMonitor: noop }));
-  await user.click(screen.getByRole('button', { name: 'New Shipper' }));
+  render(React.createElement(CustomersPage, {}));
+  await user.click(screen.getByRole('button', { name: 'New shipper' }));
   assert.equal(screen.queryByRole('combobox', { name: /payment terms/i }), null);
   assert.equal(screen.queryByText(/payment terms/i), null);
   await user.keyboard('{Escape}');
@@ -381,7 +381,7 @@ test('Preferences save while preserving stored contact details and internal cost
   assert.equal(screen.queryByLabelText('Company email'), null);
   await select(user, 'Organization timezone', 'Toronto');
   const other = loadBillingConfig(); other.quoteSettings.quoteValidityDays = 21; saveBillingConfig(other);
-  await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+  await user.click(screen.getByRole('button', { name: 'Save preferences' }));
   const saved = loadBillingConfig();
   assert.equal(saved.general.timeZone, 'America/Toronto');
   assert.equal(saved.quoteSettings.quoteValidityDays, 21);
@@ -399,7 +399,7 @@ test('GST/HST rate drafts save decimals and zero, survive reload and validate on
     await user.clear(screen.getByRole('spinbutton', { name: 'GST/HST rate' }));
     await user.type(screen.getByRole('spinbutton', { name: 'GST/HST rate' }), rate);
     assert.equal(loadBillingConfig().companyTax.ratePercent, previous);
-    await user.click(screen.getByRole('button', { name: 'Save Taxes' }));
+    await user.click(screen.getByRole('button', { name: 'Save taxes' }));
     assert.equal(loadBillingConfig().companyTax.ratePercent, Number(rate));
     view.unmount(); view = render(React.createElement(TaxesPage, {}));
     assert.equal((screen.getByRole('spinbutton', { name: 'GST/HST rate' }) as HTMLInputElement).value, rate);
@@ -407,7 +407,7 @@ test('GST/HST rate drafts save decimals and zero, survive reload and validate on
   for (const invalid of ['', '-1', '101']) {
     await user.clear(screen.getByRole('spinbutton', { name: 'GST/HST rate' }));
     if (invalid) await user.type(screen.getByRole('spinbutton', { name: 'GST/HST rate' }), invalid);
-    await user.click(screen.getByRole('button', { name: 'Save Taxes' }));
+    await user.click(screen.getByRole('button', { name: 'Save taxes' }));
     assert.match(screen.getByRole('alert').textContent!, /0 to 100%/);
     assert.equal(loadBillingConfig().companyTax.ratePercent, 0);
   }
@@ -427,7 +427,7 @@ test('tax checkboxes control optional rates and preserve them after reload', asy
   const provincialRate = screen.getByRole('spinbutton', { name: 'Provincial tax rate' });
   await user.clear(provincialRate);
   await user.type(provincialRate, '7.5');
-  await user.click(screen.getByRole('button', { name: 'Save Taxes' }));
+  await user.click(screen.getByRole('button', { name: 'Save taxes' }));
   assert.deepEqual(loadBillingConfig().companyTax, { enabled: false, ratePercent: 5, provincialEnabled: true, provincialRatePercent: 7.5 });
   page.unmount(); page = render(React.createElement(TaxesPage, {}));
   assert.equal((screen.getByRole('checkbox', { name: 'Apply GST/HST to taxable charges' }) as HTMLInputElement).checked, false);
@@ -435,11 +435,11 @@ test('tax checkboxes control optional rates and preserve them after reload', asy
   assert.equal((screen.getByRole('spinbutton', { name: 'Provincial tax rate' }) as HTMLInputElement).value, '7.5');
   await user.clear(screen.getByRole('spinbutton', { name: 'Provincial tax rate' }));
   await user.type(screen.getByRole('spinbutton', { name: 'Provincial tax rate' }), '101');
-  await user.click(screen.getByRole('button', { name: 'Save Taxes' }));
+  await user.click(screen.getByRole('button', { name: 'Save taxes' }));
   assert.match(screen.getByRole('alert').textContent!, /provincial tax rate from 0 to 100%/);
   assert.equal(loadBillingConfig().companyTax.provincialRatePercent, 7.5);
   await user.click(screen.getByRole('checkbox', { name: 'Apply provincial tax to taxable charges' }));
-  await user.click(screen.getByRole('button', { name: 'Save Taxes' }));
+  await user.click(screen.getByRole('button', { name: 'Save taxes' }));
   assert.equal(loadBillingConfig().companyTax.provincialEnabled, false);
 });
 
@@ -459,7 +459,7 @@ test('pricing-method filter sits in the editor header and still filters the card
   const user = userEvent.setup({ document }); seedCard();
   const config = loadPricingConfig();
   config.rateCards.push(createEmptyRateCard({ name: 'Fixed contract', status: 'ACTIVE', pricingMethod: 'FIXED' })); savePricingConfig(config);
-  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
+  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
   const editor = within(screen.getByRole('region', { name: 'Rate card editor' }));
   assert.ok(editor.getByRole('combobox', { name: 'Filter pricing method' }));
   assert.equal(within(screen.getByRole('complementary', { name: 'Rate cards' })).queryByRole('combobox', { name: 'Filter pricing method' }), null);
@@ -473,12 +473,12 @@ test('pricing-method filter sits in the editor header and still filters the card
 test('Pricing tabs show one section, support keyboard navigation and preserve independent drafts', async () => {
   const user = userEvent.setup({ document }); seedCard();
   render(React.createElement(RateCardsPage, {  }));
-  assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['Rate Cards', 'Service Level', 'Accessorials', 'Fuel Surcharge', 'Taxes', 'Vehicle Types', 'Preferences']);
+  assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['Rate cards', 'Service level', 'Accessorials', 'Fuel surcharge', 'Taxes', 'Vehicle types', 'Preferences']);
   assert.equal(screen.getAllByRole('tabpanel').length, 1);
-  assert.ok(screen.getByRole('tab', { name: 'Rate Cards', selected: true }));
+  assert.ok(screen.getByRole('tab', { name: 'Rate cards', selected: true }));
   await user.type(screen.getByLabelText('Rate card name'), ' draft');
-  await user.click(screen.getByRole('tab', { name: 'Fuel Surcharge' }));
-  assert.equal(screen.queryByRole('button', { name: 'Save Card' }), null);
+  await user.click(screen.getByRole('tab', { name: 'Fuel surcharge' }));
+  assert.equal(screen.queryByRole('button', { name: 'Save card' }), null);
   const fuel = screen.getByLabelText('Fuel surcharge (%)');
   await user.clear(fuel); await user.type(fuel, '17');
   await user.click(screen.getByRole('tab', { name: 'Accessorials' }));
@@ -487,30 +487,30 @@ test('Pricing tabs show one section, support keyboard navigation and preserve in
   await user.keyboard('{End}');
   assert.equal(screen.getByRole('tab', { name: 'Preferences' }).getAttribute('aria-selected'), 'true');
   await user.keyboard('{Home}');
-  assert.ok(screen.getByRole('tab', { name: 'Rate Cards', selected: true }));
+  assert.ok(screen.getByRole('tab', { name: 'Rate cards', selected: true }));
   assert.equal((screen.getByLabelText('Rate card name') as HTMLInputElement).value, 'Contract A draft');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.equal(loadPricingConfig().rateCards[0].name, 'Contract A draft');
-  await user.click(screen.getByRole('tab', { name: 'Fuel Surcharge' }));
+  await user.click(screen.getByRole('tab', { name: 'Fuel surcharge' }));
   assert.equal((screen.getByLabelText('Fuel surcharge (%)') as HTMLInputElement).value, '17');
-  await user.click(screen.getByRole('button', { name: 'Save Fuel Surcharge' }));
+  await user.click(screen.getByRole('button', { name: 'Save fuel surcharge' }));
   assert.equal(loadBillingConfig().fuelSurcharge.percent, 17);
-  assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional Divisor' }), null); assert.equal(screen.queryByRole('spinbutton', { name: 'Extra Stop Charge' }), null);
+  assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional divisor' }), null); assert.equal(screen.queryByRole('spinbutton', { name: 'Extra Stop Charge' }), null);
   assert.equal(screen.queryByRole('tab', { name: 'Vehicle Pricing' }), null); assert.equal(screen.queryByRole('tab', { name: 'Surcharges' }), null); assert.equal(screen.queryByRole('tab', { name: 'Stops & Weight' }), null);
   assert.equal(screen.queryByRole('tab', { name: 'Zones' }), null);
 });
 
 test('customer groups are absent from Pricing tabs and the customer form attaches any active card', async () => {
   const user = userEvent.setup({ document }); seedCard();
-  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
+  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
   assert.equal(screen.queryByRole('tab', { name: 'Customer Groups' }), null);
   assert.equal(screen.queryByRole('combobox', { name: 'Applies to' }), null);
   cleanup();
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   const { normalizeCustomer, DEFAULT_SHIPPERS } = await import('../src/lib/customerStorage');
   assert.equal(normalizeCustomer({ ...DEFAULT_SHIPPERS[0], customerGroupId: 'old-group' }).customerGroupId, undefined);
-  render(React.createElement(CustomersPage, { onBackToMonitor: noop }));
-  await user.click(screen.getByRole('button', { name: 'New Shipper' }));
+  render(React.createElement(CustomersPage, {}));
+  await user.click(screen.getByRole('button', { name: 'New shipper' }));
   assert.equal(screen.queryByRole('combobox', { name: 'Customer group' }), null);
   await user.click(screen.getByRole('combobox', { name: 'Shipper rate cards' }));
   assert.deepEqual(screen.getAllByRole('option').map(o => o.textContent), ['No cards for this size yet', 'Contract A · Company default', 'No cards for this size yet']); assert.equal(screen.queryByRole('option', { name: /^Default \(/ }), null);
@@ -522,7 +522,7 @@ test('Fuel Surcharge omits retired rounding and minimum controls', async () => {
   saveBillingConfig(config);
   assert.deepEqual(loadBillingConfig().rules, { minimumChargePerJob: config.rules.minimumChargePerJob, minimumBillableKm: 0 });
   render(React.createElement(RateCardsPage, {  }));
-  await userEvent.setup({ document }).click(screen.getByRole('tab', { name: 'Fuel Surcharge' }));
+  await userEvent.setup({ document }).click(screen.getByRole('tab', { name: 'Fuel surcharge' }));
   assert.equal(screen.queryByRole('combobox', { name: /rounding/i }), null);
   assert.equal(screen.queryByLabelText('Minimum Billable Distance'), null);
   assert.equal(screen.queryByRole('heading', { name: 'Minimums' }), null);
@@ -532,15 +532,15 @@ test('rate cards expose a saved minimum charge with zero to disable it', async (
   const user = userEvent.setup({ document });
   seedCard({ minimumOrderSubtotal: 25 });
   render(React.createElement(RateCardsPage, {  }));
-  await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
-  const minimum = screen.getByLabelText('Minimum Charge');
+  await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
+  const minimum = screen.getByLabelText('Minimum charge');
   assert.equal((minimum as HTMLInputElement).value, '25');
   assert.equal(minimum.closest('details'), null);
   await user.clear(minimum); await user.type(minimum, '40');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.equal(loadPricingConfig().rateCards[0].minimumOrderSubtotal, 40);
   await user.clear(minimum); await user.type(minimum, '0');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.equal(loadPricingConfig().rateCards[0].minimumOrderSubtotal, 0);
 });
 
@@ -608,13 +608,13 @@ test('rate cards show a Default badge, can be re-defaulted and deleted from the 
   const list = within(screen.getByRole('complementary', { name: 'Rate cards' }));
   assert.match(list.getByRole('button', { name: 'Contract A' }).textContent!, /Default/); assert.doesNotMatch(list.getByRole('button', { name: 'Contract B' }).textContent!, /Default/);
   assert.equal(screen.queryByRole('button', { name: 'Delete' }), null); assert.equal(screen.queryByRole('button', { name: 'Set as default' }), null);
-  assert.equal(screen.getAllByRole('button', { name: 'Save Card' }).length, 1);
+  assert.equal(screen.getAllByRole('button', { name: 'Save card' }).length, 1);
   await user.click(list.getByRole('button', { name: 'Contract B' }));
   await user.click(screen.getByRole('button', { name: 'Set as default' }));
   assert.match(list.getByRole('button', { name: 'Contract B' }).textContent!, /Default/); assert.doesNotMatch(list.getByRole('button', { name: 'Contract A' }).textContent!, /Default/);
   assert.deepEqual(loadPricingConfig().rateCards.map(card => card.scope), ['ORDER', 'ORGANIZATION']);
   await user.click(list.getByRole('button', { name: 'Contract A' }));
-  const archive = screen.getByRole('button', { name: 'Delete' }); assert.ok(archive.compareDocumentPosition(screen.getByLabelText('Minimum Charge')) & Node.DOCUMENT_POSITION_PRECEDING);
+  const archive = screen.getByRole('button', { name: 'Delete' }); assert.ok(archive.compareDocumentPosition(screen.getByLabelText('Minimum charge')) & Node.DOCUMENT_POSITION_PRECEDING);
   let confirmText = ''; window.confirm = message => { confirmText = String(message); return true; };
   await user.click(archive);
   assert.match(confirmText, /already priced.*unchanged.*No shippers are attached/);
@@ -623,7 +623,7 @@ test('rate cards show a Default badge, can be re-defaulted and deleted from the 
   assert.equal(screen.queryByRole('button', { name: 'Delete' }), null);
   assert.match(notices.join(' '), /now the Default/); assert.match(notices.join(' '), /Deleted "Contract A"/);
   await user.click(screen.getByRole('button', { name: 'Add card' }));
-  await user.type(screen.getByLabelText('Rate card name'), ' C'); await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.type(screen.getByLabelText('Rate card name'), ' C'); await user.click(screen.getByRole('button', { name: 'Save card' }));
   const created = loadPricingConfig().rateCards.find(card => card.name === 'New Rate Card C')!;
   assert.equal(created.status, 'ACTIVE'); assert.equal(created.scope, 'ORDER'); assert.equal(created.serviceId, null); assert.equal(created.applyServiceMultiplier, true);
 });
@@ -641,7 +641,7 @@ test('zone card shows one central-pickup table and retains older directional rec
   assert.equal((screen.getByLabelText('Burnaby / New West price') as HTMLInputElement).value, '45');
   await user.type(screen.getByLabelText('Weight to (kg)'), '500');
   await user.type(screen.getByLabelText('Richmond / YVR price'), '52');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   const rates = loadPricingConfig().rateCards[0].zoneRates!;
   assert.equal(rates.find(rate => rate.id === 'ab')!.amount, 45);
   assert.equal(rates.find(rate => rate.id === 'ba')!.amount, 70);
@@ -697,7 +697,7 @@ test('adding a destination zone expands the single matrix without changing anoth
   assert.equal(within(matrix).getAllByRole('columnheader').length, 6);
   assert.equal((screen.getByLabelText('Airport price') as HTMLInputElement).value, '');
   await user.type(screen.getByLabelText('Airport price'), '50');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   const saved = loadPricingConfig();
   assert.equal(saved.rateCards[0].zoneRates!.find(rate => rate.originZoneId === '__central_pickup__' && rate.destinationZoneId === saved.zones.at(-1)!.id)!.amount, 50);
   assert.deepEqual(saved.rateCards[1], beforeOther);
@@ -735,7 +735,7 @@ test('sidebar brand replaces Monitor navigation and supports logo, wordmark and 
   assert.equal(screen.getByRole('button', { name: 'Drivers' }).title, 'Drivers');
   await user.click(screen.getByRole('button', { name: 'Drivers' }));
   assert.equal(visited.at(-1), 'drivers');
-  assert.ok(screen.getByRole('button', { name: 'Dispatcher Account' }));
+  assert.ok(screen.getByRole('button', { name: 'Dispatcher account' }));
   assert.equal(screen.getByRole('switch', { name: 'Auto dispatch' }).getAttribute('aria-checked'), 'true');
   await user.click(screen.getByRole('button', { name: 'Expand menu' }));
   assert.equal(hidden, 2);
@@ -755,7 +755,7 @@ test('account menu offers direct Profile and Settings destinations and dismisses
       React.createElement('button', null, 'Outside content'));
   }
   render(React.createElement(Example));
-  const trigger = screen.getByTitle('Dispatcher Account');
+  const trigger = screen.getByTitle('Dispatcher account');
   await user.click(trigger);
   const menu = screen.getByRole('menu', { name: 'Account menu' });
   assert.deepEqual(within(menu).getAllByRole('menuitem').map(item => item.textContent), ['Profile', 'Settings', 'Subscription', 'Integration', 'Help', 'Logout']);
@@ -778,17 +778,17 @@ test('Vehicle Types tab adds, edits and deletes types with payload, pallets and 
   assert.equal(section.queryByText(/Tonne|retired/), null);
   assert.match(section.getByText('Cube Van').closest('tr')!.textContent!, /4,300.*8.*192 × 91 × 78/);
   assert.equal(section.queryByText(/^fleet_/), null);
-  await user.click(section.getByRole('button', { name: 'Add Vehicle Type' }));
+  await user.click(section.getByRole('button', { name: 'Add vehicle type' }));
   const dialog = within(screen.getByRole('dialog'));
   await user.type(dialog.getByLabelText('Name'), 'Reefer Van');
   await user.type(dialog.getByLabelText('Max payload (lb)'), '2200');
   await user.type(dialog.getByLabelText('Pallet capacity'), '3');
-  await user.click(dialog.getByRole('button', { name: 'Add Vehicle Type' }));
+  await user.click(dialog.getByRole('button', { name: 'Add vehicle type' }));
   assert.match(dialog.getByRole('alert').textContent!, /length, width and height/);
   for (const [label, value] of [['Box length (in)', '144'], ['Box width (in)', '70'], ['Box height (in)', '72']]) await user.type(dialog.getByLabelText(label), value);
   for (const [label,value] of [['Length (in)','240'],['Width (in)','90'],['Height (in)','110'],['Loaded gross weight','10000']]) await user.type(dialog.getByLabelText(label),value);
   await user.clear(dialog.getByLabelText('Surcharge ($)')); await user.type(dialog.getByLabelText('Surcharge ($)'), '15');
-  await user.click(dialog.getByRole('button', { name: 'Add Vehicle Type' }));
+  await user.click(dialog.getByRole('button', { name: 'Add vehicle type' }));
   let saved = loadSimplePricingConfig().vehicles.find(type => type.name === 'Reefer Van')!;
   assert.ok(Math.abs(saved.payloadCapacityKg - 2200 * 0.45359237) < 1e-6); assert.equal(saved.palletCapacity, 3);
   assert.ok(Math.abs(saved.cargoLengthCm! - 365.76) < 1e-6); assert.ok(Math.abs(saved.cargoHeightCm! - 182.88) < 1e-6);
@@ -798,7 +798,7 @@ test('Vehicle Types tab adds, edits and deletes types with payload, pallets and 
   const edit = within(screen.getByRole('dialog'));
   assert.equal((edit.getByLabelText('Box width (in)') as HTMLInputElement).value, '70');
   await user.clear(edit.getByLabelText('Pallet capacity')); await user.type(edit.getByLabelText('Pallet capacity'), '4');
-  await user.click(edit.getByRole('button', { name: 'Save Changes' }));
+  await user.click(edit.getByRole('button', { name: 'Save changes' }));
   saved = loadSimplePricingConfig().vehicles.find(type => type.id === saved.id)!; assert.equal(saved.palletCapacity, 4);
   await user.click(section.getByRole('button', { name: 'Delete Reefer Van' }));
   await user.click(await screen.findByRole('button', { name: 'Delete vehicle type' }));
@@ -814,7 +814,7 @@ test('Vehicles tab shows type pricing columns and retains search and registratio
   const billing = loadBillingConfig(); billing.operatingCost.costPerKmByVehicleId[type.id] = 1.25; saveBillingConfig(billing);
   const before = loadSimplePricingConfig();
   render(React.createElement(VehiclesPage, { drivers: [], onNotification: noop }));
-  assert.equal(screen.queryByRole('tab', { name: 'Vehicle Types' }), null);
+  assert.equal(screen.queryByRole('tab', { name: 'Vehicle types' }), null);
   const table = within(screen.getByRole('table', { name: 'Vehicles' }));
   for (const name of ['Surcharge', 'Type limits', 'Cost / km', 'Capacity']) assert.ok(table.getByRole('columnheader', { name }));
   await user.type(screen.getByRole('searchbox'), asset.unitNumber);
@@ -822,7 +822,7 @@ test('Vehicles tab shows type pricing columns and retains search and registratio
   assert.ok(within(row).getByText(`${formatWeight(type.payloadCapacityKg, loadBillingConfig().general)} · ${type.palletCapacity} pallets`));
   assert.ok(within(row).getByText('$1.25'));
   await select(user, 'Filter by vehicle category', type.name);
-  await user.click(screen.getByRole('button', { name: 'Register Vehicle' }));
+  await user.click(screen.getByRole('button', { name: 'Register vehicle' }));
   await user.click(screen.getByRole('combobox', { name: 'Vehicle type' }));
   assert.ok(screen.getByRole('option', { name: type.name }));
   await user.keyboard('{Escape}'); await user.click(screen.getByRole('button', { name: 'Close dialog' }));
@@ -834,7 +834,7 @@ test('registering a vehicle saves equipment and running cost without changing th
   const user = userEvent.setup({ document });
   const seed = loadSimplePricingConfig().vehicles[0];
   render(React.createElement(VehiclesPage, { drivers: [], onNotification: noop }));
-  await user.click(screen.getByRole('button', { name: 'Register Vehicle' }));
+  await user.click(screen.getByRole('button', { name: 'Register vehicle' }));
   await user.type(screen.getByLabelText('Unit number'), 'V99'); await user.type(screen.getByLabelText('Licence plate'), 'TEST-99');
   await user.type(screen.getByRole('combobox', { name: 'Start and return address' }), '123 Main St, Vancouver, BC V5Y 1V4');
   await select(user, 'Vehicle type', seed.name);
@@ -880,7 +880,7 @@ test('surcharge customer labels are fixed; calculation controls remain', async (
   const stored = loadBillingConfig(); stored.serviceCharge.label = 'Admin'; stored.serviceCharge.basis = 'transport_only'; stored.serviceCharge.mode = 'greater_of'; stored.fuelSurcharge.label = 'Diesel'; saveBillingConfig(stored);
   assert.deepEqual([loadBillingConfig().serviceCharge.label, loadBillingConfig().serviceCharge.basis, loadBillingConfig().serviceCharge.mode, loadBillingConfig().fuelSurcharge.label], ['Service Fee', 'transport_and_accessorials', 'percentage', 'Fuel Surcharge']);
   const user = userEvent.setup({ document });
-  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Fuel Surcharge' }));
+  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Fuel surcharge' }));
   assert.equal(screen.queryByLabelText('Label Shown to Customer'), null); assert.equal(screen.queryByRole('combobox', { name: 'Service charge basis' }), null);
   assert.equal(screen.queryByRole('combobox', { name: 'Service charge method' }), null);
   assert.equal(screen.queryByRole('heading', { name: 'Service Fee' }), null);
@@ -898,12 +898,12 @@ test('waiting uses selected fixed charges and retired settings stay hidden', asy
   assert.deepEqual([seeded.calculationType, seeded.autoRule, seeded.freeAllowance, seeded.incrementMinutes], ['FLAT', 'NONE', null, null]);
   assert.equal('defaultWaitFreeMinutes' in loadBillingConfig().general, false);
   const user = userEvent.setup({ document });
-  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Fuel Surcharge' }));
+  render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Fuel surcharge' }));
   assert.equal(screen.queryByLabelText('Default Wait-Free Allowance'), null); assert.equal(screen.queryByLabelText('Default Wait Increment'), null);
-  assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional Divisor' }), null);
-  await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
+  assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional divisor' }), null);
+  await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
   assert.equal(screen.queryByRole('checkbox', { name: /higher of actual or dimensional/ }), null);
-  assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional Divisor' }), null);
+  assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional divisor' }), null);
   assert.equal(screen.queryByLabelText('Included Stops'), null); assert.equal(screen.queryByLabelText('Extra Stop Charge'), null);
 });
 
@@ -923,8 +923,8 @@ test('discount moves from every card to shipper creation and editing, and persis
   cleanup();
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   const { loadCustomers } = await import('../src/lib/customerStorage');
-  render(React.createElement(CustomersPage, { onBackToMonitor: noop }));
-  await user.click(screen.getByRole('button', { name: 'New Shipper' }));
+  render(React.createElement(CustomersPage, {}));
+  await user.click(screen.getByRole('button', { name: 'New shipper' }));
   await user.type(screen.getByRole('textbox', { name: 'Shipper name' }), 'Discount Shipper');
   await user.type(screen.getByRole('textbox', { name: 'Company name' }), 'Discount Logistics');
   await user.type(screen.getByRole('textbox', { name: 'Email' }), 'discount@example.ca');
@@ -933,7 +933,7 @@ test('discount moves from every card to shipper creation and editing, and persis
   assert.deepEqual(screen.getAllByRole('option').map(o => o.textContent), ['No discount', 'Percentage', 'Fixed amount']);
   await user.click(screen.getByRole('option', { name: 'Percentage' }));
   await user.clear(screen.getByRole('spinbutton', { name: 'Percentage' })); await user.type(screen.getByRole('spinbutton', { name: 'Percentage' }), '12.5');
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create Shipper' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create shipper' }));
   assert.deepEqual(loadCustomers().find(c => c.name === 'Discount Shipper')!.discount, { type: 'PERCENT', value: 12.5, scope: 'TRANSPORT_ONLY' });
   await user.click(screen.getAllByTitle('Edit shipper account')[0]);
   assert.equal((screen.getByRole('spinbutton', { name: 'Percentage' }) as HTMLInputElement).value, '12.5');
@@ -952,7 +952,7 @@ test('Company saves logo, contact and address while Taxes saves registration ind
   saveBillingConfig(initialBilling);
   const user = userEvent.setup({ document });
   const page = render(React.createElement(React.Fragment, null, React.createElement(ConfirmDialogHost), React.createElement(ProfilePage, {})));
-  assert.ok(screen.getByRole('heading', { name: 'Company Identity' }));
+  assert.ok(screen.getByRole('heading', { name: 'Company identity' }));
   assert.equal(screen.queryByRole('img', { name: 'Sam' }), null);
   assert.equal(page.container.querySelectorAll('input[type="file"]').length, 1);
   const address = screen.getByRole('combobox', { name: 'Company address' }) as HTMLInputElement;
@@ -961,21 +961,21 @@ test('Company saves logo, contact and address while Taxes saves registration ind
   await user.clear(screen.getByRole('textbox', { name: 'Company name' }));
   await user.type(screen.getByRole('textbox', { name: 'Company name' }), 'Pacific Couriers');
   await user.type(address, '100 Main St, Vancouver');
-  await user.clear(screen.getByRole('textbox', { name: 'Full Name' }));
-  await user.type(screen.getByRole('textbox', { name: 'Full Name' }), 'Alex Morgan');
+  await user.clear(screen.getByRole('textbox', { name: 'Full name' }));
+  await user.type(screen.getByRole('textbox', { name: 'Full name' }), 'Alex Morgan');
   await user.click(screen.getByRole('button', { name: 'Security' }));
   assert.equal(screen.queryByRole('textbox', { name: 'Company address' }), null);
   assert.equal(loadBillingConfig().company.name, initialBilling.company.name);
   await user.click(screen.getByRole('button', { name: 'Company' }));
   assert.equal((screen.getByRole('combobox', { name: 'Company address' }) as HTMLInputElement).value, '100 Main St, Vancouver');
-  assert.equal((screen.getByRole('textbox', { name: 'Full Name' }) as HTMLInputElement).value, 'Alex Morgan');
+  assert.equal((screen.getByRole('textbox', { name: 'Full name' }) as HTMLInputElement).value, 'Alex Morgan');
   assert.equal(window.dispatchEvent(new CustomEvent(SETTINGS_NAVIGATION_EVENT, { cancelable: true, detail: { proceed: noop } })), false);
   await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
   const concurrent = loadBillingConfig();
   concurrent.company.phone = '604-555-0100';
   concurrent.quoteSettings.quoteValidityDays = 21;
   saveBillingConfig(concurrent);
-  await user.click(screen.getByRole('button', { name: 'Save Company' }));
+  await user.click(screen.getByRole('button', { name: 'Save company' }));
   assert.equal(loadBillingConfig().company.name, 'Pacific Couriers');
   assert.equal(loadBillingConfig().company.address, '100 Main St, Vancouver');
   assert.equal(loadBillingConfig().company.phone, '604-555-0100');
@@ -986,7 +986,7 @@ test('Company saves logo, contact and address while Taxes saves registration ind
   const registration = screen.getByRole('textbox', { name: 'GST/HST registration number' }) as HTMLInputElement;
   assert.equal(registration.value, 'REG-OLD');
   await user.clear(registration); await user.type(registration, 'REG-123');
-  await user.click(screen.getByRole('button', { name: 'Save Taxes' }));
+  await user.click(screen.getByRole('button', { name: 'Save taxes' }));
   assert.equal(loadBillingConfig().quoteSettings.taxRegistrationNumber, 'REG-123');
   assert.equal(loadBillingConfig().quoteSettings.quoteValidityDays, 21);
   assert.equal(loadBillingConfig().companyTax.enabled, false);
@@ -1167,15 +1167,15 @@ test('customer create form is flat and minimal; status appears only on edit and 
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   const { loadCustomers } = await import('../src/lib/customerStorage');
   const user = userEvent.setup({ document }); const notices: string[] = [];
-  render(React.createElement(CustomersPage, { onBackToMonitor: noop, onNotification: (m: string) => notices.push(m) }));
-  await user.click(screen.getByRole('button', { name: 'New Shipper' }));
+  render(React.createElement(CustomersPage, { onNotification: (m: string) => notices.push(m) }));
+  await user.click(screen.getByRole('button', { name: 'New shipper' }));
   const dialog = screen.getByRole('dialog');
   assert.equal(dialog.querySelector('details'), null);
   for (const gone of ['Account / Code', 'Account Tier', 'Status', 'Default Accessorials / Requirements', 'Legal name', 'Saved locations & delivery defaults', 'Communication preferences']) assert.equal(within(dialog).queryByText(gone), null, gone);
   assert.equal(within(dialog).queryByRole('checkbox', { name: /tax exemption/ }), null); assert.equal(within(dialog).queryByRole('combobox', { name: 'Shipper status' }), null);
   assert.ok(within(dialog).getByRole('combobox', { name: 'Shipper type' })); assert.ok(within(dialog).getByRole('textbox', { name: 'Company name' })); assert.equal(within(dialog).queryByRole('textbox', { name: 'Contact name' }), null); assert.ok(within(dialog).getByText('Pickup & delivery notes'));
   await user.type(within(dialog).getByRole('textbox', { name: 'Shipper name' }), 'Mo Lee'); await user.type(within(dialog).getByRole('textbox', { name: 'Company name' }), 'Harbour Bakery'); await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'mo@example.ca');
-  await user.click(within(dialog).getByRole('button', { name: 'Create Shipper' }));
+  await user.click(within(dialog).getByRole('button', { name: 'Create shipper' }));
   const created = loadCustomers().find(c => c.name === 'Mo Lee')!;
   assert.match(created.code, /^CUST-\d{4}$/); assert.equal(created.name, 'Mo Lee'); assert.equal(created.legalName, 'Harbour Bakery'); assert.equal(created.contactName, 'Mo Lee'); assert.equal(created.customerType, 'BUSINESS'); assert.equal(created.status, 'Active');
   await user.click(screen.getAllByTitle('Edit shipper account')[0]);
@@ -1222,7 +1222,7 @@ test('zone validation appears above Save Card instead of in a snackbar and FSA l
   await user.type(nameField, 'Zone 1');
   assertFieldIssue('Zone name: Zone 1', null);
   assertFieldIssue('Postal areas for Zone 1', 'At least one postal area is required');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.match(screen.getByRole('alert').textContent!, /at least one postal area, such as V6A or 981/i);
   assert.equal(notices.length, 0);
   const codes = screen.getByRole('textbox', { name: 'Postal areas for Zone 1' });
@@ -1232,13 +1232,13 @@ test('zone validation appears above Save Card instead of in a snackbar and FSA l
   await user.clear(screen.getByRole('spinbutton', { name: 'Weight to (kg)' }));
   await user.type(screen.getByRole('spinbutton', { name: 'Weight to (kg)' }), '500');
   await user.type(screen.getByRole('spinbutton', { name: 'Zone 1 price' }), '25');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   cleanup(); render(React.createElement(RateCardsPage, {}));
   await user.click(screen.getByRole('button', { name: 'Zone to zone' }));
   const reopened = screen.getByRole('textbox', { name: 'Postal areas for Zone 1' });
   assert.equal((reopened as HTMLInputElement).value, 'V6B');
   await user.clear(reopened); await user.type(reopened, 'not a postal area');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.match(screen.getByRole('alert').textContent!, /Use Canadian three-character postal areas, such as V6A, or US ZIP codes/i);
   await user.keyboard('{Escape}');
   assert.deepEqual(loadPricingConfig().zones[0].postalCodes, [], 'Invalid areas are refused on save and never load as zone codes');
@@ -1287,19 +1287,19 @@ test('Zone retains editable dimensional divisors and validation', async () => {
   render(React.createElement(RateCardsPage, { onNotification: message => notices.push(message) }));
   for (const [index, name] of ['Zone to zone'].entries()) {
     await user.click(screen.getByRole('button', { name }));
-    assert.ok(screen.getByRole('region', { name: 'Dimensional Weight' }));
-    const divisor = screen.getByLabelText('Dimensional Divisor');
+    assert.ok(screen.getByRole('region', { name: 'Dimensional weight' }));
+    const divisor = screen.getByLabelText('Dimensional divisor');
     // Replace by selection: clearing re-renders the number field as 0 first on slower hosts.
     await user.type(divisor, String(4000 + index * 1000), { initialSelectionStart: 0, initialSelectionEnd: (divisor as HTMLInputElement).value.length });
-    await user.click(screen.getByRole('tab', { name: 'Fuel Surcharge' }));
-    assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional Divisor' }), null);
-    await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
-    assert.equal((screen.getByLabelText('Dimensional Divisor') as HTMLInputElement).value, String(4000 + index * 1000));
-    await user.click(screen.getByRole('button', { name: /Save Card|Saved/ }));
+    await user.click(screen.getByRole('tab', { name: 'Fuel surcharge' }));
+    assert.equal(screen.queryByRole('spinbutton', { name: 'Dimensional divisor' }), null);
+    await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
+    assert.equal((screen.getByLabelText('Dimensional divisor') as HTMLInputElement).value, String(4000 + index * 1000));
+    await user.click(screen.getByRole('button', { name: /Save card|Saved/ }));
     assert.equal(loadPricingConfig().rateCards.find(c => c.name === name)!.dimensionalDivisor, 4000 + index * 1000);
   }
-  await user.clear(screen.getByLabelText('Dimensional Divisor'));
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.clear(screen.getByLabelText('Dimensional divisor'));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.match(screen.getByRole('alert').textContent!, /divisor greater than zero/);
   assert.equal(loadPricingConfig().rateCards.find(c => c.name === 'Zone to zone')!.dimensionalDivisor, 4000);
 });
@@ -1309,12 +1309,12 @@ test('Distance, Fixed and Hourly have no dimensional setting or formula and save
   for (const pricingMethod of ['BASE_PLUS_DISTANCE', 'FIXED', 'HOURLY'] as const) {
     seedCard({ pricingMethod, dimensionalDivisor: 0 });
     render(React.createElement(RateCardsPage, {}));
-    assert.equal(screen.queryByRole('region', { name: 'Dimensional Weight' }), null);
-    assert.equal(screen.queryByLabelText('Dimensional Divisor'), null);
+    assert.equal(screen.queryByRole('region', { name: 'Dimensional weight' }), null);
+    assert.equal(screen.queryByLabelText('Dimensional divisor'), null);
     assert.doesNotMatch(screen.getByLabelText('Pricing values').textContent!, /dimensional|divisor/i);
     const name = screen.getByLabelText('Rate card name');
     await user.clear(name); await user.type(name, `${pricingMethod} updated`);
-    await user.click(screen.getByRole('button', { name: 'Save Card' }));
+    await user.click(screen.getByRole('button', { name: 'Save card' }));
     assert.equal(loadPricingConfig().rateCards[0].name, `${pricingMethod} updated`);
     cleanup(); localStorage.clear();
   }
@@ -1405,7 +1405,7 @@ test('Add weight range creates an empty row with a trailing delete icon', async 
   await user.type(screen.getByLabelText('Weight range 2 to (lb)'), '440');
   await user.type(screen.getByLabelText('Zone 1 range 2 price'), '24');
   await user.type(screen.getByLabelText('Zone 2 range 2 price'), '28');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   const rates = loadPricingConfig().rateCards[0].zoneRates!.filter(rate => rate.originZoneId === '__central_pickup__');
   assert.deepEqual(rates.map(rate => rate.weightBands!.map(band => band.amount)), [[20, 24], [25, 28]]);
 });
@@ -1472,7 +1472,7 @@ test('band fields validate positive weights and nonnegative prices', async () =>
   await user.type(screen.getByLabelText('Central price'), '-1');
   assertFieldIssue('Weight to (kg)', null);
   assertFieldIssue('Central price', 'Enter a price of zero or more');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.match(screen.getByRole('alert').textContent!, /Enter a price of zero or more/);
   assert.equal(notices.length, 0);
   assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates, storedRates, 'A refused save leaves the stored rates unchanged');
@@ -1480,7 +1480,7 @@ test('band fields validate positive weights and nonnegative prices', async () =>
   assertFieldIssue('Central price', null);
   assert.ok(screen.getByRole('button', { name: 'Add weight range' }));
   assert.equal(loadPricingConfig().zones[0].id, 'a');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates!.find(rate => rate.destinationZoneId === 'a')!.weightBands!.map(band => [band.maxWeightKg, band.amount]), [[500, 50]]);
 });
 
@@ -1554,7 +1554,7 @@ test('removing a shared zone confirms, shrinks both matrix axes and preserves dr
     assert.equal(removed.rateCards[i].version, before.rateCards[i].version + 1);
   }
   assert.deepEqual(removed.rateCards[2], before.rateCards[2]);
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates, [rates[2], { ...rates[2], id: 'aa_central', originZoneId: '__central_pickup__', amount: 22 }]);
   page.unmount(); render(React.createElement(RateCardsPage, {}));
   assert.equal(screen.getByRole('table', { name: 'Zone prices by weight' }).querySelectorAll('tbody td').length - 3, 2);
@@ -1571,7 +1571,7 @@ test('company weight setting controls matrix entry and reload without changing s
   const storedRates = loadPricingConfig().rateCards[0].zoneRates;
   let company = render(React.createElement(PreferencesPage, {}));
   await select(user, 'Weight unit', 'lb, Pounds');
-  await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+  await user.click(screen.getByRole('button', { name: 'Save preferences' }));
   assert.equal(loadBillingConfig().general.weightUnit, 'lb');
   company.unmount();
   let page = render(React.createElement(RateCardsPage, {}));
@@ -1582,7 +1582,7 @@ test('company weight setting controls matrix entry and reload without changing s
   await user.type(weight, '100');
   await user.type(screen.getByLabelText('Central price'), '0');
   assert.deepEqual(loadPricingConfig().rateCards[0].zoneRates, storedRates, 'Unsaved edits stay out of storage');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   const saved = loadPricingConfig();
   assert.ok(Math.abs(saved.rateCards[0].zoneRates![0].weightBands![0].maxWeightKg! - 45.359237) < 1e-8);
   page.unmount(); page = render(React.createElement(RateCardsPage, {}));
@@ -1590,7 +1590,7 @@ test('company weight setting controls matrix entry and reload without changing s
   page.unmount();
   company = render(React.createElement(PreferencesPage, {}));
   await select(user, 'Weight unit', 'kg, Kilograms');
-  await user.click(screen.getByRole('button', { name: 'Save Preferences' })); company.unmount();
+  await user.click(screen.getByRole('button', { name: 'Save preferences' })); company.unmount();
   render(React.createElement(RateCardsPage, {}));
   assert.equal((screen.getByLabelText('Weight to (kg)') as HTMLInputElement).value, '45.36');
   assert.equal((screen.getByLabelText('Central price') as HTMLInputElement).value, '0');
@@ -1603,9 +1603,9 @@ test('Distance omits weight controls in either company unit and preserves retire
     const billing = loadBillingConfig(); billing.general.weightUnit = weightUnit; saveBillingConfig(billing);
     seedCard({ includedWeightKg: 10, weightRatePerKg: 2, dimensionalDivisor: 0 });
     const page = render(React.createElement(RateCardsPage, {}));
-    for (const label of ['Included Weight', 'Weight Rate', 'Dimensional Divisor']) assert.equal(screen.queryByLabelText(label), null);
-    await user.clear(screen.getByLabelText('Base Fee')); await user.type(screen.getByLabelText('Base Fee'), '35');
-    await user.click(screen.getByRole('button', { name: 'Save Card' }));
+    for (const label of ['Included Weight', 'Weight Rate', 'Dimensional divisor']) assert.equal(screen.queryByLabelText(label), null);
+    await user.clear(screen.getByLabelText('Base fee')); await user.type(screen.getByLabelText('Base fee'), '35');
+    await user.click(screen.getByRole('button', { name: 'Save card' }));
     const saved = loadPricingConfig().rateCards[0];
     assert.equal(saved.baseFee, 35); assert.equal(saved.includedWeightKg, 10); assert.equal(saved.weightRatePerKg, 2);
     page.unmount();
@@ -1622,7 +1622,7 @@ test('Distance formula ignores retired weight prices and clamps included distanc
   assert.equal(values()['Delivery charge'], '$20.00 + 0 km × $1.00/km = $20.00');
   assert.equal(values()['Weight charge'], undefined);
   assert.doesNotMatch(screen.getByLabelText('Pricing values').textContent!, /dimensional|divisor|Weight charge/i);
-  await user.clear(screen.getByLabelText('Included Distance')); await user.type(screen.getByLabelText('Included Distance'), '5');
+  await user.clear(screen.getByLabelText('Included distance')); await user.type(screen.getByLabelText('Included distance'), '5');
   assert.equal(values()['Distance'], '12 km billable; 5 km included');
   assert.equal(values()['Delivery charge'], '$20.00 + 7 km × $1.00/km = $27.00');
 });
@@ -1647,7 +1647,7 @@ test('Zone formula selects prices automatically using dimensional movement weigh
   render(React.createElement(RateCardsPage, {}));
   const baseFreight = () => [...screen.getByLabelText('Pricing values').querySelectorAll('dt')].find(dt => dt.textContent === 'Delivery charge')!.nextElementSibling!.textContent;
   assert.match(baseFreight()!, /= \$30.00/); // One 24 kg movement at $30.
-  await user.clear(screen.getByLabelText('Dimensional Divisor')); await user.type(screen.getByLabelText('Dimensional Divisor'), '2500');
+  await user.clear(screen.getByLabelText('Dimensional divisor')); await user.type(screen.getByLabelText('Dimensional divisor'), '2500');
   assert.match(baseFreight()!, /= \$60.00/); // The movement is now 48 kg and uses the $60 band.
   assert.match(screen.getByRole('region', { name: 'Zone prices' }).textContent!, /use the greater of actual and dimensional weight/);
 });
@@ -1658,21 +1658,21 @@ test('Service Level lives in Settings, preserves rate drafts and reloads saved s
   seedCard();
   const page = render(React.createElement(RateCardsPage, {}));
   await user.type(screen.getByLabelText('Rate card name'), ' draft');
-  const tab = screen.getByRole('tab', { name: 'Rate Cards' }); tab.focus();
+  const tab = screen.getByRole('tab', { name: 'Rate cards' }); tab.focus();
   await user.keyboard('{ArrowRight}');
-  assert.equal(document.activeElement, screen.getByRole('tab', { name: 'Service Level', selected: true }));
+  assert.equal(document.activeElement, screen.getByRole('tab', { name: 'Service level', selected: true }));
   assert.ok(screen.getByRole('region', { name: 'Services' }));
   const service = loadSimplePricingConfig().services[0];
   await user.click(screen.getByRole('button', { name: `Edit ${service.name}` }));
   await user.clear(screen.getByLabelText('Service name')); await user.type(screen.getByLabelText('Service name'), 'Saved service level');
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal(loadSimplePricingConfig().services[0].name, 'Saved service level');
-  await user.click(screen.getByRole('tab', { name: 'Rate Cards' }));
+  await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
   assert.equal((screen.getByLabelText('Rate card name') as HTMLInputElement).value, 'Contract A draft');
   assert.equal(loadPricingConfig().rateCards[0].name, 'Contract A');
   page.unmount();
   render(React.createElement(RateCardsPage, {}));
-  await user.click(screen.getByRole('tab', { name: 'Service Level' }));
+  await user.click(screen.getByRole('tab', { name: 'Service level' }));
   assert.ok(screen.getByRole('button', { name: 'Edit Saved service level' }));
 });
 
@@ -1706,9 +1706,9 @@ test('custom legacy service shows Set charge and accepts a company-currency fixe
   const charge = screen.getByLabelText('Additional charge (USD)');
   assert.equal((charge as HTMLInputElement).value, '');
   assert.match(screen.getByRole('status').textContent!, /Set a fixed amount/);
-  await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.click(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal(loadSimplePricingConfig().services[0].additionalCharge, null);
-  await user.type(charge, '15.25'); await user.click(screen.getByRole('button', { name: 'Save Changes' }));
+  await user.type(charge, '15.25'); await user.click(screen.getByRole('button', { name: 'Save changes' }));
   assert.equal(loadSimplePricingConfig().services[0].additionalCharge, 15.25);
   assert.ok(screen.getByText('$15.25'));
 });
@@ -1735,7 +1735,7 @@ test('company logo itself opens upload with mouse and keyboard and supports repl
   await user.upload(input, second);
   await waitFor(() => assert.notEqual(screen.getByRole('img', { name: 'Company logo' }).getAttribute('src'), firstUrl));
   const replacementUrl = screen.getByRole('img', { name: 'Company logo' }).getAttribute('src');
-  await user.click(screen.getByRole('button', { name: 'Save Company' }));
+  await user.click(screen.getByRole('button', { name: 'Save company' }));
   assert.equal(loadBillingConfig().company.logoDataUrl, replacementUrl);
   page.unmount(); render(React.createElement(ProfilePage, {}));
   assert.equal(screen.getByRole('img', { name: 'Company logo' }).getAttribute('src'), replacementUrl);
@@ -1861,7 +1861,7 @@ test('editing a weight limit through an existing limit keeps both price rows edi
   }
   // This is the 201 lb second boundary shown in the reported screenshot.
   fireEvent.change(screen.getByLabelText('Weight range 2 to (lb)'), { target: { value: '201' } });
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.match(notices.at(-1)!, /Saved/);
   const saved = loadPricingConfig().rateCards[0];
   assert.equal(zoneRateIssue(saved.zoneRates![0]), null);
@@ -1893,7 +1893,7 @@ test('sparse destination prices display only the exact bands sent in the save pa
   assert.equal(payload.weight_bands[0].prices.b, undefined);
   const user = userEvent.setup({ document });
   await user.type(screen.getByLabelText('Zone 2 price'), '0');
-  await user.click(screen.getByRole('button', { name: 'Save Card' }));
+  await user.click(screen.getByRole('button', { name: 'Save card' }));
   assert.equal(rateFromUi(loadPricingConfig().rateCards[0], config.zones).weight_bands[0].prices.b, 0);
 });
 

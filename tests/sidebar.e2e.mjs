@@ -39,7 +39,7 @@ try {
   await page.waitForURL(origin + '/drivers');
   await page.getByRole('heading', { name: 'Drivers', exact: true }).waitFor();
   await rail('Main navigation');
-  await page.getByRole('button', { name: 'Dispatcher Account', exact: true }).click();
+  await page.getByRole('button', { name: 'Dispatcher account', exact: true }).click();
   const menu = page.getByRole('menu', { name: 'Account menu', exact: true });
   await menu.waitFor();
   await page.waitForFunction(() => {

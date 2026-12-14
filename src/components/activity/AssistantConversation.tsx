@@ -50,6 +50,10 @@ export function AssistantConversation({ slug, messages, pending, active, reduced
           <span className="mt-1 block break-words text-[11px] text-app-muted">{reference.detail}</span>
         </button></li>)}
       </ul>}
+      {message.reply?.handoff && slug && <a href={`/${encodeURIComponent(slug)}/${message.reply.handoff.destination}${message.reply.handoff.destination === 'profile' ? '?section=security' : ''}`}
+        className="mt-2 inline-flex rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500">
+        {message.reply.handoff.label}
+      </a>}
       {message.reply?.action && message.action && <AssistantActionCard action={message.reply.action} state={message.action} disabled={pending || !onConfirm}
         onConfirm={() => onConfirm?.(message) ?? Promise.resolve()} />}
       {message.reply?.change && message.action && <AssistantChangeCard change={message.reply.change} state={message.action} disabled={pending || !onConfirm}

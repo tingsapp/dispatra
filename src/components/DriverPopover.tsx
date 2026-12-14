@@ -92,7 +92,7 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
               <button
                 onClick={onOpenFullProfile}
                 className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-                title="View Full Driver Profile"
+                title="View full driver profile"
               >
                 <Maximize2 className="w-4 h-4" />
               </button>
@@ -100,7 +100,7 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
             <button
               onClick={handleParentClose}
               className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-              title="Close Driver Details"
+              title="Close driver details"
             >
               <X className="w-4 h-4" />
             </button>
@@ -115,14 +115,14 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-slate-500 font-medium">Current Job</span>
+            <span className="text-slate-500 font-medium">Current job</span>
             <span className="font-medium text-slate-800">
               {driver.currentJob || 'None assigned'}
             </span>
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-slate-500 font-medium">Next Stop</span>
+            <span className="text-slate-500 font-medium">Next stop</span>
             <span className="font-medium text-slate-800 truncate max-w-[170px]">
               {driver.nextStop}
             </span>
@@ -134,7 +134,7 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
           </div>
 
           <div className="flex items-center justify-between">
-            <span className="text-slate-500 font-medium">Last Update</span>
+            <span className="text-slate-500 font-medium">Last update</span>
             <span className="font-medium text-slate-500">{driver.lastUpdate}</span>
           </div>
         </div>
@@ -144,15 +144,15 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
           <PersonContactActions name={driver.name} phone={driver.phone} onMessage={onMessage} labelled />
 
           {!live && <FloatingPanel open={showActions} onOpenChange={setShowActions} label="Driver actions" align="end" size="menu" trigger={
-            <button type="button" className="app-icon-button" title="Driver Actions (More Options)"><MoreHorizontal size={18} /></button>
+            <button type="button" className="app-icon-button" title="Driver actions (more options)"><MoreHorizontal size={18} /></button>
           }>
             <MenuList>
-              <MenuItem icon={User} onClick={() => { setShowActions(false); if (onOpenFullProfile) onOpenFullProfile(); else onActionNotification(`Viewing full driver profile for ${driver.name}`); }}>View Full Profile</MenuItem>
-              <MenuItem icon={RefreshCw} onClick={() => { onActionNotification(`Changing dispatch status for ${driver.name}`); setShowActions(false); }}>Change Status</MenuItem>
-              <MenuItem icon={Eye} onClick={() => { onActionNotification(`Focusing active GPS route for ${driver.driverNumber ?? driver.id}`); setShowActions(false); }}>View Route</MenuItem>
-              <MenuItem icon={Navigation} onClick={() => { onActionNotification(`Requesting live telemetry ping from ${driver.driverNumber ?? driver.id}`); setShowActions(false); }}>Send Location</MenuItem>
+              <MenuItem icon={User} onClick={() => { setShowActions(false); if (onOpenFullProfile) onOpenFullProfile(); else onActionNotification(`Viewing full driver profile for ${driver.name}`); }}>View full profile</MenuItem>
+              <MenuItem icon={RefreshCw} onClick={() => { onActionNotification(`Changing dispatch status for ${driver.name}`); setShowActions(false); }}>Change status</MenuItem>
+              <MenuItem icon={Eye} onClick={() => { onActionNotification(`Focusing active GPS route for ${driver.driverNumber ?? driver.id}`); setShowActions(false); }}>View route</MenuItem>
+              <MenuItem icon={Navigation} onClick={() => { onActionNotification(`Requesting live telemetry ping from ${driver.driverNumber ?? driver.id}`); setShowActions(false); }}>Send location</MenuItem>
               <MenuSeparator />
-              <MenuItem icon={AlertOctagon} onClick={() => { onActionNotification(`Reported operational issue for vehicle ${driver.vehicle}`); setShowActions(false); }}>Report an Issue</MenuItem>
+              <MenuItem icon={AlertOctagon} onClick={() => { onActionNotification(`Reported operational issue for vehicle ${driver.vehicle}`); setShowActions(false); }}>Report an issue</MenuItem>
             </MenuList>
           </FloatingPanel>}
         </div>

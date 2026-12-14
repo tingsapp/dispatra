@@ -13,6 +13,7 @@ const { chat } = await import('../src/chat/api');
 const { api } = await import('../src/portal/api');
 api.driverOperationalQuestions = async () => [];
 const { DriverPortal } = await import('../src/portal/DriverPortal');
+const { driverAppLauncher, launchDriverApp } = await import('../src/portal/driverAppLaunch');
 const { ProofOfDelivery } = await import('../src/components/orders/ProofOfDelivery');
 afterEach(() => { cleanup(); history.replaceState(null, '', '/acme/driver/orders'); });
 
@@ -110,49 +111,76 @@ test('driver sidebar lists Orders, Chat and Profile and ends with a Logout card 
   assert.ok(calls.includes('logout'));
 });
 
-test('driver orders list opens an order with its stops; starting the route needs the driver On Duty', async () => {
-  const user = userEvent.setup({ document }); online = false;
-  mount();
-  const row = (await screen.findByText('DCO-1001')).closest('tr')!;
-  assert.ok(screen.getByRole('columnheader', { name: 'Pickup → Delivery' }));
-  assert.ok(within(row).getByText('Assigned')); assert.ok(within(row).getByText('2 pieces'));
-  await user.click(row);
-  assert.ok(await screen.findByText(/200 King St/, { selector: 'p' }));
-  assert.ok(screen.getByText('Instructions: Ring bell'));
-  const start = await screen.findByRole('button', { name: 'Start route' });
-  assert.equal((start as HTMLButtonElement).disabled, true);
-  assert.ok(screen.getByText(/Go On Duty from the sidebar switch/));
-  await user.click(screen.getByRole('button', { name: 'Close dialog' }));
-  assert.equal(screen.queryByRole('dialog'), null);
+test('driver orders list opens an order with its stops; Start route checks for the driver app instead of starting a route', async () => {
+  const user = userEvent.setup({ document }); online = false; calls.length = 0;
+  const launched: string[] = [];
+  const originalLaunch = driverAppLauncher.launch;
+  driverAppLauncher.launch = (url, options) => launchDriverApp(url, { ...options, timeoutMs: 20, openUrl: href => { launched.push(href); } });
+  try {
+    mount();
+    const row = (await screen.findByText('DCO-1001')).closest('tr')!;
+    assert.ok(screen.getByRole('columnheader', { name: 'Pickup → delivery' }));
+    assert.ok(within(row).getByText('Assigned')); assert.ok(within(row).getByText('2 pieces'));
+    await user.click(row);
+    const dialog = await screen.findByRole('dialog');
+    assert.ok(within(dialog).getByText(/200 King St/, { selector: 'p' }));
+    assert.ok(within(dialog).getByText('Instructions: Ring bell'));
+    const start = within(dialog).getByRole('button', { name: 'Start route' });
+    assert.equal((start as HTMLButtonElement).disabled, false);
+    assert.equal(within(dialog).queryByText(/Go On Duty from the sidebar switch/), null);
+    await user.click(start);
+    assert.deepEqual(launched, ['dispatra-driver://order/o1?company=acme']);
+    assert.equal(calls.includes('startRoute'), false);
+    assert.equal(calls.includes('driverLocation'), false);
+    const alert = await within(dialog).findByRole('alert');
+    assert.match(alert.textContent ?? '', /not installed/i);
+    assert.match(alert.textContent ?? '', /Download and install the Dispatra Driver app/i);
+    await user.click(screen.getByRole('button', { name: 'Close dialog' }));
+    assert.equal(screen.queryByRole('dialog'), null);
+  } finally {
+    driverAppLauncher.launch = originalLaunch;
+  }
 });
 
-test('order execution reports use the same progress badges as the dashboard', async () => {
-  const user = userEvent.setup({ document });
-  const original = operations.reportStopIssue;
-  const executingRoute = { ...route, status: 'IN_PROGRESS', started_at: new Date().toISOString(), plan: { live_updates_supported: true } };
-  stub('driverRoutes', [executingRoute]);
-  let submitted: unknown[] = [];
-  stub('reportStopIssue', (...args: unknown[]) => { submitted = args; return { id: 'issue-2' }; });
+test('driver order dialog opens the installed driver app without showing the install message or route execution controls', async () => {
+  const user = userEvent.setup({ document }); calls.length = 0;
+  const launched: string[] = [];
+  const originalLaunch = driverAppLauncher.launch;
+  driverAppLauncher.launch = (url, options) => launchDriverApp(url, {
+    ...options,
+    timeoutMs: 50,
+    openUrl: href => {
+      launched.push(href);
+      window.dispatchEvent(new Event('pagehide'));
+    },
+  });
+  const inProgressOrder = { ...order, status: 'IN_PROGRESS', route_status: 'IN_PROGRESS' };
+  stub('driverOrders', [inProgressOrder]);
   try {
     mount();
     const row = (await screen.findByText('DCO-1001')).closest('tr')!;
     await user.click(row);
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: 'Report issue' }));
-    const itemsNotReady = within(dialog).getByRole('button', { name: 'Items not ready' });
-    assert.equal(itemsNotReady.getAttribute('data-size'), 'xs');
-    await user.click(itemsNotReady);
-    await user.click(within(dialog).getByRole('button', { name: 'Submit issue' }));
-    await waitFor(() => assert.deepEqual(submitted, ['acme', 's1', ['ITEMS_NOT_READY'], '']));
+    assert.equal(within(dialog).queryByRole('button', { name: 'Record arrival' }), null);
+    assert.equal(within(dialog).queryByRole('button', { name: 'Report issue' }), null);
+    assert.equal(within(dialog).queryByRole('button', { name: 'Complete job' }), null);
+    assert.equal(within(dialog).queryByRole('button', { name: 'Acknowledge updated route' }), null);
+    await user.click(within(dialog).getByRole('button', { name: 'Start route' }));
+    await waitFor(() => assert.deepEqual(launched, ['dispatra-driver://order/o1?company=acme']));
+    await new Promise(resolve => setTimeout(resolve, 80));
+    assert.equal(within(dialog).queryByRole('alert'), null);
+    assert.equal(calls.includes('startRoute'), false);
   } finally {
-    operations.reportStopIssue = original;
-    stub('driverRoutes', [route]);
+    driverAppLauncher.launch = originalLaunch;
+    stub('driverOrders', [order]);
   }
 });
 
-test('location sharing starts from Start route and stops locally even when End Duty fails', { timeout: 15_000 }, async () => {
+test('location sharing starts from dashboard Start and stops locally even when End Duty fails', { timeout: 15_000 }, async () => {
   const user = userEvent.setup({ document }); online = true; calls.length = 0;
   let sample = 0;
+  const todayOrder = { ...order, scheduled_at: new Date().toISOString() };
+  stub('driverOrders', [todayOrder]);
   Object.defineProperty(navigator, 'geolocation', { configurable: true, value: { getCurrentPosition: (success: PositionCallback) => {
     calls.push('position');
     success({ timestamp: ++sample, coords: { latitude: 49.28, longitude: -123.1, accuracy: 10 } } as GeolocationPosition);
@@ -162,12 +190,12 @@ test('location sharing starts from Start route and stops locally even when End D
     return {};
   });
   stub('endDuty', () => { throw new Error('Connection unavailable'); });
+  history.replaceState(null, '', '/acme/driver');
   try {
     mount();
     assert.equal(calls.includes('position'), false);
-    const row = (await screen.findByText('DCO-1001')).closest('tr')!;
-    await user.click(row);
-    await user.click(await screen.findByRole('button', { name: 'Start route' }));
+    const timeline = await screen.findByRole('list', { name: "Today's stops" });
+    await user.click(await within(timeline).findByRole('button', { name: 'Start' }));
     await waitFor(() => assert.equal(calls.filter(call => call === 'driverLocation').length, 1));
     assert.equal(calls.includes('startDuty'), false, 'reuse dispatcher-started duty after driver opts in');
     await user.click(screen.getByRole('switch', { name: 'Duty status' }));
@@ -178,6 +206,7 @@ test('location sharing starts from Start route and stops locally even when End D
   } finally {
     Object.defineProperty(navigator, 'geolocation', { configurable: true, value: undefined });
     stub('endDuty', () => { online = false; return duty; });
+    stub('driverOrders', [order]);
   }
 });
 

@@ -85,19 +85,19 @@ test('driver vehicle menu registers and selects a vehicle without losing the new
   const {bindDriverVehicle}=await import('../src/lib/driverStorage'); const {loadVehicles}=await import('../src/lib/vehicleStorage');
   const user=userEvent.setup({document}); let saved:any;
   render(React.createElement(DriversPage,{drivers:[],jobs:[],onSelectDriver:()=>{},onUpdateDriver:()=>{},onCreateDriver:d=>{bindDriverVehicle(d);saved=d;},onNotification:()=>{}}));
-  await user.click(screen.getByRole('button',{name:'Add Driver'}));
+  await user.click(screen.getByRole('button',{name:'Add driver'}));
   await user.type(screen.getByLabelText('Driver name'),'New Driver'); await user.type(screen.getByLabelText('Phone'),'604-555-0199'); await user.type(screen.getByLabelText('Email'),'driver@example.ca');
   await user.type(screen.getByRole('combobox',{name:'Address'}),'100 Main St, Vancouver, BC V6A 2S5');
   assert.equal(screen.queryByLabelText('Maximum Active Orders'),null);
   await user.click(screen.getByRole('button',{name:'Attached vehicle'}));
   const menuItems=screen.getAllByRole('menuitem'); assert.equal(menuItems[0].textContent,'Register new vehicle');
-  await user.click(menuItems[0]); assert.ok(screen.getByRole('heading',{name:'Register Vehicle'}));
+  await user.click(menuItems[0]); assert.ok(screen.getByRole('heading',{name:'Register vehicle'}));
   await user.type(screen.getByRole('combobox',{name:'Start and return address'}),'123 Main St, Vancouver, BC V5Y 1V4');
   await user.type(screen.getByLabelText('Unit number'),'V99'); await user.type(screen.getByLabelText('Licence plate'),'TEST-99');
   await user.click(screen.getByRole('combobox',{name:'Vehicle type'})); await user.click(screen.getByRole('option',{name:loadSimplePricingConfig().vehicles.find(type=>type.active)!.name}));
   for (const [label,value] of [['Box length (in)','100'],['Box width (in)','60'],['Box height (in)','60']]) await user.type(screen.getByLabelText(label),value);
   await user.click(screen.getByRole('button',{name:'Save vehicle'}));
-  assert.equal(screen.queryByRole('heading',{name:'Register Vehicle'}),null);
+  assert.equal(screen.queryByRole('heading',{name:'Register vehicle'}),null);
   assert.match(screen.getByRole('button',{name:'Attached vehicle'}).textContent!,/V99.*TEST-99/);
   assert.equal((screen.getByLabelText('Driver name') as HTMLInputElement).value,'New Driver');
   await user.click(screen.getByRole('button',{name:'Save driver'}));
@@ -110,7 +110,7 @@ test('Shipper rate cards are a multi-select with one card per load size, and ord
   const {loadPricingConfig,savePricingConfig}=await import('../src/lib/pricingStorage');
   // Fixed per delivery prices full truckloads; the other cards are LTL.
   const config=loadPricingConfig();savePricingConfig({...config,rateCards:config.rateCards.map(c=>c.id==='rc_nordic_direct'?{...c,loadSize:'FTL' as const}:c)});
-  render(React.createElement(CustomersPage,{onBackToMonitor:()=>{}}));
+  render(React.createElement(CustomersPage,{}));
   const edit=async()=>user.click(within(screen.getByRole('row',{name:/Pacific Fresh Logistics/})).getByTitle('Edit shipper account'));
   await edit();
   const cards=screen.getByRole('combobox',{name:'Shipper rate cards'});
@@ -130,7 +130,7 @@ test('Shipper rate cards are a multi-select with one card per load size, and ord
   // The Default rate card prices sizes without their own card and is saved first.
   await user.click(screen.getByRole('combobox',{name:'Default rate card'}));
   await user.click(screen.getByRole('option',{name:'Zone to zone (LTL)'}));
-  await user.click(screen.getByRole('button',{name:'Save Changes'}));
+  await user.click(screen.getByRole('button',{name:'Save changes'}));
   const saved=loadCustomers().find(c=>c.id==='cust-1')!;
   assert.deepEqual(saved.rateCardIds,['rc_pacific_fresh','rc_nordic_direct']);
   assert.ok(within(screen.getByRole('row',{name:/Pacific Fresh Logistics/})).getByText('Zone to zone (LTL), Fixed per delivery (FTL)'));
@@ -145,13 +145,13 @@ test('Shipper rate cards are a multi-select with one card per load size, and ord
 });
 test('Shipper form saves one complete warehouse address with no Service Area input', async()=>{
   const user=userEvent.setup({document});
-  render(React.createElement(CustomersPage,{onBackToMonitor:()=>{}}));
-  await user.click(screen.getByRole('button',{name:'New Shipper'}));
+  render(React.createElement(CustomersPage,{}));
+  await user.click(screen.getByRole('button',{name:'New shipper'}));
   assert.equal(screen.queryByLabelText('Service Area'),null);
   assert.equal(screen.queryByRole('switch',{name:'Email order updates'}),null);
   assert.equal(screen.queryByText('Credit card'),null); assert.equal(screen.queryByRole('button',{name:'Add credit card'}),null);
   assert.equal(screen.queryByLabelText(/Card number|Expiry|CVC/i),null);
-  const address=screen.getByLabelText('Warehouse Address') as HTMLInputElement;
+  const address=screen.getByLabelText('Warehouse address') as HTMLInputElement;
   assert.ok(address.closest('section')!.textContent!.includes('Default pickup address for this shipper’s orders.'));
   assert.ok(screen.getByRole('textbox',{name:'Shipper name'}));
   assert.ok(screen.getByRole('textbox',{name:'Company name'}));
@@ -162,7 +162,7 @@ test('Shipper form saves one complete warehouse address with no Service Area inp
   await user.type(screen.getByRole('textbox',{name:'Email'}),'warehouse@example.ca');
   await user.click(screen.getByRole('combobox',{name:'Assigned driver'}));
   await user.click(screen.getByRole('option',{name:new RegExp(INITIAL_DRIVERS[0].name)}));
-  await user.click(screen.getByRole('button',{name:'Create Shipper'}));
+  await user.click(screen.getByRole('button',{name:'Create shipper'}));
   const shipper=await waitFor(() => { const saved=loadCustomers().find(customer=>customer.name==='Warehouse Shipper'); assert.ok(saved); return saved; });
   assert.equal(shipper.address,'100 Main St, Vancouver, BC V6A 2S5');
   assert.equal(shipper.legalName,'Warehouse Logistics Ltd');
@@ -175,22 +175,22 @@ test('Shipper form saves one complete warehouse address with no Service Area inp
   await user.click(within(screen.getByRole('row',{name:/Warehouse Shipper/})).getByTitle('Edit shipper account'));
   assert.match(screen.getByRole('combobox',{name:'Assigned driver'}).textContent!,new RegExp(INITIAL_DRIVERS[0].name));
   assert.equal(screen.queryByRole('switch',{name:'Email order updates'}),null);
-  await user.click(screen.getByRole('button',{name:'Save Changes'}));
+  await user.click(screen.getByRole('button',{name:'Save changes'}));
   assert.equal(loadCustomers().find(c=>c.id===shipper.id)?.assignedDriverId,INITIAL_DRIVERS[0].id);
   await user.click(within(screen.getByRole('row',{name:/Warehouse Shipper/})).getByTitle('Edit shipper account'));
   await user.click(screen.getByRole('combobox',{name:'Assigned driver'}));
   await user.click(screen.getByRole('option',{name:'No assigned driver'}));
-  await user.click(screen.getByRole('button',{name:'Save Changes'}));
+  await user.click(screen.getByRole('button',{name:'Save changes'}));
   assert.equal(loadCustomers().find(c=>c.id===shipper.id)?.assignedDriverId,null);
   assert.equal(shipper.addresses?.find(item=>item.id===`${shipper.id}-primary`)?.address,shipper.address);
-  await user.click(screen.getByRole('button',{name:'New Shipper'}));
+  await user.click(screen.getByRole('button',{name:'New shipper'}));
   await user.click(screen.getByRole('combobox',{name:'Shipper type'}));
   await user.click(screen.getByRole('option',{name:'Individual'}));
   assert.ok(screen.getByRole('textbox',{name:'Shipper name'}));
   assert.equal(screen.queryByRole('textbox',{name:'Company name'}),null);
   await user.type(screen.getByRole('textbox',{name:'Shipper name'}),'Alex Morgan');
   await user.type(screen.getByRole('textbox',{name:'Email'}),'alex@example.ca');
-  await user.click(screen.getByRole('button',{name:'Create Shipper'}));
+  await user.click(screen.getByRole('button',{name:'Create shipper'}));
   const individual=loadCustomers().find(customer=>customer.name==='Alex Morgan')!;
   assert.equal(individual.customerType,'INDIVIDUAL');
   assert.equal(individual.legalName,'Alex Morgan');
@@ -198,7 +198,7 @@ test('Shipper form saves one complete warehouse address with no Service Area inp
   await user.click(within(screen.getByRole('row',{name:/Pacific Fresh Logistics/})).getByTitle('Edit shipper account'));
   assert.equal((screen.getByRole('textbox',{name:'Company name'}) as HTMLInputElement).value,'Pacific Fresh Logistics');
   assert.equal(screen.queryByRole('textbox',{name:'Contact name'}),null);
-  await user.click(screen.getByRole('button',{name:'Save Changes'}));
+  await user.click(screen.getByRole('button',{name:'Save changes'}));
   assert.equal(loadCustomers().find(customer=>customer.id==='cust-1')?.contactName,'Elena Rostova');
 });
 
@@ -238,7 +238,7 @@ test('multi-stop editor: inline contact and phone per stop, ready-at sets the sc
   const ctx=loadPricingContext(); const initial={...createDefaultOrderInput(ctx),rateCardOverrideId:'rc_org_standard',serviceId:ctx.catalogue.services.find(s=>s.code==='DIRECT')!.id}; let changed=initial;
   function Form(){const [value,setValue]=React.useState(initial);return React.createElement(OrderPricingForm,{value,ctx,snapshot:priceOrder(value,ctx),showStopAddresses:true,onChange:v=>{changed=v;setValue(v);}});}
   const user=userEvent.setup({document});render(React.createElement(Form));
-  for (const heading of ['Shipper, Service & Vehicle', 'Stops', 'Packages']) assert.ok(screen.getByRole('heading',{name:heading}));
+  for (const heading of ['Shipper, service & vehicle', 'Stops', 'Packages']) assert.ok(screen.getByRole('heading',{name:heading}));
   assert.ok(screen.getByText('Pickup')); assert.ok(screen.getByText('Drop-off'));
   assert.equal(screen.queryByText(/^\d+ · (Pickup|Drop-off)$/),null);
   assert.equal(screen.getByRole('button',{name:'Stop 1 ready at date: Date'}).textContent?.trim().includes('Date'),true);
@@ -278,43 +278,43 @@ test('new order drop-off calendar begins at its linked pickup date', async()=>{
 test('dispatcher adds an accessorial from the order form and selects it in the current draft', async()=>{
   const user=userEvent.setup({document});
   render(React.createElement(JobsPage,{jobs:[],drivers:[],onSelectJob:()=>{},onUpdateJob:()=>{},onCreateJob:()=>{},onNotification:()=>{}}));
-  await user.click(screen.getByRole('button',{name:/Create Order|New Order/}));
+  await user.click(screen.getByRole('button',{name:/Create order|New order/}));
   await user.click(screen.getByText('Accessorials'));
   await user.click(screen.getByRole('button',{name:/Add accessorial/}));
   await user.type(screen.getByLabelText('Accessorial name'),'Special loading');
   await user.clear(screen.getByLabelText('Accessorial rate'));
   await user.type(screen.getByLabelText('Accessorial rate'),'18.50');
-  await user.click(screen.getByRole('button',{name:'Create Accessorial'}));
+  await user.click(screen.getByRole('button',{name:'Create accessorial'}));
   const added=await waitFor(()=>{const item=loadSimplePricingConfig().accessorials.find(a=>a.name==='Special loading');assert.ok(item);return item;});
   assert.equal(added.rate,18.5);
   assert.equal((screen.getByRole('checkbox',{name:/Special loading/}) as HTMLInputElement).checked,true);
   assert.match(screen.getByText('Accessorials').closest('summary')?.textContent ?? '',/Special loading/);
   await user.click(screen.getByRole('button',{name:/Add accessorial/}));
   await user.type(screen.getByLabelText('Accessorial name'),'Special loading');
-  await user.click(screen.getByRole('button',{name:'Create Accessorial'}));
+  await user.click(screen.getByRole('button',{name:'Create accessorial'}));
   assert.match((await screen.findByRole('alert')).textContent ?? '',/already exists/);
-  assert.ok(screen.getByRole('button',{name:'Create Accessorial'}));
+  assert.ok(screen.getByRole('button',{name:'Create accessorial'}));
 });
 test('order create, detail, edit and save retain operational and stop data', async()=>{
   const {loadBillingConfig,saveBillingConfig}=await import('../src/lib/billingStorage'); const billing=loadBillingConfig(); billing.quoteSettings.taxRegistrationStatus='REGISTERED'; billing.quoteSettings.taxRegistrationNumber='123456789RT0001'; saveBillingConfig(billing);
   const user=userEvent.setup({document});let created:any;let updated:any;const notices:string[]=[];
   function Page(){const [jobs,setJobs]=React.useState<any[]>([]);return React.createElement(JobsPage,{ jobs, drivers:[], onSelectJob:()=>{}, onNotification:m=>notices.push(m), onCreateJob:j=>{created=j;setJobs([j]);}, onUpdateJob:j=>{updated=j;setJobs([j]);} });}
-  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:/Create Order|New Order/}));
+  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:/Create order|New order/}));
   for (const gone of ['Order Number','Shipper Name (walk-in)','Contact Phone','Reference / PO numbers','Commodity description','Freight tax treatment','Route & Schedule']) assert.equal(screen.queryByText(gone),null,gone);
-  assert.equal((screen.getByRole('button',{name:'Create Order'}) as HTMLButtonElement).disabled,true,'An order without a shipper or packages needs attention and cannot be created'); assert.equal(created,undefined);
+  assert.equal((screen.getByRole('button',{name:'Create order'}) as HTMLButtonElement).disabled,true,'An order without a shipper or packages needs attention and cannot be created'); assert.equal(created,undefined);
   await user.click(screen.getByRole('combobox',{name:'Shipper'})); await user.click(screen.getAllByRole('option')[1]);
   assert.ok((screen.getAllByLabelText('Stop address')[0] as HTMLInputElement).value);
   await user.clear(screen.getAllByLabelText('Stop address')[0]); await user.type(screen.getAllByLabelText('Stop address')[0],'100 Main St, Vancouver BC V6A 2S5'); await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1P3');
   assert.equal(screen.queryByText(/calculated from the stop addresses/) === null,true); assert.equal(screen.queryByLabelText('Route distance'),null);
   for (const [field, value] of [['quantity', '1'], ['weight', '22'], ['length', '15.7'], ['width', '11.8'], ['height', '11.8']]) await user.type(screen.getByLabelText(`Package 1 ${field}`), value);
   await user.click(screen.getByRole('checkbox',{name:'Package 1 dangerous goods'}));
-  await user.click(screen.getByRole('button',{name:'Create Order'})); assert.ok(created,notices.join(' ')); assert.match(created.jobNumber,/^#\d+$/); assert.equal(created.pricingInput.routeKm,null); assert.equal(created.pricing.status,'PRICED'); assert.equal(created.pricing.taxDecision.ruleVersion,'company-tax-v2'); assert.equal(created.lifecycleStatus,'NEW'); assert.equal(created.pricingInput.stops.length,2); assert.deepEqual(created.pricingInput.packages[0].handlingTags,['DANGEROUS_GOODS']); assert.ok(created.customerSnapshot?.id);
+  await user.click(screen.getByRole('button',{name:'Create order'})); assert.ok(created,notices.join(' ')); assert.match(created.jobNumber,/^#\d+$/); assert.equal(created.pricingInput.routeKm,null); assert.equal(created.pricing.status,'PRICED'); assert.equal(created.pricing.taxDecision.ruleVersion,'company-tax-v2'); assert.equal(created.lifecycleStatus,'NEW'); assert.equal(created.pricingInput.stops.length,2); assert.deepEqual(created.pricingInput.packages[0].handlingTags,['DANGEROUS_GOODS']); assert.ok(created.customerSnapshot?.id);
   assert.ok(created.pricingInput.stops.every((stop: { contactPhone?: string }) => !stop.contactPhone));
   await user.click(screen.getAllByText(created.jobNumber)[0]); assert.ok(screen.getByRole('table',{name:'Order packages'}).textContent?.includes('DG'));
   const detailPrice=screen.getByText('Price').closest('section')!; assert.ok(within(detailPrice).getByText('Total')); assert.equal(within(detailPrice).queryByRole('button',{name:'View calculation'}),null);
-  await user.click(screen.getByRole('button',{name:'Edit order'}));
+  await user.click(screen.getByRole('button',{name:'Edit'}));
   assert.equal(screen.queryByRole('combobox',{name:'Priority'}),null);
-  await user.click(screen.getByRole('button',{name:'Save Order'})); assert.ok(updated,notices.join(' ')); assert.equal(updated.priority,'NORMAL'); assert.equal(updated.jobNumber,created.jobNumber); assert.equal(updated.id,created.id); assert.equal(updated.version,2); assert.deepEqual(updated.customerSnapshot,created.customerSnapshot);
+  await user.click(screen.getByRole('button',{name:'Save order'})); assert.ok(updated,notices.join(' ')); assert.equal(updated.priority,'NORMAL'); assert.equal(updated.jobNumber,created.jobNumber); assert.equal(updated.id,created.id); assert.equal(updated.version,2); assert.deepEqual(updated.customerSnapshot,created.customerSnapshot);
 });
 
 test('order details identify email, shipper, dispatcher and external TMS origins with the TMS reference', async()=>{
@@ -380,8 +380,8 @@ test('completed orders retain prices and have no invoice actions or status', asy
   assert.equal(screen.queryByRole('option',{name:'Invoiced'}),null);
   await user.click(screen.getByText('#900'));
   assert.ok(screen.getByRole('dialog'));
-  assert.equal(screen.queryByRole('button',{name:/invoice|complete order/i}),null);
-  assert.ok(screen.getByRole('button',{name:'Edit order'}),'Dispatchers may edit every Order except a cancelled one');
+  assert.equal(screen.queryByRole('button',{name:/invoice|complete/i}),null);
+  assert.ok(screen.getByRole('button',{name:'Edit'}),'Dispatchers may edit every Order except a cancelled one');
 });
 test('drivers and vehicles can be deleted after confirmation, but not while assigned or attached', async()=>{
   const {ConfirmDialogHost}=await import('../src/components/ui/ConfirmDialog');
@@ -455,7 +455,7 @@ test('zone-priced orders infer destination zones from postal codes without zone 
   const zoneCard=loadPricingConfig().rateCards.find(c=>c.pricingMethod==='ZONE')!; const customers=loadCustomers(); customers[0].rateCardId=zoneCard.id; saveCustomers(customers);
   const user=userEvent.setup({document});let created:any;const notices:string[]=[];
   function Page(){const [jobs,setJobs]=React.useState<any[]>([]);return React.createElement(JobsPage,{ jobs, drivers:[], onSelectJob:()=>{}, onNotification:m=>notices.push(m), onCreateJob:j=>{created=j;setJobs([j]);}, onUpdateJob:()=>{} });}
-  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:'New Order'}));
+  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:'New order'}));
   await user.click(screen.getByRole('combobox',{name:'Shipper'})); await user.click(screen.getByRole('option',{name:customers[0].name}));
   assert.equal(screen.queryByRole('combobox',{name:/Zone|Delivery zone/}),null);
   await user.clear(screen.getAllByLabelText('Stop address')[0]); await user.type(screen.getAllByLabelText('Stop address')[0],'100 Main St, Vancouver BC V6A 2S5');
@@ -465,7 +465,7 @@ test('zone-priced orders infer destination zones from postal codes without zone 
   await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1V4');
   assert.equal(screen.queryByText(/No pricing zone matches|Pricing zone:/),null);
   for (const [field, value] of [['quantity', '1'], ['weight', '22'], ['length', '15.7'], ['width', '11.8'], ['height', '11.8']]) await user.type(screen.getByLabelText(`Package 1 ${field}`), value);
-  await user.click(screen.getByRole('button',{name:'Create Order'}));
+  await user.click(screen.getByRole('button',{name:'Create order'}));
   assert.ok(created,notices.join(' ')); assert.equal(created.pricingInput.stops[1].zoneId,'zone_1'); assert.equal(created.pricing.status,'PRICED');
 });
 
@@ -549,6 +549,8 @@ test('driver details split into Details and Orders tabs without earnings', async
   await user.click(screen.getByRole('tab',{name:'Orders'}));
   const orders=screen.getByRole('region',{name:'Driver orders'});
   assert.match(orders.textContent!,/#990/); assert.match(orders.textContent!,/Acme/); assert.match(orders.textContent!,/#989/); assert.match(orders.textContent!,/2 orders/);
+  assert.equal(screen.queryByRole('button',{name:'Save driver'}),null);
+  await user.click(screen.getByRole('tab',{name:'Details'}));
   assert.ok(screen.getByRole('button',{name:'Save driver'}));
 });
 test('Monitor driver details has Details and Orders tabs', async()=>{
@@ -639,12 +641,12 @@ test('dispatcher completes an assigned order from order details after confirming
   function Host(){const [jobs,setJobs]=React.useState([job]);return React.createElement(React.Fragment,null,React.createElement(ConfirmDialogHost),
     React.createElement(MonitorOrderDetails,{job,jobs,drivers:[],onClose:()=>{},onEdit:()=>{},onUpdateJob:j=>{updated=j;setJobs([j]);},onNotification:m=>notices.push(m)}));}
   render(React.createElement(Host));
-  await user.click(screen.getByRole('button',{name:'Complete order'}));
+  await user.click(screen.getByRole('button',{name:'Complete'}));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Cancel'})); assert.equal(updated,undefined);
-  await user.click(screen.getByRole('button',{name:'Complete order'}));
+  await user.click(screen.getByRole('button',{name:'Complete'}));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Complete order'}));
   assert.equal(updated.lifecycleStatus,'COMPLETED'); assert.equal(updated.status,'completed'); assert.equal(updated.version,4); assert.match(notices.at(-1)!,/completed/);
-  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Complete order'}) === null, true, 'still present'));
+  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Complete'}) === null, true, 'still present'));
 });
 
 
@@ -658,14 +660,14 @@ test('dispatcher cancels an assigned order from order details after confirming',
   function Host(){const [jobs,setJobs]=React.useState([job]);return React.createElement(React.Fragment,null,React.createElement(ConfirmDialogHost),
     React.createElement(MonitorOrderDetails,{job,jobs,drivers:[],onClose:()=>{},onEdit:()=>{},onUpdateJob:j=>{updated=j;setJobs([j]);},onNotification:m=>notices.push(m)}));}
   render(React.createElement(Host));
-  await user.click(screen.getByRole('button',{name:'Cancel order'}));
+  await user.click(screen.getByRole('button',{name:'Cancel'}));
   const confirm=screen.getByRole('alertdialog'); assert.match(confirm.textContent!,/removed from its driver's route/);
   await user.click(within(confirm).getByRole('button',{name:'Keep order'})); assert.equal(updated,undefined);
-  await user.click(screen.getByRole('button',{name:'Cancel order'}));
+  await user.click(screen.getByRole('button',{name:'Cancel'}));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button',{name:'Cancel order'}));
   assert.equal(updated.lifecycleStatus,'CANCELLED'); assert.equal(updated.version,4); assert.match(notices.at(-1)!,/cancelled/);
-  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Cancel order'}) === null, true, 'still present'));
-  assert.equal(screen.queryByRole('button',{name:'Complete order'}),null);
+  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Cancel'}) === null, true, 'still present'));
+  assert.equal(screen.queryByRole('button',{name:'Complete'}),null);
 });
 
 test('shipper standing assignment round-trips and becomes a booking constraint', async()=>{

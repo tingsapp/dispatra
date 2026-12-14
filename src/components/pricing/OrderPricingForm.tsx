@@ -70,7 +70,8 @@ const newPackage = (): PricingPackageInput => ({
 /** 'Shipper, Load & Service' style section headings from the visible field groups. */
 const sectionName = (parts: string[]) => {
   const shown = parts.filter(Boolean);
-  return shown.length > 1 ? `${shown.slice(0, -1).join(', ')} & ${shown[shown.length - 1]}` : shown[0] ?? '';
+  const joined = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} & ${shown[shown.length - 1]}` : shown[0] ?? '';
+  return joined ? joined[0].toUpperCase() + joined.slice(1) : '';
 };
 
 /** Keep a typed decimal intact until blur; display stored package measurements to one decimal. */
@@ -232,14 +233,14 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
       {/* Shipper, service, vehicle */}
       <div className={sectionClass}>
         <div className="flex items-center justify-between mb-3">
-          <h4 className={sectionTitle}><Building2 className="w-3.5 h-3.5 text-slate-700" /><span>{loadSizes ? sectionName([customerMode === 'rateCard' ? 'Rate Card' : customerMode === 'self' ? '' : 'Shipper', 'Load', showService ? 'Service' : '', showVehicle ? 'Vehicle' : ''])
-            : customerMode === 'rateCard' ? 'Rate Card & Service' : customerMode === 'self' ? showVehicleSelection ? 'Service & Vehicle' : 'Service' : showVehicleSelection ? 'Shipper, Service & Vehicle' : 'Shipper & Service'}</span></h4>
+          <h4 className={sectionTitle}><Building2 className="w-3.5 h-3.5 text-slate-700" /><span>{loadSizes ? sectionName([customerMode === 'rateCard' ? 'Rate card' : customerMode === 'self' ? '' : 'Shipper', 'load', showService ? 'service' : '', showVehicle ? 'vehicle' : ''])
+            : customerMode === 'rateCard' ? 'Rate card & service' : customerMode === 'self' ? showVehicleSelection ? 'Service & vehicle' : 'Service' : showVehicleSelection ? 'Shipper, service & vehicle' : 'Shipper & service'}</span></h4>
         </div>
         <div className={`grid grid-cols-1 ${!loadSizes && showVehicleSelection && customerMode !== 'self' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
           {customerMode !== 'self' && <div>
             {customerMode === 'rateCard' ? <>
-              <label className={labelClass}>Rate Card</label>
-              <Select aria-label="Rate Card" className="w-full" value={value.rateCardOverrideId ?? ''} onValueChange={(v) => patch({ customerId: null, rateCardOverrideId: v || null })}
+              <label className={labelClass}>Rate card</label>
+              <Select aria-label="Rate card" className="w-full" value={value.rateCardOverrideId ?? ''} onValueChange={(v) => patch({ customerId: null, rateCardOverrideId: v || null })}
                 options={[{ value: '', label: 'Choose a rate card…' }, ...pricing.rateCards.filter(c => c.status === 'ACTIVE').map(c => c.pricingMethod === 'IMPORTED' ? { value: c.id, label: `${c.name} (external price only)`, disabled: true } : { value: c.id, label: c.name })]} />
             </> : <>
               <label className={labelClass}>Shipper</label>

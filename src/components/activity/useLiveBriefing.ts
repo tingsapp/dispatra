@@ -9,7 +9,8 @@ export const briefingKey = (slug: string) => ['operations', slug, 'briefing'] as
 export function useLiveBriefing(slug: string | undefined, reply: AssistantReply) {
   const { now } = useCompanyDay(reply.briefing?.time_zone ?? 'UTC');
   const query = useQuery({ queryKey: briefingKey(slug ?? ''), queryFn: () => operations.briefing(slug!), enabled: !!slug && !!reply.briefing,
-    refetchInterval: 60_000, refetchIntervalInBackground: false });
+    initialData: reply.briefing ? { briefing: reply.briefing, observed_at: reply.observed_at } : undefined,
+    staleTime: 60_000, refetchInterval: 60_000, refetchIntervalInBackground: false });
   const opening = reply.briefing ? { briefing: reply.briefing, observed_at: reply.observed_at } : undefined;
   const latest = query.data && (!opening || Date.parse(query.data.observed_at) >= Date.parse(opening.observed_at)) ? query.data : opening;
   const totals = latest && latest.briefing.day === companyDay(now, latest.briefing.time_zone) ? latest : undefined;

@@ -56,7 +56,7 @@ test('the default service is chosen in Service Level, not in Mailbox', async () 
     await user.click(await screen.findByRole('tab', { name: 'Mailbox' }));
     await screen.findByText('App password');
     assert.equal(screen.queryByText("Service when the email doesn't say"), null);
-    await user.click(screen.getByRole('tab', { name: 'Service Level' }));
+    await user.click(screen.getByRole('tab', { name: 'Service level' }));
     const economy = (await screen.findByText('Scheduled Economy')).closest('tr')!;
     assert.ok(economy.textContent!.includes('Default'));
     assert.equal(screen.queryByRole('button', { name: 'Set Scheduled Economy as default' }), null);
@@ -85,9 +85,9 @@ test('Extra time follows Accessorials and saves the free block and its charge', 
     assert.equal(minutes.value, '30'); assert.equal(amount.value, '50');
     assert.ok(screen.getByText(/No charge for the first 30 minutes at a stop, then \$50\.00 for each started 30 minutes\. Example: a 75-minute stop costs \$100\.00\./));
     await user.clear(minutes);
-    assert.equal((screen.getByRole('button', { name: 'Save Extra time' }) as HTMLButtonElement).disabled, true);
+    assert.equal((screen.getByRole('button', { name: 'Save extra time' }) as HTMLButtonElement).disabled, true);
     await user.type(minutes, '15'); await user.clear(amount); await user.type(amount, '25');
-    await user.click(screen.getByRole('button', { name: 'Save Extra time' }));
+    await user.click(screen.getByRole('button', { name: 'Save extra time' }));
     await waitFor(() => assert.equal(saved.length, 1));
     assert.equal(saved[0].extra_time_minutes, 15); assert.equal(saved[0].extra_time_amount, '25');
     await user.clear(amount); await user.type(amount, '0');
@@ -121,7 +121,7 @@ test('When to charge: rename, a carrier reason is never charged, add a custom re
     assert.equal(screen.queryByText('Carrier reasons are never charged.'), null);
     assert.equal(screen.getByRole('combobox', { name: 'Extra time for Freight not ready' }).hasAttribute('disabled'), true);
     await user.click(screen.getByRole('button', { name: 'Add reason' }));
-    const save = screen.getByRole('button', { name: 'Save Extra time' }) as HTMLButtonElement;
+    const save = screen.getByRole('button', { name: 'Save extra time' }) as HTMLButtonElement;
     assert.equal(save.disabled, true, 'a new reason needs a name');
     assert.deepEqual(names(), ['Freight not ready', 'Waiting for site staff', 'Damaged items', '']);
     // A platform reason's name is taken: every driver already has it.
@@ -157,9 +157,9 @@ test('Preferences sets the planned stop time for each load size', async () => {
     assert.deepEqual(['Small parcel (minutes)', 'LTL (minutes)', 'Full truckload (FTL) (minutes)'].map(label => (screen.getByLabelText(label) as HTMLInputElement).value), ['10', '20', '45']);
     await user.clear(ltl);
     assert.ok(screen.getByText('Enter whole minutes from 0 to 480.'));
-    assert.equal((screen.getByRole('button', { name: 'Save Preferences' }) as HTMLButtonElement).disabled, true);
+    assert.equal((screen.getByRole('button', { name: 'Save preferences' }) as HTMLButtonElement).disabled, true);
     await user.type(ltl, '25');
-    await user.click(screen.getByRole('button', { name: 'Save Preferences' }));
+    await user.click(screen.getByRole('button', { name: 'Save preferences' }));
     await waitFor(() => assert.equal(saved.length, 1));
     assert.equal(saved[0].stop_minutes_ltl, 25); assert.equal(saved[0].stop_minutes_ftl, 45);
   } finally { Object.assign(api, { companySettings: async () => settings }); }

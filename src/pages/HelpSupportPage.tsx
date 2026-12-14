@@ -1,382 +1,297 @@
-import { Button } from '../components/ui/button';
-import {
-CheckCircle2,
-ChevronDown,
-ChevronUp,
-FileText,
-HelpCircle,
-Keyboard,
-ExternalLink,
-Send
-} from 'lucide-react';
-import React,{ useState } from 'react';
+import React, { useMemo, useState } from 'react';
+import { BookOpen, CheckCircle2, ChevronDown, ExternalLink, HelpCircle, Mail, MessageSquare } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
-import { Select } from '../components/ui/Select';
+import { Button } from '../components/ui/button';
 import { SearchInput } from '../components/ui/SearchInput';
-import { loadBillingConfig } from '../lib/billingStorage';
-import { type Units } from '../lib/units';
+import { Select } from '../components/ui/Select';
 import type { Notify } from '../components/ui/popupFeedback';
+import { DISPATRA_CONTACT_EMAIL } from '../lib/dispatraContact';
+import { useWorkspaceAccount } from '../portal/WorkspaceAccount';
+import { HELP_GUIDES, HELP_TOPIC_OPTIONS, SUPPORT_PRIORITY_OPTIONS, SUPPORT_TOPIC_OPTIONS } from './helpContent';
 
 interface HelpSupportPageProps {
   onNotification?: Notify;
 }
 
-interface FAQItem {
-  id: string;
-  question: string;
-  category: 'optimization' | 'drivers' | 'fleet' | 'tracking' | 'exceptions';
-  categoryLabel: string;
-  answer: string;
-}
-
-const getFAQs = (units: Units): FAQItem[] => [
-  {
-    id: 'faq-1',
-    question: 'How does AI route optimization proposal work in Dispatra?',
-    category: 'optimization',
-    categoryLabel: 'Route Optimization',
-    answer:
-      'Dispatra groups pending delivery jobs into optimized multi-stop routes originating from your central hub (e.g. Metro Vancouver Hub). The optimizer runs asynchronously, calculating ETAs, distances, and driver workloads. Once generated, a proposal is presented for dispatcher review. Dispatchers can inspect assignments, adjust stops, and publish the route atomically. If road conditions or driver status changes in the interim, a 409 re-validation prompt ensures safety before committing.'
-  },
-  {
-    id: 'faq-2',
-    question: 'How should dispatchers resolve "At Risk" or "Late Start" exceptions?',
-    category: 'exceptions',
-    categoryLabel: 'Exceptions & Delays',
-    answer:
-      'When traffic bottlenecks, delayed loading, or driver slowdowns push expected delivery past the shipper promise window, Dispatra flags the job in the "Needs Attention" list. Dispatchers can click on the flagged job to view the recommended remedy (e.g., reassigning to an idle nearby driver). Approving the recommendation seamlessly updates the route ETA and alerts the driver. Drivers on duty receive updated stop orders on their mobile terminal.'
-  },
-  {
-    id: 'faq-3',
-    question: 'Which vehicle types does Dispatra use?',
-    category: 'fleet',
-    categoryLabel: 'Fleet & Capacities',
-    answer:
-      `Vehicle types describe the kind of vehicle used in Canadian and US moving and transportation: Cargo Van, Refrigerated Van, Cube Van, Box Truck, Refrigerated Truck, Flatbed Truck, Dry Van Trailer, Refrigerated Trailer and Flatbed Trailer. Size is not part of the type: each type carries typical max payload, pallet capacity and cargo dimensions that a vehicle can override, and refrigerated types tick Refrigeration on the vehicle. Manage them under Settings → Vehicle Types; registering a vehicle fills its capacity from the chosen type.`,
-  },
-  {
-    id: 'faq-4',
-    question: 'How do shippers track orders, and what can they see?',
-    category: 'tracking',
-    categoryLabel: 'Tracking & Privacy',
-    answer:
-      'Shippers sign in to their company portal and open Tracking below Orders, or select Track in order details. The search beside Notifications finds only their own orders by number, reference or address. The map displays their New, Assigned and In progress orders; selecting a search result or map marker shows progress, ETA, stops and timeline in one card. On a dedicated route, the live driver position can appear throughout the active route; on a shared route, it appears only when the driver is heading to one of that order’s stops. Other shippers’ stops, internal notes and private driver contact details are not exposed. Completed and cancelled orders keep their tracking history without a live location.'
-  },
-  {
-    id: 'faq-5',
-    question: 'What happens when a driver ends their shift or goes Off Duty?',
-    category: 'drivers',
-    categoryLabel: 'Drivers & Telemetry',
-    answer:
-      'Drivers control their duty status on their mobile app. When an active route is finished, a driver taps "End Duty". If any undelivered jobs remain on the route, Dispatra flags an operational exception for the dispatcher while respecting the driver’s device boundary. A driver’s GPS is not monitored while in Off-Duty state.'
-  },
-  {
-    id: 'faq-6',
-    question: 'What is the Proof of Delivery (POD) policy for unattended deliveries?',
-    category: 'exceptions',
-    categoryLabel: 'Exceptions & Delays',
-    answer:
-      'Every drop-off may be left unattended when nobody can receive it. The driver must confirm a safe placement and capture a photo of the parcel there; otherwise the recipient’s name and signature are required.'
-  }
-];
-
-export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({
-  onNotification
-}) => {
+export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification }) => {
+  const workspace = useWorkspaceAccount();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-  const [expandedFaqId, setExpandedFaqId] = useState<string | null>('faq-1');
+  const [expandedFaqId, setExpandedFaqId] = useState<string | null>(HELP_GUIDES[0].id);
 
-  // Support ticket form state
-  const [ticketSubject, setTicketSubject] = useState('');
-  const [ticketCategory, setTicketCategory] = useState('optimization');
-  const [ticketUrgency, setTicketUrgency] = useState('normal');
-  const [ticketMessage, setTicketMessage] = useState('');
-  const [submittedTicketId, setSubmittedTicketId] = useState<string | null>(null);
+  const [supportTopic, setSupportTopic] = useState<string>(SUPPORT_TOPIC_OPTIONS[0].value);
+  const [supportPriority, setSupportPriority] = useState<string>(SUPPORT_PRIORITY_OPTIONS[0].value);
+  const [subject, setSubject] = useState('');
+  const [details, setDetails] = useState('');
+  const [draftLink, setDraftLink] = useState<string | null>(null);
 
-  const filteredFaqs = getFAQs(loadBillingConfig().general).filter((faq) => {
-    const matchesCategory = selectedCategory === 'all' || faq.category === selectedCategory;
-    const matchesSearch =
-      faq.question.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      faq.answer.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      faq.categoryLabel.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const filteredFaqs = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return HELP_GUIDES.filter(faq => {
+      const matchesCategory = selectedCategory === 'all' || faq.category === selectedCategory;
+      const matchesSearch = !query
+        || faq.question.toLowerCase().includes(query)
+        || faq.answer.toLowerCase().includes(query)
+        || faq.categoryLabel.toLowerCase().includes(query);
+      return matchesCategory && matchesSearch;
+    });
+  }, [searchQuery, selectedCategory]);
 
-  const handleToggleFaq = (id: string) => {
-    setExpandedFaqId((prev) => (prev === id ? null : id));
+  const companyName = workspace?.settings.data.company_name || workspace?.account.organization?.name;
+  const signedInAs = workspace?.account.login_id;
+
+  const buildMailto = (nextSubject: string, nextDetails: string) => {
+    const header = [
+      companyName ? `Company: ${companyName}` : null,
+      signedInAs ? `Account: ${signedInAs}` : null,
+      `Topic: ${supportTopic}`,
+      `Priority: ${supportPriority}`,
+    ].filter(Boolean).join('\n');
+    const body = `${header}\n\n${nextDetails.trim()}`;
+    return `mailto:${DISPATRA_CONTACT_EMAIL}?subject=${encodeURIComponent(`[${supportPriority}] ${nextSubject.trim()}`)}&body=${encodeURIComponent(body)}`;
   };
 
-  const handleSubmitTicket = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!ticketSubject.trim() || !ticketMessage.trim()) {
-      onNotification?.('Please fill out the ticket subject and description', 'warning');
+  const handlePrepareEmail = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!subject.trim() || !details.trim()) {
+      onNotification?.('Enter a subject and details before contacting support.', 'warning');
       return;
     }
-
-    const randomId = `TK-${Math.floor(1000 + Math.random() * 9000)}`;
-    setSubmittedTicketId(randomId);
-    setTicketSubject('');
-    setTicketMessage('');
-    onNotification?.(`Support ticket ${randomId} submitted to Dispatra Engineering`, 'success');
+    setDraftLink(buildMailto(subject, details));
+    onNotification?.(`Support email draft ready for ${DISPATRA_CONTACT_EMAIL}.`, 'success');
   };
+
+  const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all');
 
   return (
     <div className="app-page app-page-reading h-full w-full flex flex-col overflow-hidden font-sans">
-      {/* HEADER BAR */}
-      <PageHeader title="Help & Support" description="Operational guides, troubleshooting and support." actions={<>
+      <PageHeader
+        title="Help & support"
+        description="Operational guides, common questions and ways to reach Dispatra."
+        actions={(
+          <Button asChild>
+            <a href="/contact">
+              <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Message Dispatra</span>
+            </a>
+          </Button>
+        )}
+      />
+
+      <main className="page-content flex-1 overflow-y-auto py-6 space-y-6">
+        {/* QUICK SUPPORT CHANNELS */}
+        <section aria-label="Support channels" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <a
             href="/contact"
-            className="app-action app-secondary"
+            className="group rounded-xl border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 hover:bg-slate-50/50 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
           >
-            <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
-            <span>Contact Dispatra</span>
+            <div className="mb-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+              <MessageSquare className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="text-sm font-medium text-slate-900">Support chat</div>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Message the Dispatra team on our contact page.</p>
           </a>
-      </>} />
 
-      {/* MAIN CONTAINER */}
-      <main className="page-content flex-1 overflow-y-auto py-6 space-y-6">
-        {/* SYSTEM STATUS BANNER */}
-        <div className="app-panel app-panel-plain flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <div>
-              <div className="text-sm font-medium text-slate-900 flex flex-wrap items-center gap-2">
-                <span>All Dispatra Systems Operational</span>
-                <span className="text-xs bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.2 rounded-sm font-medium">
-                  99.98% Uptime
-                </span>
-              </div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                Route Optimizer • Google Maps • SMS Notifications • Public Tracking API
-              </div>
+          <a
+            href="/docs/integrations"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group rounded-xl border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 hover:bg-slate-50/50 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
+          >
+            <div className="mb-2.5 flex items-center justify-between">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+                <BookOpen className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <ExternalLink className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
             </div>
-          </div>
-          <span className="text-xs text-slate-400">
-            Last checked: Live continuous
-          </span>
-        </div>
-
-        {/* SEARCH & TOPIC FILTER */}
-        <div className="flex items-center gap-3">
-          <SearchInput aria-label="Search help articles" placeholder="Search…"
-            value={searchQuery} onChange={setSearchQuery} className="min-w-0 flex-1" />
-          <Select aria-label="Help topic" value={selectedCategory} onValueChange={setSelectedCategory}
-            align="end" className="w-36 sm:w-56 shrink-0" options={[
-              { value: 'all', label: 'All Topics' },
-              { value: 'optimization', label: 'Route Optimization' },
-              { value: 'exceptions', label: 'Exceptions & Delays' },
-              { value: 'fleet', label: 'Fleet & Capacities' },
-              { value: 'tracking', label: 'Tracking & Privacy' },
-              { value: 'drivers', label: 'Drivers & Telemetry' }
-            ]} />
-        </div>
-
-        {/* FAQS ACCORDION */}
-        <div className="app-panel app-panel-plain overflow-hidden">
-          <div className="pb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="app-section-title text-slate-900 flex items-center gap-2">
-              <FileText className="w-4 h-4 text-slate-500" />
-              <span>Standard Operational Guides ({filteredFaqs.length})</span>
-            </h2>
-            <span className="text-xs text-slate-400">
-              Click any question to expand
-            </span>
-          </div>
-
-          {filteredFaqs.length === 0 ? (
-            <div className="py-6 text-center space-y-2">
-              <HelpCircle className="w-8 h-8 text-slate-300 mx-auto" />
-              <div className="text-xs font-medium text-slate-700">No matching articles found</div>
-              <p className="text-xs text-slate-500">
-                Try searching with different terms or submit a direct question to the dispatch desk below.
-              </p>
+            <div className="text-sm font-medium text-slate-900">
+              Integrations &amp; API guide<span className="sr-only"> (opens in a new tab)</span>
             </div>
-          ) : (
-            filteredFaqs.map((faq) => {
-              const isExpanded = expandedFaqId === faq.id;
-              return (
-                <div key={faq.id} className="transition-colors">
-                  <button
-                    type="button"
-                    onClick={() => handleToggleFaq(faq.id)}
-                    aria-expanded={isExpanded} aria-controls={`help-answer-${faq.id}`}
-                    className="w-full py-4 text-left flex items-start justify-between gap-4 hover:bg-slate-50/80 transition-colors"
-                  >
-                    <div className="space-y-1">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-medium bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md border border-slate-200">
-                          {faq.categoryLabel}
+            <p className="mt-1 text-xs leading-5 text-slate-500">Connect an external TMS, configure webhooks and review API docs.</p>
+          </a>
+
+          <a
+            href={`mailto:${DISPATRA_CONTACT_EMAIL}`}
+            className="group rounded-xl border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 hover:bg-slate-50/50 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
+          >
+            <div className="mb-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
+              <Mail className="h-4 w-4" aria-hidden="true" />
+            </div>
+            <div className="text-sm font-medium text-slate-900">Email support</div>
+            <p className="mt-1 text-xs leading-5 text-slate-500 truncate">{DISPATRA_CONTACT_EMAIL}</p>
+          </a>
+        </section>
+
+        {/* OPERATIONAL GUIDES */}
+        <section aria-labelledby="help-guides-heading" className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+            <SearchInput
+              aria-label="Search help articles"
+              placeholder="Search guides and answers…"
+              value={searchQuery}
+              onChange={setSearchQuery}
+              className="min-w-0 flex-1"
+            />
+            <Select
+              aria-label="Help topic"
+              value={selectedCategory}
+              onValueChange={setSelectedCategory}
+              align="end"
+              className="w-full sm:w-52 shrink-0"
+              options={[...HELP_TOPIC_OPTIONS]}
+            />
+          </div>
+
+          <div className="rounded-xl border border-slate-200/90 bg-white overflow-hidden">
+            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+              <h2 id="help-guides-heading" className="app-section-title text-slate-900">
+                Operational guides ({filteredFaqs.length})
+              </h2>
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() => { setSearchQuery(''); setSelectedCategory('all'); }}
+                  className="text-xs font-medium text-app-accent hover:underline"
+                >
+                  Reset filters
+                </button>
+              )}
+            </div>
+
+            {filteredFaqs.length === 0 ? (
+              <div className="px-5 py-10 text-center space-y-2">
+                <HelpCircle className="w-7 h-7 text-slate-300 mx-auto" aria-hidden="true" />
+                <p className="text-sm font-medium text-slate-800">No matching articles found</p>
+                <p className="text-xs text-slate-500">
+                  Try another search term, switch topics or reach out to Dispatra below.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {filteredFaqs.map(faq => {
+                  const isExpanded = expandedFaqId === faq.id;
+                  return (
+                    <div key={faq.id}>
+                      <button
+                        type="button"
+                        onClick={() => setExpandedFaqId(prev => (prev === faq.id ? null : faq.id))}
+                        aria-expanded={isExpanded}
+                        aria-controls={`help-answer-${faq.id}`}
+                        className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-app-accent"
+                      >
+                        <span className="text-sm font-medium text-slate-900">{faq.question}</span>
+                        <span className="flex items-center gap-3 shrink-0">
+                          <span className="hidden sm:inline text-xs text-slate-400">{faq.categoryLabel}</span>
+                          <ChevronDown
+                            className={`h-4 w-4 text-slate-400 transition-transform duration-150 ${isExpanded ? 'rotate-180 text-slate-700' : ''}`}
+                            aria-hidden="true"
+                          />
                         </span>
-                      </div>
-                      <div className="text-sm font-medium text-slate-900">
-                        {faq.question}
-                      </div>
-                    </div>
-                    <div className="pt-1 text-slate-400">
-                      {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-slate-700" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4" />
+                      </button>
+                      {isExpanded && (
+                        <div id={`help-answer-${faq.id}`} className="px-5 pb-5 pt-0.5 text-sm leading-6 text-slate-600">
+                          {faq.answer}
+                        </div>
                       )}
                     </div>
-                  </button>
-
-                  {isExpanded && (
-                    <div id={`help-answer-${faq.id}`} className="pb-4 pt-1 text-sm text-slate-600 leading-relaxed">
-                      {faq.answer}
-                    </div>
-                  )}
-                </div>
-              );
-            })
-          )}
-        </div>
-
-        {/* KEYBOARD SHORTCUTS REFERENCE */}
-        <div className="app-panel app-panel-plain space-y-3">
-          <div className="flex items-center gap-2">
-            <Keyboard className="w-4 h-4 text-slate-600" />
-            <h3 className="app-section-title text-slate-900">
-              Monitor Keyboard Shortcuts
-            </h3>
+                  );
+                })}
+              </div>
+            )}
           </div>
+        </section>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 text-xs">Recenter Map</span>
-              <kbd className="px-2 py-0.5 bg-white border border-slate-200 rounded-sm text-xs font-mono text-slate-800 shadow-2xs">
-                M
-              </kbd>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 text-xs">Close Overlay</span>
-              <kbd className="px-2 py-0.5 bg-white border border-slate-200 rounded-sm text-xs font-mono text-slate-800 shadow-2xs">
-                Esc
-              </kbd>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 text-xs">Toggle Telemetry</span>
-              <kbd className="px-2 py-0.5 bg-white border border-slate-200 rounded-sm text-xs font-mono text-slate-800 shadow-2xs">
-                Space
-              </kbd>
-            </div>
-
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-600 text-xs">Quick Search</span>
-              <kbd className="px-2 py-0.5 bg-white border border-slate-200 rounded-sm text-xs font-mono text-slate-800 shadow-2xs">
-                /
-              </kbd>
-            </div>
-          </div>
-        </div>
-
-        {/* SUBMIT SUPPORT TICKET FORM */}
-        <div className="app-panel app-panel-plain space-y-5">
-          <div className="space-y-1">
-            <h3 className="app-section-title text-slate-900">
-              Submit a Dispatch Incident / Support Ticket
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Escalate technical issues or dispatch questions directly to Dispatra tier-2 engineering.
+        {/* CONTACT SUPPORT FORM */}
+        <section aria-labelledby="help-contact-heading" className="rounded-xl border border-slate-200/90 bg-white p-6 space-y-5">
+          <div>
+            <h2 id="help-contact-heading" className="app-section-title text-slate-900">Send a support request</h2>
+            <p className="mt-1 text-xs text-slate-500">
+              Prepare an email to {DISPATRA_CONTACT_EMAIL} with your workspace details, or message us on the contact page.
             </p>
           </div>
 
-          {submittedTicketId && (
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <div className="text-xs font-medium text-emerald-900">
-                  Ticket #{submittedTicketId} Registered
+          {draftLink && (
+            <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-start gap-2.5 text-xs text-emerald-900">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
+                <div>
+                  <p className="font-medium">Support email draft prepared</p>
+                  <p className="mt-0.5 text-emerald-800">Open your email app to send it to {DISPATRA_CONTACT_EMAIL}.</p>
                 </div>
-                <p className="text-xs text-emerald-800">
-                  Our operations engineer on duty has been notified. Expected response within 10 minutes.
-                </p>
               </div>
+              <Button asChild size="sm" variant="outline" className="shrink-0 bg-white">
+                <a href={draftLink}><Mail className="h-3.5 w-3.5" aria-hidden="true" />Open email draft</a>
+              </Button>
             </div>
           )}
 
-          <form onSubmit={handleSubmitTicket} className="space-y-4">
+          <form onSubmit={handlePrepareEmail} className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="app-label">
-                  Category
-                </label>
+                <label className="app-label">Topic</label>
                 <Select
-                  aria-label="Ticket category"
+                  aria-label="Support topic"
                   className="w-full"
-                  value={ticketCategory}
-                  onValueChange={setTicketCategory}
-                  options={[
-                    { value: 'optimization', label: 'Route Optimizer / Proposal Anomaly' },
-                    { value: 'telemetry', label: 'Driver App GPS / Telemetry Connectivity' },
-                    { value: 'pricing', label: 'Services, Accessorials & Pricing' },
-                    { value: 'tracking', label: 'Shipper Tracking Link' },
-                    { value: 'account', label: 'Account & Dispatch Permissions' }
-                  ]}
+                  value={supportTopic}
+                  onValueChange={setSupportTopic}
+                  options={[...SUPPORT_TOPIC_OPTIONS]}
                 />
               </div>
-
               <div>
-                <label className="app-label">
-                  Urgency Level
-                </label>
+                <label className="app-label">Priority</label>
                 <Select
-                  aria-label="Urgency level"
+                  aria-label="Priority"
                   className="w-full"
-                  value={ticketUrgency}
-                  onValueChange={setTicketUrgency}
-                  options={[
-                    { value: 'normal', label: 'Normal (Inquiry / Non-blocking)' },
-                    { value: 'high', label: 'High (Active Delivery Delayed)' },
-                    { value: 'urgent', label: 'Critical (Active Route Blocked)' }
-                  ]}
+                  value={supportPriority}
+                  onValueChange={setSupportPriority}
+                  options={[...SUPPORT_PRIORITY_OPTIONS]}
                 />
               </div>
             </div>
 
             <div>
-              <label className="app-label">
-                Issue Summary / Subject
-              </label>
+              <label htmlFor="help-support-subject" className="app-label">Subject</label>
               <input
+                id="help-support-subject"
                 type="text"
-                value={ticketSubject}
-                onChange={(e) => setTicketSubject(e.target.value)}
-                placeholder="Brief summary of the dispatch anomaly or question"
+                value={subject}
+                onChange={e => { setSubject(e.target.value); setDraftLink(null); }}
+                placeholder="Short summary of your question or issue"
                 className="app-input w-full"
               />
             </div>
 
             <div>
-              <label className="app-label">
-                Detailed Description & Context
-              </label>
+              <label htmlFor="help-support-details" className="app-label">Details</label>
               <textarea
+                id="help-support-details"
                 rows={4}
-                value={ticketMessage}
-                onChange={(e) => setTicketMessage(e.target.value)}
-                placeholder="Include driver IDs, job numbers (#461), or specific error messages encountered..."
-                className="app-input w-full resize-none"
+                value={details}
+                onChange={e => { setDetails(e.target.value); setDraftLink(null); }}
+                placeholder="Include order numbers, driver or vehicle IDs, and what you expected to happen."
+                className="app-input w-full resize-y"
               />
             </div>
 
-            <div className="flex items-center justify-between pt-2">
-              <span className="text-xs text-slate-400">
-                Logged under dispatcher session: Sarah K.
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <span className="text-xs text-slate-500">
+                {signedInAs ? `Signed in as ${signedInAs}` : `Support email: ${DISPATRA_CONTACT_EMAIL}`}
               </span>
-              <Button
-                type="submit"
-                className="app-action app-primary flex items-center gap-1.5 px-4 py-2 text-xs font-medium bg-slate-900 hover:bg-black text-white rounded-full transition-colors shadow-xs"
-              >
-                <Send className="w-3.5 h-3.5" />
-                <span>Submit Ticket</span>
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button asChild variant="outline">
+                  <a href="/contact">
+                    <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Contact page</span>
+                  </a>
+                </Button>
+                <Button type="submit">
+                  <Mail className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Prepare email</span>
+                </Button>
+              </div>
             </div>
           </form>
-        </div>
+        </section>
       </main>
     </div>
   );

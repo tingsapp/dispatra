@@ -35,7 +35,7 @@ async function openOrder(drivers: ReturnType<typeof setup>['drivers']) {
   let created: Job | undefined;
   const notices: string[] = [];
   render(React.createElement(JobsPage, { jobs: [], drivers, onSelectJob: () => {}, onUpdateJob: () => {}, onCreateJob: job => { created = job; }, onNotification: message => notices.push(message) }));
-  await user.click(screen.getByRole('button', { name: 'New Order' }));
+  await user.click(screen.getByRole('button', { name: 'New order' }));
   await user.click(screen.getByRole('combobox', { name: 'Shipper' }));
   await user.click(screen.getAllByRole('option')[1]);
   await user.clear(screen.getAllByLabelText('Stop address')[0]);
@@ -56,7 +56,7 @@ test('new order suggests the smallest vehicle type the load fits and saves witho
   const view = await openOrder(drivers);
   assert.equal(required(), 'Cargo Van');
   assert.match(vehicleRow(), /Cargo Van \(no surcharge\)\$0\.00/);
-  await view.user.click(screen.getByRole('button', { name: 'Create Order' }));
+  await view.user.click(screen.getByRole('button', { name: 'Create order' }));
   const order = view.created();
   assert.ok(order, view.notices.join(' '));
   assert.equal(order.pricingInput?.vehicleId, 'veh_1_ton');
@@ -72,7 +72,7 @@ test('choosing a driver never changes the required vehicle or the price; a large
   await view.user.click(screen.getByRole('combobox', { name: 'Vehicle type' }));
   await view.user.click(screen.getByRole('option', { name: 'Cube Van' }));
   assert.match(vehicleRow(), /Cube Van\$25\.00/);
-  await view.user.click(screen.getByRole('button', { name: 'Create Order' }));
+  await view.user.click(screen.getByRole('button', { name: 'Create order' }));
   const order = view.created();
   assert.ok(order, view.notices.join(' '));
   assert.equal(order.assignedDriverId, drivers[1].id);
@@ -86,11 +86,11 @@ test('a refrigerated requirement needs a truck with refrigeration', async () => 
   await view.user.click(screen.getByRole('combobox', { name: 'Vehicle type' }));
   await view.user.click(screen.getByRole('option', { name: 'Refrigerated Van' }));
   await chooseDriver(view, new RegExp(drivers[0].name));
-  await view.user.click(screen.getByRole('button', { name: 'Create Order' }));
+  await view.user.click(screen.getByRole('button', { name: 'Create order' }));
   assert.equal(view.created(), undefined);
   assert.match(view.notices.at(-1)!, /needs refrigeration for the required Refrigerated Van/);
   await chooseDriver(view, new RegExp(drivers[1].name));
-  await view.user.click(screen.getByRole('button', { name: 'Create Order' }));
+  await view.user.click(screen.getByRole('button', { name: 'Create order' }));
   assert.equal(view.created()?.assignedDriverId, drivers[1].id, view.notices.join(' '));
 });
 test('a driver with no attached vehicle cannot be assigned on a new order', async () => {
@@ -98,7 +98,7 @@ test('a driver with no attached vehicle cannot be assigned on a new order', asyn
   const driver = { ...drivers[0], currentVehicleId: null };
   const view = await openOrder([drivers[1], driver]);
   await chooseDriver(view, new RegExp(driver.name));
-  await view.user.click(screen.getByRole('button', { name: 'Create Order' }));
+  await view.user.click(screen.getByRole('button', { name: 'Create order' }));
   assert.equal(view.created(), undefined);
   assert.match(view.notices.at(-1)!, /current fleet vehicle on the driver profile/);
 });

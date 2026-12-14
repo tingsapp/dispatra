@@ -19,9 +19,9 @@ export function CompanyDetailPage({ id, initialTab, onBack }: { id: string; init
   return <div className="min-w-0 space-y-6">
     <QueryState query={query} loading="Loading company…" />
     <ListSummary label="Company totals" items={[
-      { label: 'Total Shippers', value: company.shipper_count, icon: UsersRound },
-      { label: 'Total Drivers', value: company.driver_count, icon: Truck },
-      { label: 'Total Orders', value: company.order_count, icon: Package },
+      { label: 'Total shippers', value: company.shipper_count, icon: UsersRound },
+      { label: 'Total drivers', value: company.driver_count, icon: Truck },
+      { label: 'Total orders', value: company.order_count, icon: Package },
     ]} />
     <p className="text-sm"><span className="text-app-muted">Plan: </span><span className="font-medium">{companyPlanLabel(company.tms_workspace)}</span></p>
     <Tabs label="Company administration" initialActiveId={initialTab === 'payment-method' ? 'subscription' : initialTab} items={[

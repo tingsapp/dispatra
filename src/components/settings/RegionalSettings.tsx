@@ -7,7 +7,7 @@ const TIME_ZONES = ['America/Vancouver', 'America/Edmonton', 'America/Winnipeg',
 export function RegionalSettings({ editor }: { editor: Pick<BillingEditor, 'config' | 'patch'> }) {
   const { config, patch } = editor;
   return <section className={`${cardClass} app-panel-plain`} aria-labelledby="regional-settings-heading">
-    <h2 id="regional-settings-heading" className="app-section-title text-slate-900">Regional Preferences</h2>
+    <h2 id="regional-settings-heading" className="app-section-title text-slate-900">Regional preferences</h2>
     <p className="text-xs text-slate-500 mt-0.5 mb-4">
       Set your organization's timezone and display units. Existing prices stay the same.
     </p>
@@ -34,7 +34,7 @@ export function RegionalSettings({ editor }: { editor: Pick<BillingEditor, 'conf
     </div>
     <div className="mt-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-3">
       <div>
-        <label className={labelClass}>Distance Unit</label>
+        <label className={labelClass}>Distance unit</label>
         <Select
           aria-label="Distance unit"
           className="w-full"
@@ -47,7 +47,7 @@ export function RegionalSettings({ editor }: { editor: Pick<BillingEditor, 'conf
         />
       </div>
       <div>
-        <label className={labelClass}>Weight Unit</label>
+        <label className={labelClass}>Weight unit</label>
         <Select
           aria-label="Weight unit"
           className="w-full"
@@ -60,7 +60,7 @@ export function RegionalSettings({ editor }: { editor: Pick<BillingEditor, 'conf
         />
       </div>
       <div>
-        <label className={labelClass}>Dimension Unit</label>
+        <label className={labelClass}>Dimension unit</label>
         <Select
           aria-label="Dimension unit"
           className="w-full"

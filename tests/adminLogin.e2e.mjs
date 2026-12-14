@@ -8,9 +8,10 @@ assert.ok(process.env.E2E_OWNER_PASSWORD, 'Provide the disposable owner password
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
   for (const [path, destination, title] of [
-    ['/admin', '/admin/companies', 'Companies'],
-    ['/admin/login', '/admin/companies', 'Companies'],
-    ['/platform/login', '/admin/companies', 'Companies'],
+    ['/admin', '/admin/monitor', 'One connected machine.'],
+    ['/admin/login', '/admin/monitor', 'One connected machine.'],
+    ['/platform/login', '/admin/monitor', 'One connected machine.'],
+    ['/admin/companies', '/admin/companies', 'Companies'],
     ['/admin/billing', '/admin/billing', 'Subscription'],
     ['/admin/revenue', '/admin/revenue', 'Revenue'],
     ['/admin/profile', '/admin/profile', 'Profile'],

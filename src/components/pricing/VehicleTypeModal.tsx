@@ -48,7 +48,7 @@ export function VehicleTypeModal({ initialVehicle, onSave, onClose }: { initialV
     });
   };
   return <Dialog size="form" onClose={onClose}>
-    <DialogHeader onClose={onClose} closeLabel="Close vehicle type form" title={initialVehicle ? 'Edit Vehicle Type' : 'Add Vehicle Type'} description="Capacity, cargo size and outside dimensions." />
+    <DialogHeader onClose={onClose} closeLabel="Close vehicle type form" title={initialVehicle ? 'Edit vehicle type' : 'Add vehicle type'} description="Capacity, cargo size and outside dimensions." />
     <form onSubmit={event => { event.preventDefault(); void saveAction.run(() => submit(event)); }} noValidate className="app-dialog-body space-y-4">
       <label className="block"><span className="app-label">Name</span><input className="app-input w-full" aria-label="Name" required value={draft.name ?? ''} onChange={event => patch({ name: event.target.value })} placeholder="e.g. 16ft Cube Truck" /></label>
       <fieldset><legend className="app-label">Offered for</legend><div className="flex flex-wrap gap-x-5 gap-y-2">
@@ -66,7 +66,7 @@ export function VehicleTypeModal({ initialVehicle, onSave, onClose }: { initialV
       <TruckRoutingFields value={draft.truckRouting!} onChange={truckRouting => patch({ truckRouting })} units={units} />
       <label className="block sm:max-w-xs"><span className="app-label">Surcharge ($)</span><input className="app-input w-full" aria-label="Surcharge ($)" type="number" min="0" step="0.01" value={draft.baseSurcharge ?? 0} onChange={event => patch({ baseSurcharge: event.target.value === '' ? 0 : Number(event.target.value) })} /><span className="mt-1 block text-xs text-slate-500">Added to the quote when an order requires this vehicle type and its rate card applies vehicle surcharges.</span></label>
       {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
-      <div data-popup-actions className="flex flex-wrap items-center justify-end gap-2 pt-2"><Button loading={saveAction.pending} type="submit">{initialVehicle ? 'Save Changes' : 'Add Vehicle Type'}</Button></div>
+      <div data-popup-actions className="flex flex-wrap items-center justify-end gap-2 pt-2"><Button loading={saveAction.pending} type="submit">{initialVehicle ? 'Save changes' : 'Add vehicle type'}</Button></div>
     </form>
   </Dialog>;
 }

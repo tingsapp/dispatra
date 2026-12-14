@@ -9,5 +9,5 @@ export function HomeQuestions() {
   </section>;
 }
 export function HomeClosing() {
-  return <section aria-labelledby="home-closing-title" className="home-closing"><div className="home-section"><h2 id="home-closing-title">Put Dispatra to work</h2><p>Let Dispatra assign the orders and optimize the routes.<br />Keep your team focused on deliveries.</p><div className="home-closing-actions"><Button asChild className="hero-get-started"><a href="/plans"><span>Get Started</span><span className="hero-get-started-icon"><ArrowUpRight className="size-4" aria-hidden="true" /></span></a></Button></div></div></section>;
+  return <section aria-labelledby="home-closing-title" className="home-closing"><div className="home-section"><h2 id="home-closing-title">Put Dispatra to work</h2><p>Let Dispatra assign the orders and optimize the routes.<br />Keep your team focused on deliveries.</p><div className="home-closing-actions"><Button asChild className="hero-get-started"><a href="/plans"><span>Get started</span><span className="hero-get-started-icon"><ArrowUpRight className="size-4" aria-hidden="true" /></span></a></Button></div></div></section>;
 }

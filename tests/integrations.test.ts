@@ -302,8 +302,8 @@ test('collapsed sidebar opens Integration in the account menu', async () => {
   render(React.createElement(Harness));
   assert.equal(screen.queryByRole('button', { name: 'Integrations' }), null);
   assert.ok(screen.getByRole('switch', { name: 'Auto dispatch' }));
-  assert.equal(screen.getByRole('button', { name: 'Dispatcher Account' }).getAttribute('title'), 'Dispatcher Account');
-  await user.click(screen.getByRole('button', { name: 'Dispatcher Account' }));
+  assert.equal(screen.getByRole('button', { name: 'Dispatcher account' }).getAttribute('title'), 'Dispatcher account');
+  await user.click(screen.getByRole('button', { name: 'Dispatcher account' }));
   assert.equal(screen.getByRole('menuitem', { name: 'Integration' }).getAttribute('data-active'), 'true');
   await user.click(screen.getByRole('menuitem', { name: 'Integration' }));
   assert.equal(destination, 'integrations');
@@ -322,7 +322,7 @@ test('TMS workspace uses the account menu for Integration, Subscription and guar
   assert.deepEqual(within(screen.getByRole('navigation')).getAllByRole('button').map(button => button.textContent), ['Profile', 'Help']);
   await user.click(screen.getByRole('switch', { name: 'Auto dispatch' })); assert.deepEqual(modes, ['AUTO']);
   for (const label of ['Profile', 'Help']) await user.click(screen.getByRole('button', { name: label }));
-  await user.click(screen.getByRole('button', { name: 'Dispatcher Account' }));
+  await user.click(screen.getByRole('button', { name: 'Dispatcher account' }));
   assert.deepEqual(screen.getAllByRole('menuitem').map(item => item.textContent), ['Profile', 'Subscription', 'Integration', 'Help', 'Logout']);
   await user.click(screen.getByRole('menuitem', { name: 'Integration' }));
   await user.click(screen.getByRole('button',{name:'Dispatra, Monitor'}));
@@ -331,7 +331,7 @@ test('TMS workspace uses the account menu for Integration, Subscription and guar
   const guard = (event: Event) => { event.preventDefault(); proceed = (event as CustomEvent).detail.proceed; };
   window.addEventListener(SETTINGS_NAVIGATION_EVENT, guard);
   try {
-    await user.click(screen.getByRole('button', { name: 'Dispatcher Account' }));
+    await user.click(screen.getByRole('button', { name: 'Dispatcher account' }));
     await user.click(screen.getByRole('menuitem', { name: 'Logout' }));
     assert.equal(logouts, 0);
     proceed(); assert.equal(logouts, 1);

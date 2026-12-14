@@ -38,7 +38,7 @@ try {
   await page.getByRole('heading', {name:'Sign in',exact:true}).waitFor();
   await page.goBack();
   await page.waitForURL(origin + '/');
-  await page.getByRole('link', { name: 'Get Started', exact: true }).click();
+  await page.getByRole('link', { name: 'Get started', exact: true }).click();
   await page.waitForURL(origin + '/plans');
   await page.getByRole('heading', { name: 'TMS + Smart Dispatching' }).waitFor();
   await page.getByRole('button', { name: 'Start free trial', exact: true }).click();

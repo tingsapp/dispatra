@@ -33,7 +33,7 @@ export function DriverAssignmentMenu({ drivers, requestedId, requiredId, notes, 
   const changeOpen = (next: boolean) => { if (!next) setSearch(''); onOpenChange(next); };
   const select = (driverId: string) => void action.run(async () => { if (await onSelect(driverId) !== false) changeOpen(false); }, driverId);
   return <FloatingPanel open={open} onOpenChange={changeOpen} label="Assign driver" size="rich" dismissible={!action.pending}
-    trigger={<Button type="button" variant="outline" size="sm"><User aria-hidden="true" />Assign Driver</Button>}>
+    trigger={<Button type="button" variant="outline" size="sm"><User aria-hidden="true" />Assign driver</Button>}>
     <p className="px-3 py-2 text-xs text-app-muted">Select driver{drivers.length ? ` · ${drivers.length}` : ''}</p>
     {drivers.length >= SEARCH_MIN_DRIVERS && <div className="px-1.5 pb-1.5"><SearchInput value={search} onChange={setSearch} placeholder="Search drivers..." aria-label="Search drivers"
       inputProps={{ onKeyDown: event => { if (event.key !== 'ArrowDown') return; event.preventDefault(); event.currentTarget.closest('[role="dialog"]')?.querySelector<HTMLButtonElement>('[data-menu-item]:not(:disabled)')?.focus(); } }} /></div>}

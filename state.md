@@ -1,3 +1,33 @@
+2026-12-14 Platform admin login, `/admin`/`/platform` roots, and clicking the Dispatra logo (expanded or collapsed) now navigate to `/admin/monitor` (`adminRoutes.ts`, `PortalApp.tsx`, `AdminPortal.tsx`); removed the outer page card frame across all admin pages (`workspace-panels.css`, `PortalShell.tsx`, `spec.md`), with Monitor's dot-pattern canvas spanning full viewport beneath the floating sidebar.
+Checks: `npm run lint` ok; `agentMonitor`/`appearance`/`adminIntegrations`/`companyPayments` 54/54, `platformAdmin` 40/41 (1 pre-existing sentence-case failure on `CompanyDetailPage` `'Total shippers'`); `npm run build` ok; Playwright visual check on `/admin/monitor`, `/admin/companies`, and `/admin/billing` at 1440px and 390px.
+
+
+2026-12-14 Fixed the public `/plans` plan-card `Contact now` buttons (`SignupPage.tsx`, `public-pages.css`): removed `w-full` so the `hero-get-started` pill keeps its content width with the circular arrow icon seated in the right endcap, matched its typography to the other public CTAs, and added `flex-shrink: 0` to `.hero-get-started-icon`.
+Checks: `npm run lint` ok; `tests/signup.test.ts` and `tests/publicNavigation.test.tsx` (31/31); `npm run build` ok; visual check on built `/plans` at 1440px and 390px.
+
+
+2026-12-14 Simplified driver portal order details (`DriverOrderDialog.tsx`, `driverAppLaunch.ts`, `DriverPortal.tsx`, `DriverDashboard.tsx`): Start route now attempts to launch the native Dispatra Driver app (`dispatra-driver://order/{id}?company={slug}`) instead of starting a route in the browser, displays a download-and-install prompt when the app is not detected, and removes inline route-execution controls (moved dashboard POD controls into `DriverStopProofDialog.tsx`).
+Checks: `npm run lint` ok; driverPortal 23/23, dialogDismissal 21/21; `npm run build` ok.
+
+
+2026-12-14 Shipper and Driver portal Orders list row details buttons now use `EllipsisVertical` (vertical dots) instead of `ChevronRight` (`ShipperOrders.tsx`, `DriverPortal.tsx`).
+Checks: `npm run lint` ok; shipperOrders 15/15, driverPortal 23/23; `npm run build` ok.
+
+2026-12-14 Refined dispatcher Help & support (`HelpSupportPage.tsx`, `helpContent.ts`): removed fake uptime/ticket/shortcut prototype blocks and hardcoded "Sarah K.", added a 3-card support channel strip (Support chat & Message Dispatra navigating to `/contact`, Integrations & API guide, email), restyled Operational guides as a clean divided accordion with up-to-date copy, and replaced the mock ticket form with a real pre-filled support email builder.
+Checks: `npm run lint` ok; appearance 12/12; `npm run build` ok.
+
+2026-12-14 Standardized UI button labels, dialog/page titles, tabs, table headers, and form labels across the web client to Sentence case (keeping proper nouns/acronyms like Dispatra, Monitor, GPS, TMS, API, GST/HST, ETA intact), and updated matching unit and E2E test selectors.
+Checks: `npm run lint` ok; all 22 affected unit test suites pass (415/415); `npm run build` ok.
+
+2026-12-14: Monitor briefing avoids an immediate duplicate GET; secure chat handoffs link to the matching workspace form, including Profile Security.
+Checks: focused activityFeed test, npm run lint and npm run build passed.
+
+2026-12-14 Moved "Locate on Monitor" from Driver details (`DriversPage`) to Vehicle details (`VehiclesPage`, active vehicles only), wired Monitor vehicle focus (`App.tsx`, `GoogleMonitorMap`, `GoogleVehicleMarkers`), scoped Driver and Order details footer actions (`DriversPage`, `OrderDetailsDialog`, `ShipperOrders`) to `Details` only, and right-aligned Order details actions as `Edit`, `Cancel`, `Complete`, `Locate on Monitor`.
+Checks: `npm run lint` ok; chat 18/18, dialogDismissal 21/21, shipperOrders 15/15, listPages 14/14, monitorMarkers 12/12, monitorReview 18/18, entityForms 36/36, settings 85/85; `npm run build` ok (`monitorOrderVisibility` test 13 stalls pre-existing).
+
+2026-12-14 Dispatcher Shippers list and Shipper details popup omit "Chat with shipper" and "View on Map" (`onBackToMonitor` removed); Shipper details adds a lazy `Messages` tab (`CompanyChatPanel`) alongside `Details` and `Orders`, and renders the footer with only an `Edit` button while `Details` is selected (`Tabs` `onActiveChange`).
+Checks: `npm run lint` ok; chat 16/16, listPages 13/13, monitorReview 18/18, entityForms 36/36, settings 85/85, connectors 30/30, appearance 12/12; `npm run build` ok.
+
 2026-12-12 Monitor vehicle popup shows each vehicle's active Route as a stop timeline styled like the order Timeline (small dots on a thin line, Pickup/Delivery · Order, time · street, next stop accent; click opens the Order), with a cleaner header (Vehicle + Parking/Live GPS tag, driver, start address), and highlights that Route's line while open; popup 320 px.
 Checks: `npm run lint` ok; routeTimeline 2/2 (new), monitorOrderVisibility 14/14, monitorMarkers 11/11; local visual preview with Naqib's route (planned and on-route), dots measured centred on the line.
 

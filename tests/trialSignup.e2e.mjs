@@ -91,13 +91,13 @@ try {
   assert.equal(account.organization.slug,slug);
   assert.equal(new Date(account.organization.trial_ends_at)-new Date(account.organization.trial_started_at),30*24*60*60*1000);
   await page.waitForURL(origin + '/' + slug + '/settings');
-  await page.getByRole('button',{name:'Dispatcher Account',exact:true}).waitFor();
+  await page.getByRole('button',{name:'Dispatcher account',exact:true}).waitFor();
   const me = await context.request.get(origin + '/api/v1/auth/me');
   assert.equal(me.status(),200);
   assert.equal((await me.json()).id,account.id);
   const stored = await page.evaluate(()=>Object.values(localStorage).concat(Object.values(sessionStorage)).join(' '));
   assert.equal(stored.includes(password),false);
-  await page.getByRole('button',{name:'Dispatcher Account',exact:true}).click();
+  await page.getByRole('button',{name:'Dispatcher account',exact:true}).click();
   await page.getByRole('menuitem',{name:'Logout',exact:true}).click();
   await page.waitForURL(origin + '/login');
   await page.getByLabel('Email',{exact:true}).fill(email);

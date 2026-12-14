@@ -38,7 +38,7 @@ export function DispatchRecommendation({ slug, order, onClose, onAssigned }: { s
         {decision && <span title={decision.ranked_by === 'RULES' && decision.error_code ? `${AI_DOWN[decision.error_code] ?? 'AI ranking is unavailable'}; ranked by rules.` : undefined}
           className={`px-1.5 py-0.5 rounded-full border whitespace-nowrap ${decision.ranked_by === 'AI' ? 'bg-app-accent-soft text-app-accent border-app-accent/20' : 'bg-slate-50 text-slate-600 border-slate-200'}`}>{decision.ranked_by === 'AI' ? 'AI ranked' : 'Rules'}</span>}
         <button type="button" onClick={refresh} disabled={!!busy || suggestion.isFetching} className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md disabled:opacity-50" title="Check drivers again" aria-label="Check drivers again"><RefreshCw className={`w-3.5 h-3.5 ${busy === 'refresh' ? 'animate-spin' : ''}`} /></button>
-        <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md" title="Close Recommendation" aria-label="Close Recommendation"><X className="w-3.5 h-3.5" /></button>
+        <button type="button" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md" title="Close recommendation" aria-label="Close recommendation"><X className="w-3.5 h-3.5" /></button>
       </div>
     </div>
     {suggestion.isPending && <p className="py-3 text-slate-500" role="status">Checking every driver for {order.number}…</p>}

@@ -254,7 +254,7 @@ export function RateCardsPage({ onNotification }: SettingsPageProps) {
   if (slug && !liveCtx) return <SettingsLayout><p role={rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? 'alert' : 'status'} className="text-sm text-slate-500">{rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? 'Could not load pricing data.' : 'Loading pricing…'}</p></SettingsLayout>;
   return <SettingsLayout>
     <PricingTabs tabs={[
-      { id: 'cards', label: 'Rate Cards', content: <div className="grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
+      { id: 'cards', label: 'Rate cards', content: <div className="grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
         <fieldset disabled={action.pending} className="min-w-0"><RateCardList cards={visibleCards} selectedId={draft?.id} search={search} onSearch={setSearch} onAdd={addCard} onSelect={selectCard} isDefault={isDefault} /></fieldset>
         {draft ? <section ref={editorRef} tabIndex={-1} className="min-w-0 space-y-5 focus:outline-none" aria-label="Rate card editor">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -270,21 +270,21 @@ export function RateCardsPage({ onNotification }: SettingsPageProps) {
             <div className="flex flex-wrap items-center justify-end gap-2">
             {isNew && <Button type="button" variant="outline" disabled={action.pending} onClick={closeEditor}>Cancel</Button>}
             {!isNew && !isDefault(draft) && <Button type="button" variant="outline" loading={action.pendingKey === 'archive'} disabled={action.pending} onClick={() => action.run(() => archiveCard(draft), 'archive')} className="text-rose-700">Delete</Button>}
-            <Button type="button" loading={action.pendingKey === 'save'} disabled={action.pending} onClick={() => action.run(saveCard, 'save')}>{action.pendingKey === 'save' ? 'Saving…' : isSaved && !dirty ? 'Saved' : 'Save Card'}</Button>
+            <Button type="button" loading={action.pendingKey === 'save'} disabled={action.pending} onClick={() => action.run(saveCard, 'save')}>{action.pendingKey === 'save' ? 'Saving…' : isSaved && !dirty ? 'Saved' : 'Save card'}</Button>
             </div>
           </div>
         </section> : <div className="space-y-5"><div className="flex justify-end">{methodFilterControl}</div><div className="rounded-xl border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">Select a rate card or add one to set your prices.</div></div>}
       </div>
       },
-      { id: 'services', label: 'Service Level', content: <CatalogueSection section="services" onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
+      { id: 'services', label: 'Service level', content: <CatalogueSection section="services" onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
       { id: 'accessorials', label: 'Accessorials', content: <CatalogueSection section="accessorials" onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
       // Extra time is charged by the API when an Order completes, so /prototype has no Extra time tab.
       ...(workspace ? [{ id: 'extra-time', label: 'Extra time', content: <ExtraTimeEditor /> }] : []),
-      { id: 'fuel', label: 'Fuel Surcharge', content: <BillingSettingsForm section="fuel" onNotification={refreshDefaults} /> },
+      { id: 'fuel', label: 'Fuel surcharge', content: <BillingSettingsForm section="fuel" onNotification={refreshDefaults} /> },
       { id: 'taxes', label: 'Taxes', content: workspace ? <TaxEditor /> : <BillingSettingsForm section="taxes" onNotification={refreshDefaults} /> },
-      { id: 'vehicle-types', label: 'Vehicle Types', content: <VehicleTypesSection onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
+      { id: 'vehicle-types', label: 'Vehicle types', content: <VehicleTypesSection onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
       // Package Types are API catalogue entries, so /prototype has no Package Types tab.
-      ...(slug ? [{ id: 'package-types', label: 'Package Types', content: <PackageTypesSection onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> }] : []),
+      ...(slug ? [{ id: 'package-types', label: 'Package types', content: <PackageTypesSection onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> }] : []),
       { id: 'preferences', label: 'Preferences', content: workspace ? <PreferencesEditor /> : <BillingSettingsForm section="preferences" onNotification={refreshDefaults} /> },
       // The Order agent's IMAP mailbox is API-only, so /prototype has no Mailbox tab.
       ...(workspace && slug ? [{ id: 'mailbox', label: 'Mailbox', content: <MailboxSettings slug={slug} /> }] : []),
