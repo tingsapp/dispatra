@@ -47,6 +47,12 @@ export function vehicleMapLocations(vehicles: Vehicle[], drivers: Driver[], tele
   });
 }
 
+/** Same-location markers spread further apart as the map zooms in: compact at city zoom, clearly separate at street zoom. */
+export function stackSpacing(zoom: number) {
+  const grow = Math.min(Math.max(zoom - 13, 0), 4) * 7;
+  return { step: 20 + grow, rowGap: 30 + grow };
+}
+
 /** Markers sharing a location sit side by side in an overlapping row centred on it, so each stays visible and clickable:
  *  vehicles in one row with their Orders' stops in a row below. Only screen offsets change; coordinates stay exact. */
 export function stackCoincidentMarkers(rows: { job: Job; stops: LocatedOrderStop[] }[], vehicles: MapVehicle[] = [], step = 20, rowGap = 30) {

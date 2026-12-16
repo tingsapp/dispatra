@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { locatedOrderStops, stackCoincidentMarkers, vehicleMapLocations, type MapVehicle } from '../src/components/monitor/mapLocations';
+import { locatedOrderStops, stackCoincidentMarkers, stackSpacing, vehicleMapLocations, type MapVehicle } from '../src/components/monitor/mapLocations';
 import type { Job } from '../src/types';
 import type { Driver, Vehicle } from '../src/operations/api';
 
@@ -40,6 +40,8 @@ test('all located visits retain stable identities and original numbers when fina
     'Vehicles sit in a row above the stops that share their location, each row centred on it');
   const alone = stackCoincidentMarkers([{ job, stops: locatedOrderStops(job) }]);
   assert.deepEqual([alone.rows[0].stops[0].offset, alone.rows[0].stops[2].offset], [{ x: -10, y: 0 }, { x: 10, y: 0 }], 'Stops alone form one row on the point');
+  assert.deepEqual([stackSpacing(11), stackSpacing(15), stackSpacing(20)], [{ step: 20, rowGap: 30 }, { step: 34, rowGap: 44 }, { step: 48, rowGap: 58 }],
+    'Same-location markers spread further apart as the map zooms in, up to street zoom');
   assert.equal(rows[0].stops[1].offset, undefined, 'A marker alone at its location stays in place');
   assert.equal(vehicle.offset, undefined, 'Vehicle props are not mutated');
   assert.equal(rows[0].stops[0].lat, rows[0].stops[2].lat, 'screen offsets do not alter geographic data');

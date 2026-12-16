@@ -1,3 +1,6 @@
+2026-12-16 Monitor same-location markers spread further apart as the map zooms in (`stackSpacing`: 20px/30px row gap up to zoom 13, growing to 48px/58px at zoom 17+).
+Checks: tsc ok; monitorLocations 2/2, monitorMarkers 14/14, monitorOrderVisibility 13/13.
+
 2026-12-16 Monitor markers sharing a location no longer pile up: each vehicle has its own marker (no count badge or shared popup), vehicles sit in an overlapping row above a row of the Order stops at that spot, and a hovered marker rises above its neighbours (`stackCoincidentMarkers` replaces the ring layout).
 Checks: tsc ok; monitorLocations 2/2, monitorMarkers 14/14, monitorOrderVisibility 13/13, driverPortal 23/23. Not checked on screen.
 

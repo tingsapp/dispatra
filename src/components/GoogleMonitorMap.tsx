@@ -11,7 +11,7 @@ import { GoogleOverlayMarker } from './monitor/GoogleOverlayMarker';
 import { GoogleOrderMarkers } from './monitor/GoogleOrderMarkers';
 import { GoogleVehicleMarkers } from './monitor/GoogleVehicleMarkers';
 import { MONITOR_MAP_BACKGROUND, monitorMapRendering } from './map/mapStyle';
-import { locatedOrderStops, stackCoincidentMarkers, type MapVehicle } from './monitor/mapLocations';
+import { locatedOrderStops, stackCoincidentMarkers, stackSpacing, type MapVehicle } from './monitor/mapLocations';
 import { MONITOR_CAMERA } from './monitor/mapScene';
 import { isActiveMonitorOrder } from './monitor/orderVisibility';
 import { fitMonitorPoints as fitPoints, useMonitorMapCamera } from './monitor/useMonitorMapCamera';
@@ -73,6 +73,14 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   const propsRef = useRef(props);
   propsRef.current = props;
   const allPointsRef = useRef<[number, number][]>([]);
+  const [zoom, setZoom] = useState<number>(MONITOR_CAMERA.zoom);
+  useEffect(() => {
+    if (!map) return;
+    const sync = () => setZoom(map.getZoom() ?? MONITOR_CAMERA.zoom);
+    sync();
+    const listener = map.addListener('zoom_changed', sync);
+    return () => listener.remove();
+  }, [map]);
 
   const project = useCallback((coords: [number, number]) => {
     const pixel = projection.current?.fromLatLngToContainerPixel(new google.maps.LatLng(coords[1], coords[0]));
@@ -139,9 +147,10 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   useEffect(() => { updatePositions(); }, [props.selectedDriverId, props.selectedJobId, props.jobs, props.drivers, updatePositions]);
 
   // A missing final coordinate must not hide valid pickups or intermediate visits.
+  const spacing = stackSpacing(zoom);
   const { rows: visibleJobs, vehicles: stackedVehicles } = stackCoincidentMarkers((props.jobs ?? [])
     .filter(isActiveMonitorOrder).map(job => ({ job, stops: locatedOrderStops(job) }))
-    .filter(({ stops }) => stops.length > 0), props.vehicles ?? []);
+    .filter(({ stops }) => stops.length > 0), props.vehicles ?? [], spacing.step, spacing.rowGap);
   // Provider road geometry is an overlay; the Google map and GPS markers stay in place. An Order on an active Route is
   // drawn as part of its Route's one line in stop order (shown on vehicle hover); every Order also has its own
   // pickup-to-drop-off line, shown on stop hover. Orders on a Route fetch theirs only once a stop is first hovered.
