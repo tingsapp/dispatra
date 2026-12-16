@@ -1,3 +1,6 @@
+2026-12-16 Monitor: hovering a pickup/drop-off shows only that Order's own pickup-to-drop-off line (Orders on a Route fetch it on first hover); a vehicle hover still shows its whole Routes.
+Checks: tsc ok; monitorOrderVisibility 13/13 (stop vs vehicle hover on a routed Order), monitorMarkers 14/14.
+
 2026-12-16 Monitor route lines are hidden by default and have no line hover; hovering a pickup/drop-off marker shows that order's route, hovering a vehicle shows every Route assigned to it, and an open vehicle keeps its route shown, all in solid black (`GoogleRoundedRoute` `hidden`, `onHoverChange` on overlay/order markers, `onHoverRoutes` on vehicle markers). Shipper and driver maps unchanged.
 Checks: tsc clean for changed files; monitorMarkers 14/14 (new hidden-line, stop-hover and vehicle-hover tests). Not checked on screen.
 

@@ -143,30 +143,33 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
     .filter(isActiveMonitorOrder).map(job => ({ job, stops: locatedOrderStops(job) }))
     .filter(({ stops }) => stops.length > 0));
   // Provider road geometry is an overlay; the Google map and GPS markers stay in place. An Order on an active Route is
-  // drawn as part of its Route's one line in stop order; only Orders without one get their own pickup-to-drop-off line.
+  // drawn as part of its Route's one line in stop order (shown on vehicle hover); every Order also has its own
+  // pickup-to-drop-off line, shown on stop hover. Orders on a Route fetch theirs only once a stop is first hovered.
   const slug = companySlugForCurrentPath();
   const routed = new Set((props.routes ?? []).filter(isActiveRoute).map(route => route.id));
-  const ownLine = visibleJobs.filter(({ job }) => !(job.routeId && routed.has(job.routeId)));
-  const pathQueries = useQueries({ queries: ownLine.map(({ job, stops }) => ({
+  const onRoute = (job: Job) => !!job.routeId && routed.has(job.routeId);
+  const [requestedPaths, setRequestedPaths] = useState<string[]>([]);
+  const pathQueries = useQueries({ queries: visibleJobs.map(({ job, stops }) => ({
     queryKey: ['operations', slug, 'road-path', job.id, job.version, stops.map(stop => `${stop.lat},${stop.lng}`).join('|')],
     queryFn: () => operations.orderRoadPath(slug!, job.id),
-    enabled: !!slug && stops.length > 1 && props.active !== false, staleTime: 120_000, gcTime: 180_000,
+    enabled: !!slug && stops.length > 1 && props.active !== false && (!onRoute(job) || requestedPaths.includes(job.id)), staleTime: 120_000, gcTime: 180_000,
     retry: false, refetchOnWindowFocus: false, refetchOnReconnect: false,
   })) });
-  const roadPaths: Record<string, google.maps.LatLngLiteral[]> = Object.fromEntries(ownLine.flatMap(({ job }, index) => {
-    const points = pathQueries[index]?.data?.points;
+  const roadPaths: Record<string, google.maps.LatLngLiteral[]> = Object.fromEntries(visibleJobs.flatMap(({ job }, index) => {
+    const points = !onRoute(job) || requestedPaths.includes(job.id) ? pathQueries[index]?.data?.points : undefined;
     return points ? [[job.id, points.map(([lat, lng]) => ({ lat, lng }))]] : [];
   }));
+  const ownLineQueries = pathQueries.filter((_, index) => !onRoute(visibleJobs[index].job));
   const routeLines = useRouteRoadPaths(slug, props.routes ?? [], visibleJobs.map(({ job }) => job), props.vehicles ?? [], props.active !== false);
   const [hoveredRoutes, setHoveredRoutes] = useState<string[]>([]);
   const [focusedRoutes, setFocusedRoutes] = useState<string[]>([]);
-  const hasPreview = pathQueries.some(query => query.data?.preview && query.data.points.length > 1);
-  const failedPaths = pathQueries.filter(query => query.isError).length;
+  const hasPreview = ownLineQueries.some(query => query.data?.preview && query.data.points.length > 1);
+  const failedPaths = ownLineQueries.filter(query => query.isError).length;
   const locatedDrivers = (props.vehicles === undefined ? props.drivers ?? [] : [])
     .filter(driver => Number.isFinite(driver.lat) && Number.isFinite(driver.lng));
   const allPoints: [number, number][] = [
     ...visibleJobs.flatMap(({ job, stops }) => stops.length ? stops.map(stop => [stop.lng, stop.lat] as [number, number]) : [[job.lng, job.lat] as [number, number]]),
-    ...Object.values(roadPaths).flatMap(points => points.map(({ lng, lat }) => [lng, lat] as [number, number])),
+    ...visibleJobs.filter(({ job }) => !onRoute(job)).flatMap(({ job }) => (roadPaths[job.id] ?? []).map(({ lng, lat }) => [lng, lat] as [number, number])),
     ...routeLines.paths.flatMap(path => path.points.map(([lat, lng]) => [lng, lat] as [number, number])),
     ...locatedDrivers.map(driver => [driver.lng, driver.lat] as [number, number]),
     ...(props.vehicles ?? []).map(vehicle => [vehicle.lng, vehicle.lat] as [number, number]),
@@ -177,7 +180,7 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
     ...(props.vehicles ?? []).map(vehicle => `vehicle:${vehicle.id}`),
   ], props.active !== false);
 
-  // Lines stay hidden until a stop or vehicle marker is hovered or a vehicle is open: a Route's line, or an unassigned Order's own path.
+  // Lines stay hidden until a marker is hovered or a vehicle is open: a vehicle shows its Routes' lines, a stop its Order's own line.
   const routeShown = (group: string) => ({ hidden: true, highlighted: hoveredRoutes.includes(group) || focusedRoutes.includes(group) });
 
   return <>
@@ -196,9 +199,11 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
       const path = roadPaths[job.id];
       return <Fragment key={job.id}>
         {path && path.length > 1 && <GoogleRoundedRoute id={job.id} points={path.map(point => [point.lat, point.lng])} selected={true}
-          {...routeShown(job.routeId ?? job.id)} />}
-        <GoogleOrderMarkers job={job} stops={stops} onSelect={props.onSelectJob}
-          onHoverChange={hovered => setHoveredRoutes(hovered ? [job.routeId ?? job.id] : [])} />
+          {...routeShown(`order:${job.id}`)} />}
+        <GoogleOrderMarkers job={job} stops={stops} onSelect={props.onSelectJob} onHoverChange={hovered => {
+          if (hovered) setRequestedPaths(current => current.includes(job.id) ? current : [...current, job.id]);
+          setHoveredRoutes(hovered ? [`order:${job.id}`] : []);
+        }} />
       </Fragment>;
     })}
     {locatedDrivers.map(driver => {
