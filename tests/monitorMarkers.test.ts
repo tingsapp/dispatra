@@ -249,20 +249,26 @@ test('hovering a stop reports its order and hovering a vehicle reports every Rou
   vehicleView.unmount();
 });
 
-test('shared vehicle parking opens every vehicle, supports keyboard dismissal and distinguishes live GPS', async () => {
+test('vehicles sharing a yard get their own side-by-side markers, rise on hover, support keyboard dismissal and distinguish live GPS', async () => {
   document.body.appendChild(pane);
-  const vehicles = ['V1', 'V2'].map(id => ({ id, label: id, lat: 49.2, lng: -123.1, source: 'PARKING' as const, address: 'Yard address', unavailable: false }));
+  const vehicles = ['V1', 'V2'].map((id, index) => ({ id, label: id, lat: 49.2, lng: -123.1, source: 'PARKING' as const, address: 'Yard address', unavailable: false, offset: { x: index ? 10 : -10, y: 0 } }));
   const opened: string[] = [];
   const wrap = (rows: typeof vehicles | Array<Omit<typeof vehicles[number], 'source'> & { source: 'GPS' }>) => React.createElement(APIProviderContext.Provider, { value: context }, React.createElement(GoogleVehicleMarkers, { vehicles: rows, onOpenVehicle: id => opened.push(id) }));
   const view = render(wrap(vehicles));
-  const marker = screen.getByRole('button', { name: '2 vehicles at this location' });
-  assert.match(marker.querySelector('[aria-hidden="true"].opacity-0')!.textContent!, /2 vehicles.*Parking.*V1, V2/);
-  assert.ok(marker.querySelector('.rounded-full.bg-app-accent.border-white svg.lucide-truck'), 'Vehicles use a blue circle with a white border and a centered truck');
-  fireEvent.keyDown(marker, { key: 'Enter' });
-  await waitFor(() => assert.equal(screen.getByRole('dialog', { name: 'Vehicle location details' }).querySelectorAll('button').length, 3));
-  fireEvent.click(screen.getAllByRole('button', { name: 'View vehicle' })[1]);
+  const [first, second] = ['V1', 'V2'].map(id => screen.getByRole('button', { name: `Vehicle ${id}, Parking address` }));
+  assert.equal((second.firstElementChild as HTMLElement).style.transform, 'translate(10px, 0px)', 'Each vehicle keeps its own place in the row');
+  assert.match(first.querySelector('[aria-hidden="true"].opacity-0')!.textContent!, /V1.*Parking.*No driver attached/);
+  assert.ok(first.querySelector('.rounded-full.bg-app-accent.border-white svg.lucide-truck'), 'Vehicles without a driver use a blue circle with a white border and a centered truck');
+  fireEvent.pointerEnter(second);
+  assert.equal(second.parentElement!.style.zIndex, '200', 'A hovered marker rises above its neighbours');
+  fireEvent.pointerLeave(second);
+  assert.equal(second.parentElement!.style.zIndex, '30');
+  fireEvent.keyDown(second, { key: 'Enter' });
+  const dialog = await screen.findByRole('dialog', { name: 'Vehicle location details' });
+  assert.match(dialog.textContent!, /Vehicle V2/);
+  fireEvent.click(screen.getByRole('button', { name: 'View vehicle' }));
   assert.deepEqual(opened, ['V2']);
-  fireEvent.click(marker);
+  fireEvent.click(first);
   fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
   assert.equal(screen.queryByRole('dialog'), null);
   view.rerender(wrap([{ ...vehicles[0], source: 'GPS' }]));

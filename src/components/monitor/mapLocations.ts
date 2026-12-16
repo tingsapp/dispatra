@@ -21,6 +21,8 @@ export interface MapVehicle {
   source: 'GPS' | 'PARKING';
   address?: string;
   unavailable: boolean;
+  /** Screen-pixel shift when other markers share this location. */
+  offset?: { x: number; y: number };
 }
 
 type DriverLocation = { id: string; on_duty: boolean; location?: Record<string, unknown> | null };
@@ -45,19 +47,25 @@ export function vehicleMapLocations(vehicles: Vehicle[], drivers: Driver[], tele
   });
 }
 
-/** Spread coincident visit glyphs in screen pixels without changing their geographic coordinates. */
-export function separateStopMarkers(rows: { job: Job; stops: LocatedOrderStop[] }[]) {
-  const groups = new Map<string, LocatedOrderStop[]>();
-  for (const { stops } of rows) for (const stop of stops) {
-    const key = `${stop.lat},${stop.lng}`;
-    groups.set(key, [...(groups.get(key) ?? []), stop]);
+/** Markers sharing a location sit side by side in an overlapping row centred on it, so each stays visible and clickable:
+ *  vehicles in one row with their Orders' stops in a row below. Only screen offsets change; coordinates stay exact. */
+export function stackCoincidentMarkers(rows: { job: Job; stops: LocatedOrderStop[] }[], vehicles: MapVehicle[] = [], step = 20, rowGap = 30) {
+  type Placed = { lat: number; lng: number; offset?: { x: number; y: number } };
+  const placed: MapVehicle[] = vehicles.map(vehicle => ({ ...vehicle, offset: undefined }));
+  const groups = new Map<string, { vehicles: Placed[]; stops: Placed[] }>();
+  const group = (item: Placed) => {
+    const key = `${item.lat},${item.lng}`;
+    if (!groups.has(key)) groups.set(key, { vehicles: [], stops: [] });
+    return groups.get(key)!;
+  };
+  for (const vehicle of placed) group(vehicle).vehicles.push(vehicle);
+  for (const { stops } of rows) for (const stop of stops) group(stop).stops.push(stop);
+  for (const { vehicles: top, stops: bottom } of groups.values()) {
+    const both = top.length > 0 && bottom.length > 0;
+    if (!both && top.length + bottom.length < 2) continue;
+    const row = (items: Placed[], y: number) => items.forEach((item, index) => { item.offset = { x: (index - (items.length - 1) / 2) * step, y }; });
+    row(top, both ? -rowGap / 2 : 0);
+    row(bottom, both ? rowGap / 2 : 0);
   }
-  for (const stops of groups.values()) if (stops.length > 1) {
-    const radius = Math.max(24, stops.length * 7);
-    stops.forEach((stop, index) => {
-      const angle = index * Math.PI * 2 / stops.length;
-      stop.offset = { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
-    });
-  }
-  return rows;
+  return { rows, vehicles: placed };
 }

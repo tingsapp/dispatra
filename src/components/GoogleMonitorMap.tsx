@@ -11,7 +11,7 @@ import { GoogleOverlayMarker } from './monitor/GoogleOverlayMarker';
 import { GoogleOrderMarkers } from './monitor/GoogleOrderMarkers';
 import { GoogleVehicleMarkers } from './monitor/GoogleVehicleMarkers';
 import { MONITOR_MAP_BACKGROUND, monitorMapRendering } from './map/mapStyle';
-import { locatedOrderStops, separateStopMarkers, type MapVehicle } from './monitor/mapLocations';
+import { locatedOrderStops, stackCoincidentMarkers, type MapVehicle } from './monitor/mapLocations';
 import { MONITOR_CAMERA } from './monitor/mapScene';
 import { isActiveMonitorOrder } from './monitor/orderVisibility';
 import { fitMonitorPoints as fitPoints, useMonitorMapCamera } from './monitor/useMonitorMapCamera';
@@ -139,9 +139,9 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
   useEffect(() => { updatePositions(); }, [props.selectedDriverId, props.selectedJobId, props.jobs, props.drivers, updatePositions]);
 
   // A missing final coordinate must not hide valid pickups or intermediate visits.
-  const visibleJobs = separateStopMarkers((props.jobs ?? [])
+  const { rows: visibleJobs, vehicles: stackedVehicles } = stackCoincidentMarkers((props.jobs ?? [])
     .filter(isActiveMonitorOrder).map(job => ({ job, stops: locatedOrderStops(job) }))
-    .filter(({ stops }) => stops.length > 0));
+    .filter(({ stops }) => stops.length > 0), props.vehicles ?? []);
   // Provider road geometry is an overlay; the Google map and GPS markers stay in place. An Order on an active Route is
   // drawn as part of its Route's one line in stop order (shown on vehicle hover); every Order also has its own
   // pickup-to-drop-off line, shown on stop hover. Orders on a Route fetch theirs only once a stop is first hovered.
@@ -185,7 +185,7 @@ export function MonitorMapContent(props: GoogleMonitorMapProps) {
 
   return <>
     <GoogleTraffic enabled={props.active !== false && props.layerConfig.traffic} />
-    <GoogleVehicleMarkers vehicles={props.vehicles ?? []} onOpenVehicle={props.onOpenVehicle} routes={props.routes} jobs={props.jobs} timeZone={props.timeZone}
+    <GoogleVehicleMarkers vehicles={stackedVehicles} onOpenVehicle={props.onOpenVehicle} routes={props.routes} jobs={props.jobs} timeZone={props.timeZone}
       onSelectJob={jobNumber => props.onSelectJob(jobNumber)} onFocusRoutes={setFocusedRoutes} onHoverRoutes={setHoveredRoutes} focusVehicle={props.focusVehicle} />
     {(hasPreview || failedPaths > 0 || routeLines.failed > 0) &&
       <div className="absolute bottom-8 right-16 z-10 max-w-[calc(100%-5rem)] rounded bg-white/95 px-2 py-1 text-[10px] text-slate-600" aria-label="Route information">

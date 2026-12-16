@@ -1,3 +1,6 @@
+2026-12-16 Monitor markers sharing a location no longer pile up: each vehicle has its own marker (no count badge or shared popup), vehicles sit in an overlapping row above a row of the Order stops at that spot, and a hovered marker rises above its neighbours (`stackCoincidentMarkers` replaces the ring layout).
+Checks: tsc ok; monitorLocations 2/2, monitorMarkers 14/14, monitorOrderVisibility 13/13, driverPortal 23/23. Not checked on screen.
+
 2026-12-16 Monitor: hovering a pickup/drop-off shows only that Order's own pickup-to-drop-off line (Orders on a Route fetch it on first hover); a vehicle hover still shows its whole Routes.
 Checks: tsc ok; monitorOrderVisibility 13/13 (stop vs vehicle hover on a routed Order), monitorMarkers 14/14.
 

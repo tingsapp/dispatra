@@ -58,12 +58,14 @@ export function GoogleOverlayMarker({ position, label, children, onSelect, id, t
   }, [map]);
 
   useEffect(() => { overlay.current?.draw(); }, [position.lat, position.lng]);
-  useEffect(() => { if (element.current) element.current.style.zIndex = zIndex === undefined ? '' : String(zIndex); }, [zIndex]);
+  const layer = (hovered: boolean) => { if (element.current) element.current.style.zIndex = hovered ? '200' : zIndex === undefined ? '' : String(zIndex); };
+  useEffect(() => layer(false), [zIndex]);
 
   return createPortal(<div id={id} role={onSelect ? 'button' : 'img'} tabIndex={onSelect ? 0 : undefined}
     aria-label={label} aria-current={current || undefined} aria-expanded={expanded} aria-describedby={descriptionId}
     title={title} className={`font-sans text-sm cursor-pointer select-none ${className}`} onFocus={onFocus} onBlur={onBlur}
-    onPointerEnter={onHoverChange && (() => onHoverChange(true))} onPointerLeave={onHoverChange && (() => onHoverChange(false))}
+    // A hovered marker rises above neighbours that share its location.
+    onPointerEnter={() => { layer(true); onHoverChange?.(true); }} onPointerLeave={() => { layer(false); onHoverChange?.(false); }}
     onClick={event => { event.stopPropagation(); if (onSelect) { event.currentTarget.focus({ preventScroll: true }); onSelect(); } }}
     onKeyDown={event => {
       if (event.key === 'Escape' && onDismiss) { event.preventDefault(); event.stopPropagation(); onDismiss(); return; }
