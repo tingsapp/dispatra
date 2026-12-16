@@ -18,6 +18,7 @@ interface Props {
   timeZone?: string;
   onSelect: (id: string) => void;
   panelRef: RefObject<HTMLElement | null>;
+  driver?: { name: string; avatar_url?: string | null };
 }
 
 function savedVehicleParkingPoint(vehicle: DriverRoute['vehicle']) {
@@ -31,7 +32,7 @@ function savedVehicleParkingPoint(vehicle: DriverRoute['vehicle']) {
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat: lat!, lng: lng! } : null;
 }
 
-function StopMap({ slug, stops, routes: assignedRoutes, selectedId, onSelect, panelRef }: Props) {
+function StopMap({ slug, stops, routes: assignedRoutes, selectedId, onSelect, panelRef, driver }: Props) {
   const map = useMap();
   const [controlsBottom, setControlsBottom] = useState<number>();
   const mapped = stops.filter(row => row.point);
@@ -61,7 +62,7 @@ function StopMap({ slug, stops, routes: assignedRoutes, selectedId, onSelect, pa
     if (!origin || !originSource) return [];
     const vehicle = route.vehicle as { name?: string; plate?: string; parking_address?: { text?: string } | null } | null;
     return [{ id: route.vehicle_id, label: vehicle?.name || vehicle?.plate || 'Assigned vehicle',
-      driverName: 'You', lat: origin.lat, lng: origin.lng, source: originSource,
+      driverName: driver?.name || 'You', driverAvatar: driver?.avatar_url || undefined, lat: origin.lat, lng: origin.lng, source: originSource,
       address: originSource === 'PARKING' ? vehicle?.parking_address?.text : undefined, unavailable: false }];
   });
   const routeUnavailable = lines.some((line, index) => routeQueries[index].error ||

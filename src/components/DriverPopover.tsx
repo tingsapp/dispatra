@@ -1,30 +1,15 @@
 import { PersonContactActions } from './contact/PersonContactActions';
 import { DriverAvatar } from './DriverAvatar';
-import { FloatingPanel } from './ui/FloatingPanel';
-import { MenuItem, MenuList, MenuSeparator } from './ui/Menu';
 import { useOverlayMotion } from './ui/useOverlayMotion';
 import React from 'react';
 import { motion } from 'motion/react';
-import {
-  MoreHorizontal,
-  X,
-  User,
-  RefreshCw,
-  Eye,
-  Navigation,
-  AlertOctagon,
-  Maximize2
-} from 'lucide-react';
+import { X, Maximize2 } from 'lucide-react';
 import { Driver } from '../types';
 import { useMapPopupPlacement } from './monitor/useMapPopupPlacement';
 
 interface DriverPopoverProps {
   driver: Driver;
-  live?: boolean;
   onClose: () => void;
-  showActions: boolean;
-  setShowActions: React.Dispatch<React.SetStateAction<boolean>>;
-  onActionNotification: (msg: string) => void;
   onMessage?: () => void;
   onOpenFullProfile?: () => void;
   position?: { x: number; y: number };
@@ -32,23 +17,13 @@ interface DriverPopoverProps {
 
 export const DriverPopover: React.FC<DriverPopoverProps> = ({
   driver,
-  live = false,
   onClose,
-  showActions,
-  setShowActions,
-  onActionNotification,
   onMessage,
   onOpenFullProfile,
   position
 }) => {
   const overlayMotion = useOverlayMotion();
   const { ref, placement } = useMapPopupPlacement(position);
-
-  // Closing parent must also close all children
-  const handleParentClose = () => {
-    setShowActions(false);
-    onClose();
-  };
 
   return (
     <motion.div
@@ -98,7 +73,7 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
               </button>
             )}
             <button
-              onClick={handleParentClose}
+              onClick={onClose}
               className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
               title="Close driver details"
             >
@@ -143,18 +118,6 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
         <div className="pt-2 flex items-center gap-2">
           <PersonContactActions name={driver.name} phone={driver.phone} onMessage={onMessage} labelled />
 
-          {!live && <FloatingPanel open={showActions} onOpenChange={setShowActions} label="Driver actions" align="end" size="menu" trigger={
-            <button type="button" className="app-icon-button" title="Driver actions (more options)"><MoreHorizontal size={18} /></button>
-          }>
-            <MenuList>
-              <MenuItem icon={User} onClick={() => { setShowActions(false); if (onOpenFullProfile) onOpenFullProfile(); else onActionNotification(`Viewing full driver profile for ${driver.name}`); }}>View full profile</MenuItem>
-              <MenuItem icon={RefreshCw} onClick={() => { onActionNotification(`Changing dispatch status for ${driver.name}`); setShowActions(false); }}>Change status</MenuItem>
-              <MenuItem icon={Eye} onClick={() => { onActionNotification(`Focusing active GPS route for ${driver.driverNumber ?? driver.id}`); setShowActions(false); }}>View route</MenuItem>
-              <MenuItem icon={Navigation} onClick={() => { onActionNotification(`Requesting live telemetry ping from ${driver.driverNumber ?? driver.id}`); setShowActions(false); }}>Send location</MenuItem>
-              <MenuSeparator />
-              <MenuItem icon={AlertOctagon} onClick={() => { onActionNotification(`Reported operational issue for vehicle ${driver.vehicle}`); setShowActions(false); }}>Report an issue</MenuItem>
-            </MenuList>
-          </FloatingPanel>}
         </div>
 
 

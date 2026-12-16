@@ -47,8 +47,7 @@ interface OrderPricingFormProps {
   onAddAccessorial?: () => void;
   /** New bookings cannot choose dates or times that have already passed. */
   futureOnly?: boolean;
-  /** Pickups outside company work hours: `block` for Shippers (the API refuses them), `warn` for dispatchers who may override. */
-  /** Shipper booking refuses a pickup outside work hours; dispatchers may book any time and AUTO dispatches it once the company opens. */
+  /** `block`: Shipper booking refuses a pickup outside the fixed 06:00–19:00 pickup hours, like the API; dispatchers may book any time. */
   outsideHours?: 'block';
   /** Company orders choose a load size first; Service, Vehicle type and package sizes then follow `loadFields`, and Vehicle type lists only the types offered for it. */
   loadSizes?: boolean;

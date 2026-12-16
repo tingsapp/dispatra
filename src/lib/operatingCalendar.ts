@@ -1,25 +1,7 @@
 import type { components } from '../portal/schema';
 
-/** Company work hours (for reference) and holidays (weekend and holiday charges), mirroring the API settings contract. */
-export type WorkDay = components['schemas']['WorkDay'];
+/** Company holidays (weekend and holiday charges), mirroring the API settings contract. */
 export type Holiday = components['schemas']['Holiday'];
-
-export const DAY_NAMES: Record<WorkDay['day'], string> = {
-  MON: 'Monday', TUE: 'Tuesday', WED: 'Wednesday', THU: 'Thursday', FRI: 'Friday', SAT: 'Saturday', SUN: 'Sunday',
-};
-
-/** Hours of a company that has not saved its own, matching the API default; 23:59 means midnight. */
-export const DEFAULT_WORK_HOURS: WorkDay[] = (Object.keys(DAY_NAMES) as WorkDay['day'][])
-  .map(day => ({ day, open: true, start: '06:00', end: '19:00' }));
-
-export const clockLabel = (time: string) => time === '23:59' ? '24:00' : time;
-
-export const isInvalidWorkDay = (day: WorkDay) => day.open && (day.end ?? '19:00') <= (day.start ?? '06:00');
-
-export function workHoursError(days: WorkDay[]): string | undefined {
-  const invalid = days.find(isInvalidWorkDay);
-  return invalid && `${DAY_NAMES[invalid.day]} hours must end after they start.`;
-}
 
 export const sortHolidays = (holidays: Holiday[]) => [...holidays].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -42,7 +24,7 @@ function wallParts(at: string | Date, timeZone: string) {
     clock: wall ? (at as string).slice(11, 16) : `${parts.hour}:${parts.minute}` };
 }
 
-/** Pickups and Auto dispatch run 06:00–19:00 company time every day, weekends and holidays included, whatever the work hours. */
+/** Pickups and Auto dispatch run 06:00–19:00 company time every day, weekends and holidays included. */
 export const DISPATCH_HOURS = '6:00 AM–7:00 PM';
 
 /** Why a pickup at `at` is outside the fixed pickup hours, or undefined inside them. Mirrors the API's `outside_dispatch_hours`, which stays authoritative. */

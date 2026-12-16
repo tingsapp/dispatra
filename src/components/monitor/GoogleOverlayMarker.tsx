@@ -17,10 +17,11 @@ interface GoogleOverlayMarkerProps {
   onFocus?: () => void;
   onBlur?: () => void;
   onDismiss?: () => void;
+  onHoverChange?: (hovered: boolean) => void;
 }
 
 /** React content in the Google map's mouse target pane, centered on its location. */
-export function GoogleOverlayMarker({ position, label, children, onSelect, id, title, className = '', current, zIndex, expanded, descriptionId, onFocus, onBlur, onDismiss }: GoogleOverlayMarkerProps) {
+export function GoogleOverlayMarker({ position, label, children, onSelect, id, title, className = '', current, zIndex, expanded, descriptionId, onFocus, onBlur, onDismiss, onHoverChange }: GoogleOverlayMarkerProps) {
   const map = useMap();
   const element = useRef<HTMLDivElement | null>(null);
   if (!element.current) {
@@ -62,6 +63,7 @@ export function GoogleOverlayMarker({ position, label, children, onSelect, id, t
   return createPortal(<div id={id} role={onSelect ? 'button' : 'img'} tabIndex={onSelect ? 0 : undefined}
     aria-label={label} aria-current={current || undefined} aria-expanded={expanded} aria-describedby={descriptionId}
     title={title} className={`font-sans text-sm cursor-pointer select-none ${className}`} onFocus={onFocus} onBlur={onBlur}
+    onPointerEnter={onHoverChange && (() => onHoverChange(true))} onPointerLeave={onHoverChange && (() => onHoverChange(false))}
     onClick={event => { event.stopPropagation(); if (onSelect) { event.currentTarget.focus({ preventScroll: true }); onSelect(); } }}
     onKeyDown={event => {
       if (event.key === 'Escape' && onDismiss) { event.preventDefault(); event.stopPropagation(); onDismiss(); return; }

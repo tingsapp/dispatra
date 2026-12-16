@@ -230,7 +230,7 @@ export interface PricingOrderInput {
   overrideReason?: string;
   scheduledEndAt?: string | null;
   customerId: string | null;
-  /** FTL, LTL or Small parcel; company orders only (older orders and `/prototype` have none). */
+  /** FTL, LTL or Small parcel; company orders only (older orders have none). */
   loadSize?: LoadSize | null;
   serviceId: string;
   vehicleId: string | null;
@@ -258,7 +258,7 @@ export interface PricingOrderInput {
   rateCardOverrideId: string | null;
   /** Optional driver the shipper would like; a dispatch preference, never an assignment. */
   preferredDriverId?: string | null;
-  /** Server snapshot of the shipper’s standing assignment, or prototype booking default. */
+  /** Server snapshot of the shipper’s standing assignment, or the browser-only booking default. */
   requiredDriverId?: string | null;
   requiredDriverName?: string | null;
   /** ESTIMATE prices from estimates; FINAL uses actuals where available. */

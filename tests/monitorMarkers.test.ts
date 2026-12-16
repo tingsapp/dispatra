@@ -7,7 +7,7 @@ import { GoogleRoundedRoute } from '../src/components/map/GoogleRoundedRoute';
 import { roundedRoutePath } from '../src/components/map/roundedRoutePath';
 import { APP_ACCENT } from '../src/lib/appearance';
 import { CLEAN_MAP_STYLE, NO_LABELS_MAP_STYLE, monitorMapRendering } from '../src/components/map/mapStyle';
-import { INITIAL_JOBS } from '../src/data/mockData';
+import { INITIAL_JOBS } from './fixtures/mockData';
 import { GoogleOrderMarkers, type LocatedOrderStop } from '../src/components/monitor/GoogleOrderMarkers';
 import { ShipperStopMarker } from '../src/components/orders/ShipperStopMarker';
 
@@ -216,6 +216,38 @@ test('vehicle approach reads gray, the order path black, and hovering either tur
   assert.deepEqual([approach.getAttribute('stroke'), approach.getAttribute('stroke-opacity')], ['#171717', '0.6']);
   view.unmount();
 });
+test('Monitor routes stay invisible and ignore pointer hover until a marker highlights them, then show solid black', () => {
+  document.body.appendChild(pane);
+  const tree = (highlighted: boolean) => React.createElement(APIProviderContext.Provider, { value: context },
+    React.createElement(GoogleRoundedRoute, { id: 'route-r1', points: [[0, 0], [1, 1]], selected: true, hidden: true, highlighted }));
+  const view = render(tree(false));
+  const line = pane.querySelector('svg[data-shipper-route="route-r1"] path')!;
+  const hit = [...pane.querySelectorAll('svg path')].find(node => node.getAttribute('stroke') === 'transparent') as SVGPathElement;
+  assert.equal(line.getAttribute('stroke-opacity'), '0');
+  assert.equal(hit.style.pointerEvents, 'none', 'The line itself is not hoverable');
+  view.rerender(tree(true));
+  assert.deepEqual([line.getAttribute('stroke'), line.getAttribute('stroke-opacity')], ['#171717', '1'], 'A hovered marker reveals its route');
+  view.rerender(tree(false));
+  assert.equal(line.getAttribute('stroke-opacity'), '0');
+  view.unmount();
+});
+test('hovering a stop reports its order and hovering a vehicle reports every Route assigned to it', () => {
+  document.body.appendChild(pane);
+  const hovers: boolean[] = [];
+  const stopView = render(tree({ job, stops, onSelect: () => {}, onHoverChange: hovered => hovers.push(hovered) }));
+  const stop = screen.getAllByRole('button')[0];
+  fireEvent.pointerEnter(stop); fireEvent.pointerLeave(stop);
+  assert.deepEqual(hovers, [true, false]);
+  stopView.unmount();
+  const reported: string[][] = [];
+  const routes = [{ id: 'R1', vehicle_id: 'V1' }, { id: 'R2', vehicle_id: 'V1' }, { id: 'R3', vehicle_id: 'V2' }] as unknown as React.ComponentProps<typeof GoogleVehicleMarkers>['routes'];
+  const vehicleView = render(React.createElement(APIProviderContext.Provider, { value: context }, React.createElement(GoogleVehicleMarkers,
+    { vehicles: [{ id: 'V1', label: 'V1', lat: 49.2, lng: -123.1, source: 'GPS', unavailable: false }], routes, onHoverRoutes: ids => reported.push(ids) })));
+  const vehicle = screen.getByRole('button', { name: 'Vehicle V1, Live GPS' });
+  fireEvent.pointerEnter(vehicle); fireEvent.pointerLeave(vehicle);
+  assert.deepEqual(reported, [['R1', 'R2'], []]);
+  vehicleView.unmount();
+});
 
 test('shared vehicle parking opens every vehicle, supports keyboard dismissal and distinguishes live GPS', async () => {
   document.body.appendChild(pane);
@@ -238,6 +270,12 @@ test('shared vehicle parking opens every vehicle, supports keyboard dismissal an
   assert.equal(live.querySelector('.bg-app-accent span'), null, 'A single live vehicle has no badge');
   assert.equal(live.title, '');
   assert.match(live.querySelector('[aria-hidden="true"].opacity-0')!.textContent!, /V1.*Live GPS.*No driver attached/, 'Vehicles show a branded hover label');
+  view.rerender(wrap([{ ...vehicles[0], source: 'GPS', driverName: 'Ana Ruiz', driverAvatar: 'https://example.test/ana.png' } as typeof vehicles[number] & { source: 'GPS' }]));
+  const driven = screen.getByRole('button', { name: 'Vehicle V1, Live GPS' });
+  assert.equal(driven.querySelector('img.rounded-full')!.getAttribute('src'), 'https://example.test/ana.png', 'Vehicles with a driver show the driver avatar');
+  assert.equal(driven.querySelector('svg.lucide-truck'), null);
+  view.rerender(wrap([{ ...vehicles[0], source: 'GPS', driverName: 'Ana Ruiz' } as typeof vehicles[number] & { source: 'GPS' }]));
+  assert.equal(screen.getByRole('button', { name: 'Vehicle V1, Live GPS' }).querySelector('.ring-neutral-900')!.textContent, 'A', 'Drivers without a photo show their initial');
 });
 
 test('focusVehicle opens the matching Monitor vehicle popup once per request and respects dismissal', async () => {

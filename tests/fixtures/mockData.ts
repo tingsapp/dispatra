@@ -1,8 +1,7 @@
-import { Driver, Job, NeedsAttentionItem, EligibleDriver } from '../types';
+import { Driver, Job, NeedsAttentionItem, EligibleDriver } from '../../src/types';
 
 // Realistic Metro Vancouver GPS Road Coordinates [lat, lng]
 export const VANCOUVER_CENTER: [number, number] = [49.2827, -123.1207];
-export const TORONTO_CENTER: [number, number] = VANCOUVER_CENTER; // Backward compatibility
 
 // Route 1 (Blue): YVR Vancouver International Airport -> Arthur Laing Bridge -> Granville St -> Downtown Vancouver Gastown
 export const BLUE_ROUTE_WAYPOINTS: [number, number][] = [

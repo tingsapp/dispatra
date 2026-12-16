@@ -15,7 +15,7 @@ const { RateCardsPage } = await import('../src/pages/RateCardsPage');
 const { RateCardFormula } = await import('../src/components/pricing/RateCardFormula');
 const { VehiclesPage } = await import('../src/pages/VehiclesPage');
 const { loadVehicles } = await import('../src/lib/vehicleStorage');
-const { ProfilePage } = await import('../src/pages/ProfilePage');
+const { CompanyIdentity } = await import('../src/components/settings/CompanyIdentity');
 const { BillingSettingsForm } = await import('../src/components/settings/BillingSettingsForm');
 const TaxesPage = () => React.createElement(BillingSettingsForm, { section: 'taxes' });
 const PreferencesPage = () => React.createElement(BillingSettingsForm, { section: 'preferences' });
@@ -55,18 +55,8 @@ function assertFieldIssue(label: string, issue: string | null) {
     assert.match(hint.textContent!, new RegExp(issue));
   }
 }
-test('Profile has Company and Security; Taxes and Preferences are separate Pricing tabs', async () => {
+test('Taxes and Preferences are separate Settings tabs', async () => {
   const user = userEvent.setup({ document });
-  const page = render(React.createElement(ProfilePage, {}));
-  assert.deepEqual(screen.getAllByRole('button', { name: /^(Company|Security|Security & Sessions|Taxes & Preferences|Taxes|Preferences)$/ }).map(button => button.textContent), ['Company', 'Security']);
-  assert.ok(screen.getByRole('button', { name: 'Company', pressed: true }));
-  for (const label of ['Company name', 'Full name', 'Email', 'Phone', 'Role', 'Company address']) assert.ok(screen.getByLabelText(label), label);
-  assert.ok(screen.getByText('Company Logo'));
-  assert.ok(screen.getByRole('button', { name: 'Upload company logo' }));
-  assert.equal(screen.queryByRole('textbox', { name: 'GST/HST registration number' }), null);
-  await user.click(screen.getByRole('button', { name: 'Security' }));
-  for (const label of ['Current password', 'New password', 'Confirm new password']) assert.ok(screen.getByLabelText(label), label);
-  page.unmount();
   const pricing = render(React.createElement(RateCardsPage, {}));
   assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['Rate cards', 'Service level', 'Accessorials', 'Fuel surcharge', 'Taxes', 'Vehicle types', 'Preferences']);
   await user.click(screen.getByRole('tab', { name: 'Taxes' }));
@@ -88,17 +78,6 @@ test('Profile has Company and Security; Taxes and Preferences are separate Prici
   assert.equal(list.queryByRole('heading', { name: 'Rate cards' }), null);
   assert.ok(list.getByRole('searchbox', { name: 'Search rate cards' }));
 });
-test('old Company URL opens the Company tab in Profile', () => {
-  window.history.replaceState(null, '', '/settings/company');
-  try {
-    render(React.createElement(ProfilePage, {}));
-    assert.ok(screen.getByRole('button', { name: 'Company', pressed: true }));
-    assert.ok(screen.getByRole('heading', { name: 'Company identity' }));
-  } finally {
-    window.history.replaceState(null, '', '/');
-  }
-});
-
 test('new cards choose one method, do not persist before Save, and cancelled drafts leave no records', async () => {
   const user = userEvent.setup({ document }); seedCard(); const before = loadPricingConfig();
   render(React.createElement(RateCardsPage, {  })); await user.click(screen.getByRole('tab', { name: 'Rate cards' }));
@@ -194,7 +173,7 @@ test('unsaved card navigation can be cancelled without losing changes', async ()
 });
 test('driver details have no order limit field and saving keeps an existing individual limit', async () => {
   const { DriverEditor } = await import('../src/components/entities/DriverEditor');
-  const { INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { INITIAL_DRIVERS } = await import('./fixtures/mockData');
   const { normalizeDriver } = await import('../src/lib/driverStorage');
   const driver = normalizeDriver({ ...INITIAL_DRIVERS[0], maxActiveOrders: 8, address: '100 Main St, Vancouver, BC V6A 2S5', email: 'driver@example.ca' }); let saved: typeof driver | undefined;
   const user = userEvent.setup({ document });
@@ -943,58 +922,6 @@ test('discount moves from every card to shipper creation and editing, and persis
   assert.deepEqual(loadCustomers().find(c => c.name === 'Discount Shipper')!.discount, { type: 'FIXED', value: 8, scope: 'TRANSPORT_ONLY' });
 });
 
-test('Company saves logo, contact and address while Taxes saves registration independently', async () => {
-  const { loadUserProfile, PROFILE_STORAGE_KEY } = await import('../src/lib/profileStorage');
-  localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify({ name: 'Sam', organization: 'Old Org', hub: 'Old Hub', timezone: 'America/Toronto', orgLogoUrl: 'data:image/png;base64,x', avatarUrl: 'data:image/png;base64,YXZhdGFy' }));
-  const initialBilling = loadBillingConfig();
-  initialBilling.quoteSettings.taxRegistrationNumber = 'REG-OLD';
-  initialBilling.companyTax.enabled = false;
-  saveBillingConfig(initialBilling);
-  const user = userEvent.setup({ document });
-  const page = render(React.createElement(React.Fragment, null, React.createElement(ConfirmDialogHost), React.createElement(ProfilePage, {})));
-  assert.ok(screen.getByRole('heading', { name: 'Company identity' }));
-  assert.equal(screen.queryByRole('img', { name: 'Sam' }), null);
-  assert.equal(page.container.querySelectorAll('input[type="file"]').length, 1);
-  const address = screen.getByRole('combobox', { name: 'Company address' }) as HTMLInputElement;
-  assert.equal(address.tagName, 'INPUT');
-  assert.equal(address.type, 'text');
-  await user.clear(screen.getByRole('textbox', { name: 'Company name' }));
-  await user.type(screen.getByRole('textbox', { name: 'Company name' }), 'Pacific Couriers');
-  await user.type(address, '100 Main St, Vancouver');
-  await user.clear(screen.getByRole('textbox', { name: 'Full name' }));
-  await user.type(screen.getByRole('textbox', { name: 'Full name' }), 'Alex Morgan');
-  await user.click(screen.getByRole('button', { name: 'Security' }));
-  assert.equal(screen.queryByRole('textbox', { name: 'Company address' }), null);
-  assert.equal(loadBillingConfig().company.name, initialBilling.company.name);
-  await user.click(screen.getByRole('button', { name: 'Company' }));
-  assert.equal((screen.getByRole('combobox', { name: 'Company address' }) as HTMLInputElement).value, '100 Main St, Vancouver');
-  assert.equal((screen.getByRole('textbox', { name: 'Full name' }) as HTMLInputElement).value, 'Alex Morgan');
-  assert.equal(window.dispatchEvent(new CustomEvent(SETTINGS_NAVIGATION_EVENT, { cancelable: true, detail: { proceed: noop } })), false);
-  await user.click(await screen.findByRole('button', { name: 'Keep editing' }));
-  const concurrent = loadBillingConfig();
-  concurrent.company.phone = '604-555-0100';
-  concurrent.quoteSettings.quoteValidityDays = 21;
-  saveBillingConfig(concurrent);
-  await user.click(screen.getByRole('button', { name: 'Save company' }));
-  assert.equal(loadBillingConfig().company.name, 'Pacific Couriers');
-  assert.equal(loadBillingConfig().company.address, '100 Main St, Vancouver');
-  assert.equal(loadBillingConfig().company.phone, '604-555-0100');
-  assert.equal(loadUserProfile().name, 'Alex Morgan');
-  assert.equal(loadBillingConfig().quoteSettings.taxRegistrationNumber, 'REG-OLD');
-  page.unmount();
-  const taxes = render(React.createElement(TaxesPage));
-  const registration = screen.getByRole('textbox', { name: 'GST/HST registration number' }) as HTMLInputElement;
-  assert.equal(registration.value, 'REG-OLD');
-  await user.clear(registration); await user.type(registration, 'REG-123');
-  await user.click(screen.getByRole('button', { name: 'Save taxes' }));
-  assert.equal(loadBillingConfig().quoteSettings.taxRegistrationNumber, 'REG-123');
-  assert.equal(loadBillingConfig().quoteSettings.quoteValidityDays, 21);
-  assert.equal(loadBillingConfig().companyTax.enabled, false);
-  assert.equal(loadBillingConfig().company.name, 'Pacific Couriers');
-  taxes.unmount();
-  render(React.createElement(ProfilePage, {}));
-  assert.equal((screen.getByRole('combobox', { name: 'Company address' }) as HTMLInputElement).value, '100 Main St, Vancouver');
-});
 test('How pricing works shows an engine-calculated example in plain language without prose formulas', async () => {
   useMetricCompany();
   seedCard({ baseFee: 20, includedKm: 5, kmRate: 1.5, minimumOrderSubtotal: 35 });
@@ -1714,10 +1641,13 @@ test('custom legacy service shows Set charge and accepts a company-currency fixe
 });
 
 
-test('company logo itself opens upload with mouse and keyboard and supports replace, save and reload', async () => {
+function LogoHost({ saved }: { saved: string }) {
+  const [value, setValue] = React.useState({ name: 'Acme', address: '', logoDataUrl: saved });
+  return React.createElement(CompanyIdentity, { value, onChange: change => setValue(previous => ({ ...previous, ...change })) });
+}
+test('company logo itself opens upload with mouse and keyboard, replaces and removes the draft logo', async () => {
   const user = userEvent.setup({ document });
-  const { ProfilePage } = await import('../src/pages/ProfilePage');
-  const page = render(React.createElement(ProfilePage, {}));
+  const page = render(React.createElement(LogoHost, { saved: '' }));
   const logo = screen.getByRole('button', { name: 'Upload company logo' });
   assert.equal(screen.queryByText('Upload logo'), null);
   assert.ok(logo.querySelector('svg'));
@@ -1729,15 +1659,12 @@ test('company logo itself opens upload with mouse and keyboard and supports repl
   await user.upload(input, first);
   await waitFor(() => assert.ok(screen.getByRole('button', { name: 'Change company logo' }).querySelector('img')));
   const firstUrl = screen.getByRole('img', { name: 'Company logo' }).getAttribute('src');
-  assert.equal(loadBillingConfig().company.logoDataUrl, '');
   const second = new dom.window.File([new Uint8Array([255, 216, 255, 217])], 'replacement.jpeg', { type: 'image/jpeg' });
   await user.click(screen.getByRole('button', { name: 'Change company logo' }));
   await user.upload(input, second);
   await waitFor(() => assert.notEqual(screen.getByRole('img', { name: 'Company logo' }).getAttribute('src'), firstUrl));
   const replacementUrl = screen.getByRole('img', { name: 'Company logo' }).getAttribute('src');
-  await user.click(screen.getByRole('button', { name: 'Save company' }));
-  assert.equal(loadBillingConfig().company.logoDataUrl, replacementUrl);
-  page.unmount(); render(React.createElement(ProfilePage, {}));
+  page.unmount(); render(React.createElement(LogoHost, { saved: replacementUrl! }));
   assert.equal(screen.getByRole('img', { name: 'Company logo' }).getAttribute('src'), replacementUrl);
   assert.ok(screen.getByRole('button', { name: 'Change company logo' }).contains(screen.getByRole('img', { name: 'Company logo' })));
   assert.equal(screen.queryByText('Change logo'), null);
@@ -1748,23 +1675,21 @@ test('company logo itself opens upload with mouse and keyboard and supports repl
 
 test('company logo accepts only PNG and JPEG uploads and preserves its draft after invalid files', async () => {
   const user = userEvent.setup({ document, applyAccept: false });
-  const billing = loadBillingConfig(); billing.company.logoDataUrl = 'data:image/png;base64,c2F2ZWQ='; saveBillingConfig(billing);
-  const { ProfilePage } = await import('../src/pages/ProfilePage');
-  const page = render(React.createElement(ProfilePage, {}));
+  const saved = 'data:image/png;base64,c2F2ZWQ=';
+  const page = render(React.createElement(LogoHost, { saved }));
   const input = page.container.querySelector('input[accept=".png,.jpg,.jpeg,image/png,image/jpeg"]') as HTMLInputElement;
   assert.equal(input.accept, '.png,.jpg,.jpeg,image/png,image/jpeg');
   assert.ok(screen.getByText('PNG or JPEG, up to 200 KB.'));
   for (const type of ['image/svg+xml', 'image/gif', 'image/webp', 'text/plain']) {
     await user.upload(input, new dom.window.File(['invalid'], 'wrong.png', { type }));
     assert.equal(screen.getByRole('alert').textContent, 'Choose a PNG or JPEG image.');
-    assert.equal(screen.getByRole('img', { name: 'Company logo' }).getAttribute('src'), billing.company.logoDataUrl);
+    assert.equal(screen.getByRole('img', { name: 'Company logo' }).getAttribute('src'), saved);
   }
   await user.upload(input, new dom.window.File([new Uint8Array(200 * 1024 + 1)], 'large.png', { type: 'image/png' }));
   assert.equal(screen.getByRole('alert').textContent, 'Choose an image up to 200 KB.');
   await user.upload(input, new dom.window.File([new Uint8Array([255, 216, 255, 217])], 'valid.jpg', { type: 'image/jpeg' }));
   await waitFor(() => assert.match(screen.getByRole('img', { name: 'Company logo' }).getAttribute('src')!, /^data:image\/jpeg;base64,/));
   assert.equal(screen.queryByRole('alert'), null);
-  assert.equal(loadBillingConfig().company.logoDataUrl, billing.company.logoDataUrl);
 });
 
 for (const [section, singular] of [['services', 'service'], ['accessorials', 'accessorial']] as const) {

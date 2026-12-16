@@ -9,7 +9,7 @@ const {render,screen,cleanup,fireEvent,waitFor,within}=await import('@testing-li
 const {QueryClient,QueryClientProvider}=await import('@tanstack/react-query');
 const {chat}=await import('../src/chat/api');
 const {PersonContactActions}=await import('../src/components/contact/PersonContactActions');
-const {DriverChatDialog}=await import('../src/components/chat/DriverChatDialog');
+const {CompanyChatDialog}=await import('../src/components/chat/CompanyChatDialog');
 const {ChatDialog}=await import('../src/components/chat/OrderChat');
 const original={...chat};let cache:InstanceType<typeof QueryClient>|undefined;
 afterEach(()=>{cleanup();cache?.clear();Object.assign(chat,original);});
@@ -29,12 +29,12 @@ test('call links dial the saved contact while unavailable chat is explicit',()=>
 });
 test('driver profile opens the ongoing company thread without selecting an order',async()=>{
  const requested:string[]=[];chat.companyChannel=async(_slug,id)=>{requested.push(id);return channel;};
- mount(<DriverChatDialog slug="acme" driver={driver} onClose={()=>{}}/>);
+ mount(<CompanyChatDialog slug="acme" driverId={driver.id} onClose={()=>{}}/>);
  assert.ok(await screen.findByRole('textbox',{name:'Message Dana'}));assert.deepEqual(requested,['d1']);
  assert.equal(screen.queryByText(/Choose an order/),null);assert.ok(screen.getByRole('dialog',{name:'Chat with Dana'}));
 });
 test('unavailable company chat explains the failure without launching SMS',async()=>{
- chat.companyChannel=async()=>{throw new Error('Network down');};mount(<DriverChatDialog slug="acme" driver={driver} onClose={()=>{}}/>);
+ chat.companyChannel=async()=>{throw new Error('Network down');};mount(<CompanyChatDialog slug="acme" driverId={driver.id} onClose={()=>{}}/>);
  assert.ok(await screen.findByRole('alert'));assert.equal(screen.queryByRole('textbox'),null);assert.equal(document.querySelector('a[href^="sms:"]'),null);
 });
 test('the order chat popup is portalled and closes by Escape',async()=>{
@@ -56,9 +56,9 @@ test('the requested shipper or driver conversation gets the built-in send action
 
 test('switching driver contact resets the composer and cannot retain another recipient draft',async()=>{
  chat.companyChannel=async(_slug,id)=>({...channel,driver_id:id,title:id==='d1'?'Dana':'Sam'});
- const view=mount(<DriverChatDialog slug="acme" driver={driver} onClose={()=>{}}/>);
+ const view=mount(<CompanyChatDialog slug="acme" driverId={driver.id} onClose={()=>{}}/>);
  const first=await screen.findByRole('textbox',{name:'Message Dana'});fireEvent.change(first,{target:{value:'Private draft'}});
- view.rerender(<QueryClientProvider client={cache!}><DriverChatDialog slug="acme" driver={{...driver,id:'d2',name:'Sam'}} onClose={()=>{}}/></QueryClientProvider>);
+ view.rerender(<QueryClientProvider client={cache!}><CompanyChatDialog slug="acme" driverId="d2" onClose={()=>{}}/></QueryClientProvider>);
  const next=await screen.findByRole('textbox',{name:'Message Sam'});assert.equal((next as HTMLTextAreaElement).value,'');assert.equal(screen.queryByRole('textbox',{name:'Message Dana'}),null);
 });
 

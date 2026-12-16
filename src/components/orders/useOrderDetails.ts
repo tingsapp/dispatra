@@ -25,9 +25,9 @@ export function useCompanyPricingContext(slug: string | null | undefined) {
 }
 
 /** Driver (re)assignment shared by the Orders list and the Monitor. Resolves `{}` when saved through the API,
- *  `{ updated }` for a local prototype change, or null when nothing changed. */
+ *  `{ updated }` for a browser-only change outside a company workspace, or null when nothing changed. */
 export function useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotification }: {
-  slug: string | null | undefined; jobs: Job[]; drivers: Driver[]; onUpdateJob: (job: Job) => void; onNotification: Notify;
+  slug: string | null | undefined; jobs: Job[]; drivers: Driver[]; onUpdateJob?: (job: Job) => void; onNotification: Notify;
 }) {
   const queryClient = useQueryClient();
   const orders = useQuery({ queryKey: ['operations', slug, 'orders'], queryFn: () => allOperations.orders(slug!), enabled: !!slug });
@@ -69,7 +69,7 @@ export function useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotific
       statusLabel: driverId === 'unassigned' ? 'No Driver' : 'On Time',
       riskText: driver ? `Assigned to ${driver.name} (${driver.id})` : 'Needs dispatch'
     };
-    onUpdateJob(updated);
+    onUpdateJob?.(updated);
     onNotification(`Job ${job.jobNumber} reassigned to ${driver ? `${driver.name} (${driver.id})` : 'Unassigned'}`, 'success');
     return { updated };
   };
@@ -80,7 +80,7 @@ export const orderCompletable = (job: Job) => ['ASSIGNED', 'IN_PROGRESS'].includ
 /** A dispatcher can cancel any open Order; an assigned one leaves its driver's route. */
 export const orderCancellable = (job: Job) => ['NEW', 'ASSIGNED', 'IN_PROGRESS'].includes(orderLifecycle(job));
 
-type Notifier = { slug: string | null | undefined; onUpdateJob: (job: Job) => void; onNotification: Notify };
+type Notifier = { slug: string | null | undefined; onUpdateJob?: (job: Job) => void; onNotification: Notify };
 type Closing = { allowed: (job: Job) => boolean; open: string[]; confirm: (job: Job, slug?: string | null) => ConfirmOptions | Promise<ConfirmOptions>; send: typeof operations.completeOrder;
   local: Pick<Job, 'lifecycleStatus' | 'status' | 'statusLabel'>; verb: string; failure: string };
 
@@ -117,7 +117,7 @@ function useOrderClosing(closing: Closing, { slug, onUpdateJob, onNotification }
       finally { await Promise.all([queryClient.invalidateQueries({ queryKey: ['operations', slug, 'orders'] }), queryClient.invalidateQueries({ queryKey: ['operations', slug, 'routes'] }), queryClient.invalidateQueries({ queryKey: ['operations', slug, 'monitor'] })]); }
     }
     const updated: Job = { ...job, ...closing.local, version: (job.version ?? 1) + 1 };
-    onUpdateJob(updated);
+    onUpdateJob?.(updated);
     onNotification(`${job.jobNumber} ${closing.verb}.`, 'success');
     return { updated };
   };

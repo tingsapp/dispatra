@@ -2,9 +2,9 @@ import { VehicleType } from '../types/simplePricing';
 import { PricingPackageInput } from '../types/pricing';
 import { VEHICLE_LOAD_SIZES, type LoadSize } from './loadSize';
 
-/** Company vehicle types offered for choice, A–Z. `fleet_` records are per-vehicle pricing copies in /prototype, not types. */
+/** Company vehicle types offered for choice, A–Z. `fleet_` records are per-vehicle pricing copies in browser-only stores, not types. */
 export const listedVehicleTypes = (types: VehicleType[]) => types.filter(type => type.active && !type.id.startsWith('fleet_')).sort((a, b) => a.name.localeCompare(b.name));
-/** Whether an order of this load size may require the type. No load size (email drafts, /prototype) offers every type; the API enforces the same rule. */
+/** Whether an order of this load size may require the type. No load size (email drafts) offers every type; the API enforces the same rule. */
 export const offersLoadSize = (type: Pick<VehicleType, 'loadSizes'>, loadSize?: LoadSize | null) =>
   loadSize !== 'FTL' && loadSize !== 'LTL' || (type.loadSizes ?? VEHICLE_LOAD_SIZES).includes(loadSize);
 

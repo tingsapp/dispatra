@@ -1,3 +1,16 @@
+2026-12-16 Monitor route lines are hidden by default and have no line hover; hovering a pickup/drop-off marker shows that order's route, hovering a vehicle shows every Route assigned to it, and an open vehicle keeps its route shown, all in solid black (`GoogleRoundedRoute` `hidden`, `onHoverChange` on overlay/order markers, `onHoverRoutes` on vehicle markers). Shipper and driver maps unchanged.
+Checks: tsc clean for changed files; monitorMarkers 14/14 (new hidden-line, stop-hover and vehicle-hover tests). Not checked on screen.
+
+2026-12-16 Vehicle markers show the driver's avatar (photo or initial in a black ring) instead of the truck on the dispatcher Monitor (vehicle and driver pins), shipper tracking map and driver portal map; the truck stays only for vehicles with no driver. `MapVehicle.driverAvatar` comes from the driver's `avatar_url`.
+Checks: tsc clean for changed files; monitorMarkers 12/12 (new avatar/initial assertions), monitorLocations 2/2, driverPortal 23/23, shipperOrders 15/15, monitorOrderVisibility 13/13. Not checked on screen (needs a signed-in session).
+
+2026-12-14 Removed the `/prototype` demo and other leftovers: Root no longer routes `/prototype*` (hardcoded demo login, `LoginPage`, `sessionStorage.ts` gone); App, map, popovers, Monitor bell and Analytics read only API data (mock route simulation, sample alerts, AI-fix demo, prototype analytics and profile page removed; `mockData.ts`/demo analytics moved to `tests/fixtures/`); deleted unused modules (csv, StopItemFields, OrderFields, DeliveryDemo, MonitorPreview, DriverChatDialog, DriverQuestions, ActivityLog, profileStorage) and their orphaned CSS; Settings › Preferences drops the Work hours editor (API value kept on save); `as any` casts fixed.
+Checks: `npm run lint` ok; `npm run build` ok (size advisory; no demo login, names or alerts left in the bundle); 40 related test files 527/528, the Shipper-form fixture fixed (1/1), then 9 files rerun after the Profile/Sidebar change 225/225. E2E not run (needs API/browser).
+
+2026-12-14 README: Start trial points to `/plans` (`/signup` redirects there), matching `Root.tsx`.
+Checks: documentation only; no tests run.
+
+
 2026-12-14 Platform admin login, `/admin`/`/platform` roots, and clicking the Dispatra logo (expanded or collapsed) now navigate to `/admin/monitor` (`adminRoutes.ts`, `PortalApp.tsx`, `AdminPortal.tsx`); removed the outer page card frame across all admin pages (`workspace-panels.css`, `PortalShell.tsx`, `spec.md`), with Monitor's dot-pattern canvas spanning full viewport beneath the floating sidebar.
 Checks: `npm run lint` ok; `agentMonitor`/`appearance`/`adminIntegrations`/`companyPayments` 54/54, `platformAdmin` 40/41 (1 pre-existing sentence-case failure on `CompanyDetailPage` `'Total shippers'`); `npm run build` ok; Playwright visual check on `/admin/monitor`, `/admin/companies`, and `/admin/billing` at 1440px and 390px.
 

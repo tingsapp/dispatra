@@ -4,7 +4,7 @@ import { after, afterEach, test } from 'node:test';
 import React, { useState } from 'react';
 import { APIProviderContext, APILoadingStatus, type APIProviderContextValue } from '@vis.gl/react-google-maps';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { INITIAL_JOBS, INITIAL_DRIVERS } from '../src/data/mockData';
+import { INITIAL_JOBS, INITIAL_DRIVERS } from './fixtures/mockData';
 import type { Job } from '../src/types';
 
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/acme/', pretendToBeVisual: true });
@@ -70,7 +70,7 @@ test('checkboxes hide complete order markers and cached road paths without selec
     const [hidden,setHidden]=useState<ReadonlySet<string>>(new Set());
     return <><TodaysPlan jobs={rows.map(row => ({...row, scheduledTime: new Date().toISOString()}))} timeZone="America/Vancouver" attentionIds={new Set()} onRetry={()=>{}}
       onSelectOrder={order=>selected.push(order.jobNumber)} hiddenOrderIds={hidden} onOrderVisibilityChange={(id,visible)=>setHidden(current=>{const next=new Set(current);if(visible)next.delete(id);else next.add(id);return next;})} />
-      <MonitorMapContent demo={false} jobs={rows.filter(row=>isActiveMonitorOrder(row)&&!hidden.has(row.id))} drivers={[INITIAL_DRIVERS[0]]} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}} /></>;
+      <MonitorMapContent jobs={rows.filter(row=>isActiveMonitorOrder(row)&&!hidden.has(row.id))} drivers={[INITIAL_DRIVERS[0]]} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}} /></>;
   }
   const view=render(tree(<Harness/>));const user=userEvent.setup({document});
   await waitFor(()=>assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length,2));assert.deepEqual(calls.sort(),['first','second']);assert.equal(screen.getAllByRole('button',{name:/^Order #100,/}).length,2);
@@ -97,11 +97,6 @@ test('full Active Orders list shares visibility controls and excludes completed/
   fireEvent.click(list.getByRole('checkbox',{name:'Show #100 on map'}));assert.deepEqual(calls,[['first',true]]);assert.deepEqual(selected,[]);assert.equal(list.queryByText('#900'),null);assert.equal(list.queryByText('#901'),null);
 });
 
-test('an explicitly empty prototype map does not resurrect seed markers or route lines', () => {
-  render(tree(<MonitorMapContent demo jobs={[]} drivers={[]} active={false} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}} />));
-  assert.equal(screen.queryByRole('button',{name:/^Order /}),null);assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length,0);
-});
-
 test('Drivers popup filters/searches real records and selects a driver with the keyboard', async () => {
   const driverRows = INITIAL_DRIVERS.slice(0,3).map((driver,index)=>({...driver,avatar:'',driverNumber:`DDD-${index+1}`,status:index===2?'available' as const:'offline' as const,statusLabel:index===2?'Available':index===1?'Off duty':'Vehicle unavailable',nextStop:'Not set',eta:'-'}));
   const selected:string[]=[];let closes=0;const user=userEvent.setup({document});
@@ -118,7 +113,7 @@ test('live bounds react to arrivals, completion, checkboxes, changed coordinates
   operations.orderRoadPath = async (_slug, id) => id === 'distant'
     ? new Promise(resolve => { resolveRoad = resolve; })
     : { points: [[49.2,-123.1],[49.3,-123.2]] } as never;
-  const props = { demo: false, drivers: [], onSelectJob() {}, onSelectDriver() {}, layerConfig: { mode: 'map' as const, traffic: false, labels: true } };
+  const props = { drivers: [], onSelectJob() {}, onSelectDriver() {}, layerConfig: { mode: 'map' as const, traffic: false, labels: true } };
   const content = (rows: Job[]) => <QueryClientProvider client={cache}><APIProviderContext.Provider value={context}><MonitorMapContent {...props} jobs={rows} /></APIProviderContext.Provider></QueryClientProvider>;
   const view = render(tree(<MonitorMapContent {...props} jobs={orders} />));
   await waitFor(() => assert.ok(fits.length && pane.querySelectorAll('svg[data-shipper-route]').length === 2, 'Initial bounds and road paths must settle'));
@@ -155,7 +150,7 @@ test('live bounds react to arrivals, completion, checkboxes, changed coordinates
 
 test('bounds wait for a visible canvas and resume after navigation, resize and map replacement', async () => {
   operations.orderRoadPath = async () => ({points:[[49.2,-123.1],[49.3,-123.2]]} as never);
-  const props = {demo:false,drivers:[],onSelectJob(){},onSelectDriver(){},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
+  const props = {drivers:[],onSelectJob(){},onSelectDriver(){},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
   const content = (active:boolean, rows=orders, value=context) => <QueryClientProvider client={cache}><APIProviderContext.Provider value={value}><MonitorMapContent {...props} jobs={rows} active={active} /></APIProviderContext.Provider></QueryClientProvider>;
   canvasWidth=0;
   const view=render(tree(<MonitorMapContent {...props} jobs={orders}/>));
@@ -175,7 +170,7 @@ test('bounds wait for a visible canvas and resume after navigation, resize and m
 
 
 test('bounds follow located drivers even when no orders are displayed', async () => {
-  const props = {demo:false,jobs:[],onSelectJob(){},onSelectDriver(){},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
+  const props = {jobs:[],onSelectJob(){},onSelectDriver(){},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
   const first = INITIAL_DRIVERS[0];
   const view=render(tree(<MonitorMapContent {...props} drivers={[first]}/>));
   await waitFor(()=>assert.equal(zooms.at(-1),15));
@@ -187,7 +182,7 @@ test('bounds follow located drivers even when no orders are displayed', async ()
 
 test('unassigned previews draw road geometry and assignment refresh replaces them without provider attribution', async () => {
   operations.orderRoadPath = async () => ({ points:[[49.2,-123.1],[49.3,-123.2]],provider:'GOOGLE',preview:true,truck_profile_applied:false,attribution:'' });
-  const props={demo:false,jobs:[orders[0]],drivers:[],onSelectJob:()=>{},onSelectDriver:()=>{},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
+  const props={jobs:[orders[0]],drivers:[],onSelectJob:()=>{},onSelectDriver:()=>{},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
   const view=render(tree(<MonitorMapContent {...props}/>));
   await waitFor(()=>assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length,1));
   assert.ok(screen.getByText('Road preview · no vehicle assigned'));
@@ -200,7 +195,7 @@ test('unassigned previews draw road geometry and assignment refresh replaces the
 
 test('failed route requests keep stops visible and explain the missing route', async () => {
   operations.orderRoadPath=async()=>{throw new Error('Truck profile required');};
-  render(tree(<MonitorMapContent demo={false} jobs={[orders[0]]} drivers={[]} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}}/>));
+  render(tree(<MonitorMapContent jobs={[orders[0]]} drivers={[]} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}}/>));
   await waitFor(()=>assert.ok(screen.getByRole('status').textContent?.includes('Route unavailable for 1 order')));
   assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length,0);
   assert.equal(screen.getAllByRole('button',{name:/^Order #100,/}).length,2);
@@ -236,7 +231,7 @@ test('located pickups and intermediate stops remain visible without a final drop
     { ...row.pricingInput!.stops[1], id: 'middle', label: 'Intermediate delivery' },
     { ...row.pricingInput!.stops[1], id: 'last', label: 'Final destination', latitude: null, longitude: null },
   ] };
-  render(tree(<MonitorMapContent demo={false} jobs={[row]} vehicles={[{ id: 'v1', label: 'V1', lat: 49.1, lng: -123.3, source: 'PARKING', unavailable: false }]}
+  render(tree(<MonitorMapContent jobs={[row]} vehicles={[{ id: 'v1', label: 'V1', lat: 49.1, lng: -123.3, source: 'PARKING', unavailable: false }]}
     drivers={[]} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}} />));
   assert.ok(screen.getByRole('button', { name: /Order #PARTIAL, Pickup, stop 1/ }));
   assert.ok(screen.getByRole('button', { name: /Order #PARTIAL, Drop-off, stop 2, Intermediate delivery/ }));
@@ -258,7 +253,7 @@ test('an assigned route draws one optimized road line in stop order instead of o
   ]} as import('../src/operations/api').Route;
   const vehicle: import('../src/components/monitor/mapLocations').MapVehicle = {id:'v1',label:'V1',lat:49.1,lng:-123.4,source:'PARKING',unavailable:false};
   const routedJob = {...orders[0], routeId:'r1'};
-  const props = {demo:false,jobs:[routedJob],vehicles:[vehicle],routes:[baseRoute],onSelectJob:()=>{},onSelectDriver:()=>{},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
+  const props = {jobs:[routedJob],vehicles:[vehicle],routes:[baseRoute],onSelectJob:()=>{},onSelectDriver:()=>{},layerConfig:{mode:'map' as const,traffic:false,labels:true}};
   const view = render(tree(<MonitorMapContent {...props} routes={[]}/>));
   const redraw = (next: Partial<typeof props>) => view.rerender(<QueryClientProvider client={cache}><APIProviderContext.Provider value={context}><MonitorMapContent {...props} {...next}/></APIProviderContext.Provider></QueryClientProvider>);
   // Without a known active Route the Order draws its own pickup-to-drop-off line.
@@ -289,7 +284,7 @@ test('a failed route line stays explicit while the order stops remain visible', 
   operations.orderRoadPath = async () => ({points:[[49.2,-123.1],[49.3,-123.2]],provider:'GOOGLE',preview:false,truck_profile_applied:false,attribution:''});
   operations.routeRoadPath = async () => { throw new Error('Road provider unavailable'); };
   const route = {id:'r1',version:1,generation:1,vehicle_id:'v1',status:'PLANNED',stops:[{stop_id:'p',position:0,status:'PENDING'}]} as import('../src/operations/api').Route;
-  render(tree(<MonitorMapContent demo={false} jobs={[{...orders[0], routeId:'r1'}]} routes={[route]} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}}/>));
+  render(tree(<MonitorMapContent jobs={[{...orders[0], routeId:'r1'}]} routes={[route]} onSelectJob={()=>{}} onSelectDriver={()=>{}} layerConfig={{mode:'map',traffic:false,labels:true}}/>));
   await waitFor(() => assert.ok(screen.getByText('Road line unavailable for 1 route')));
   assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length, 0);
   assert.equal(screen.getAllByRole('button',{name:/^Order #100,/}).length, 2);

@@ -5,7 +5,7 @@
 - React, strict TypeScript, shadcn/ui, Inter, light theme, black primary actions, blue accent; Google Maps JavaScript API through `@vis.gl/react-google-maps` for the Monitor.
 - The FastAPI/PostgreSQL API owns tenant security, state transitions, pricing, dispatch feasibility, route optimization and POD acceptance. Client models and statuses mirror the generated OpenAPI contract (`src/portal/schema.d.ts`); never invent a second domain or client-only statuses. Regenerate it after API changes.
 - Server state goes through `src/portal/api.ts` / `src/operations/` and TanStack Query; no ad hoc fetch calls and no API/business logic in visual primitives. Pages and components must not duplicate pricing, dispatch or routing rules.
-- Keep `/prototype` isolated: its browser stores never feed the dispatcher workspace or the Shipper/Driver portals.
+- There is no `/prototype` demo. Browser stores never feed the dispatcher workspace or the Shipper/Driver portals.
 - Small cohesive components with shared status/formatting/validation; review components over ~250 lines and hooks/functions over ~50 lines for mixed responsibilities without splitting cohesive logic mechanically.
 
 ## Product rules

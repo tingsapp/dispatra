@@ -11,7 +11,7 @@ const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query
 const render = (ui: React.ReactElement) => rawRender(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { gcTime: 0 }, mutations: { gcTime: 0 } } }) }, ui));
 const { default: userEvent } = await import('@testing-library/user-event');
 const { JobsPage } = await import('../src/pages/JobsPage');
-const { INITIAL_DRIVERS } = await import('../src/data/mockData');
+const { INITIAL_DRIVERS } = await import('./fixtures/mockData');
 const { normalizeDriver } = await import('../src/lib/driverStorage');
 const { loadVehicles, saveVehicles } = await import('../src/lib/vehicleStorage');
 const { loadPricingConfig, savePricingConfig, createEmptyRateCard } = await import('../src/lib/pricingStorage');

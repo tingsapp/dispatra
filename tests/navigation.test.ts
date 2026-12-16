@@ -36,23 +36,22 @@ async function at(path: string, page: string) {
 }
 afterEach(() => { cleanup(); window.history.replaceState(null, '', '/acme/orders'); });
 
-test('all operational destinations resolve directly, including prototype URLs; tenant routes stay separate', () => {
+test('all operational destinations resolve directly; tenant routes stay separate and /prototype is gone', () => {
   for (const [page, path] of Object.entries(PAGE_PATHS)) {
     assert.equal(pageForPath(`/acme${path}`), page);
-    assert.equal(pageForPath(`/prototype${path}`), page);
     assert.equal(pathForPage(page, '/acme/orders'), `/acme${path}`);
-    assert.equal(pathForPage(page, '/prototype/orders'), `/prototype${path === '/' ? '' : path}`);
+    assert.equal(pathForPage(page, '/prototype/orders'), undefined);
   }
   assert.equal(pageForPath('/acme/settings/company'), 'profile');
   assert.equal(pathForPage('company-settings', '/acme/'), undefined);
-  for (const path of ['/platform', '/acme/dispatch', '/acme/customer/settings', '/prototype-company/dispatch', '/acme/orders/customer', '/acme/settings/services', '/prototype/settings/services', '/acme/unknown', '/acme/shipper', '/acme/driver']) {
+  for (const path of ['/platform', '/acme/dispatch', '/acme/customer/settings', '/prototype-company/dispatch', '/acme/orders/customer', '/acme/settings/services', '/prototype/settings/services', '/prototype', '/prototype/orders', '/acme/unknown', '/acme/shipper', '/acme/driver']) {
     assert.equal(pageForPath(path), undefined);
   }
 });
 
 test('removed services page has no navigation entry or legacy page alias', () => {
   assert.equal(pathForPage('services-accessorials', '/'), undefined);
-  assert.equal(pathForPage('pricing-services', '/prototype'), undefined);
+  assert.equal(pathForPage('pricing-services', '/acme'), undefined);
   assert.equal(pathForPage('rate-cards', '/demo/orders'), '/demo/settings');
   for (const old of ['/demo/pricing', '/demo/settings/pricing', '/demo/settings']) assert.equal(pageForPath(old), 'rate-cards');
 });
@@ -99,14 +98,6 @@ test('Back cancellation restores URL and draft; confirmed Back and Forward retai
   await at('/acme/orders', 'jobs');
   window.history.forward(); await at('/acme/profile', 'profile');
   assert.equal((screen.getByLabelText('Draft') as HTMLInputElement).value, '');
-});
-
-test('prototype navigation keeps its prefix', async () => {
-  window.history.replaceState(null, '', '/prototype/orders');
-  render(React.createElement(Navigation));
-  click('drivers'); await at('/prototype/drivers', 'drivers');
-  click('monitor'); await at('/prototype', 'monitor');
-  window.history.back(); await at('/prototype/drivers', 'drivers');
 });
 
 test('Integrations retains company scope and restores through Back, Forward and direct loading', async () => {

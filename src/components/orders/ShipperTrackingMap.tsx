@@ -59,7 +59,7 @@ function TrackingMapContent({ slug, tracking, orders, selectedOrderId, onSelect,
       contactName={stop.contact_name}
       selected={stop.orderId === selectedOrderId} onSelect={() => onSelect(stop.orderId)} />)}
     {liveTracking?.live && liveTracking.location && <GoogleOverlayMarker position={{ lat: liveTracking.location.latitude, lng: liveTracking.location.longitude }} label={`Driver ${liveTracking.driver?.first_name ?? ''}`} zIndex={30}>
-      <VehicleMarkerCircle />
+      <VehicleMarkerCircle driver={liveTracking.driver ? { name: liveTracking.driver.name || liveTracking.driver.first_name, avatar: liveTracking.driver.avatar_url } : undefined} />
     </GoogleOverlayMarker>}
     <div className="shipper-map-controls" aria-label="Map controls">
       <button type="button" className="app-metric app-map-icon" onClick={focusHome} aria-label="Focus warehouse or fallback location" title="Your location"><LocateFixed size={18} /></button>

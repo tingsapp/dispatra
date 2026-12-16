@@ -13,14 +13,16 @@ type RouteProps = {
   approach?: boolean;
   /** Set while a linked line (the same route's approach or order path) is hovered. */
   highlighted?: boolean;
+  /** Invisible and not hoverable until highlighted, then solid black (the Monitor's uncluttered default). */
+  hidden?: boolean;
   onHoverChange?: (hovered: boolean) => void;
 };
 
 /** A Google-projected SVG route with explicit rounded caps, joins and turns; hovering highlights it in the accent blue. */
-export function GoogleRoundedRoute({ id, points, selected, radius = 22, approach = false, dashed = false, highlighted = false, onHoverChange }: RouteProps) {
+export function GoogleRoundedRoute({ id, points, selected, radius = 22, approach = false, dashed = false, highlighted = false, hidden = false, onHoverChange }: RouteProps) {
   const map = useMap();
-  const current = useRef({ id, points, selected, radius, approach, dashed, highlighted, onHoverChange });
-  current.current = { id, points, selected, radius, approach, dashed, highlighted, onHoverChange };
+  const current = useRef({ id, points, selected, radius, approach, dashed, highlighted, hidden, onHoverChange });
+  current.current = { id, points, selected, radius, approach, dashed, highlighted, hidden, onHoverChange };
   const overlay = useRef<google.maps.OverlayView | null>(null);
   const paintRef = useRef<() => void>(() => {});
   useEffect(() => {
@@ -34,15 +36,16 @@ export function GoogleRoundedRoute({ id, points, selected, radius = 22, approach
     hit.setAttribute('fill', 'none'); hit.setAttribute('stroke', 'transparent'); hit.setAttribute('stroke-width', '12');
     hit.setAttribute('stroke-linecap', 'round'); hit.setAttribute('stroke-linejoin', 'round'); hit.style.pointerEvents = 'stroke';
     const paint = () => {
-      const { selected, approach, dashed, highlighted } = current.current, blue = !!svg.dataset.hovered || highlighted;
-      path.setAttribute('stroke', blue ? APP_ACCENT : ROUTE_COLOR);
-      path.setAttribute('stroke-opacity', blue || (selected && !approach) ? '1' : '0.6');
+      const { selected, approach, dashed, highlighted, hidden } = current.current, blue = !!svg.dataset.hovered || highlighted;
+      path.setAttribute('stroke', blue && !hidden ? APP_ACCENT : ROUTE_COLOR);
+      path.setAttribute('stroke-opacity', hidden ? blue ? '1' : '0' : blue || (selected && !approach) ? '1' : '0.6');
       path.setAttribute('stroke-dasharray', dashed ? '6 6' : 'none');
       if (blue) svg.parentNode?.appendChild(svg);
     };
     paintRef.current = paint;
     hit.addEventListener('pointerenter', () => { svg.dataset.hovered = 'true'; paint(); current.current.onHoverChange?.(true); });
     hit.addEventListener('pointerleave', () => { delete svg.dataset.hovered; paint(); current.current.onHoverChange?.(false); });
+    if (current.current.hidden) hit.style.pointerEvents = 'none';
     svg.appendChild(path); hitSvg.appendChild(hit);
     class RouteOverlay extends google.maps.OverlayView {
       onAdd() {

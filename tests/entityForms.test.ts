@@ -16,7 +16,7 @@ const {JobsPage}=await import('../src/pages/JobsPage');
 const {CustomersPage}=await import('../src/pages/CustomersPage');
 const {OrderPricingForm}=await import('../src/components/pricing/OrderPricingForm');
 const {OrderDossierSections}=await import('../src/components/orders/OrderDossierSections');
-const {INITIAL_DRIVERS}=await import('../src/data/mockData');
+const {INITIAL_DRIVERS}=await import('./fixtures/mockData');
 const {normalizeDriver}=await import('../src/lib/driverStorage');
 const {driverToUi,driverFromUi}=await import('../src/operations/adapters');
 const {validateDriver,validateVehicle}=await import('../src/domain/validation');
@@ -145,6 +145,7 @@ test('Shipper rate cards are a multi-select with one card per load size, and ord
 });
 test('Shipper form saves one complete warehouse address with no Service Area input', async()=>{
   const user=userEvent.setup({document});
+  const {saveDrivers}=await import('../src/lib/driverStorage'); saveDrivers(INITIAL_DRIVERS);
   render(React.createElement(CustomersPage,{}));
   await user.click(screen.getByRole('button',{name:'New shipper'}));
   assert.equal(screen.queryByLabelText('Service Area'),null);
@@ -318,7 +319,7 @@ test('order create, detail, edit and save retain operational and stop data', asy
 });
 
 test('order details identify email, shipper, dispatcher and external TMS origins with the TMS reference', async()=>{
-  const {INITIAL_JOBS}=await import('../src/data/mockData');
+  const {INITIAL_JOBS}=await import('./fixtures/mockData');
   const {OrderDetailsDialog}=await import('../src/components/orders/OrderDetailsDialog');
   const ctx=loadPricingContext();
   for (const [source,label] of [['EMAIL','Email'],['SHIPPER_PORTAL','Shipper created'],['DISPATCHER','Dispatcher created'],['IMPORT','External TMS']] as const) {
@@ -338,15 +339,11 @@ test('order details identify email, shipper, dispatcher and external TMS origins
 });
 
 test('order origins use saved creation data and never infer TMS from prices or PO numbers', async()=>{
-  const {INITIAL_JOBS}=await import('../src/data/mockData');
-  const {OrderDetails}=await import('../src/components/entities/OrderFields');
+  const {INITIAL_JOBS}=await import('./fixtures/mockData');
   const {orderOrigin}=await import('../src/domain/orderOrigin');
   const input={...createDefaultOrderInput(loadPricingContext()),source:'DISPATCHER' as const,externalReference:'PO-77'};
   const job={...INITIAL_JOBS[0],creationSource:'IMPORT',externalReference:'  TMS-482  ',pricingInput:input};
-  render(React.createElement(OrderDetails,{order:job}));
-  assert.ok(screen.getByText('External TMS'));
-  assert.equal(screen.queryByText('Priority'),null);
-  assert.ok(screen.getByText('TMS-482'));
+  assert.deepEqual(orderOrigin(job),{label:'External TMS',tmsReference:'TMS-482'});
   assert.deepEqual(orderOrigin({...job,pricingInput:undefined}),{label:'External TMS',tmsReference:'TMS-482'});
   assert.deepEqual(orderOrigin({...job,externalReference:' '}),{label:'External TMS',tmsReference:'Not provided'});
   assert.deepEqual(orderOrigin({pricingInput:input}),{label:'Dispatcher created',tmsReference:null});
@@ -370,7 +367,7 @@ test('order address entry retains the company rate without province tax prompts'
 });
 
 test('completed orders retain prices and have no invoice actions or status', async()=>{
-  const {INITIAL_JOBS}=await import('../src/data/mockData');
+  const {INITIAL_JOBS}=await import('./fixtures/mockData');
   const input=createDefaultOrderInput(loadPricingContext());
   const done={...INITIAL_JOBS[0],id:'done',jobNumber:'#900',status:'completed' as const,lifecycleStatus:'COMPLETED' as const,pricingInput:input};
   const user=userEvent.setup({document});
@@ -510,10 +507,9 @@ test('editing a vehicle exposes status and re-derives capacity from its type', a
   assert.equal(saved.payloadCapacityKg, type.payloadCapacityKg);
 });
 
-test('vehicle lists, package details and calculation totals display company units without mutating snapshots', async () => {
+test('vehicle lists and calculation totals display company units without mutating snapshots', async () => {
   const { loadBillingConfig, saveBillingConfig } = await import('../src/lib/billingStorage');
   const { VehicleTable } = await import('../src/components/entities/VehicleTable');
-  const { OrderDetails } = await import('../src/components/entities/OrderFields');
   const { PriceBreakdown } = await import('../src/components/pricing/PriceBreakdown');
   const { loadVehicles } = await import('../src/lib/vehicleStorage');
   const billing = loadBillingConfig(); Object.assign(billing.general, { weightUnit: 'lb', dimensionUnit: 'in', distanceUnit: 'mi' }); saveBillingConfig(billing);
@@ -522,8 +518,6 @@ test('vehicle lists, package details and calculation totals display company unit
   assert.match(screen.getByRole('table', { name: 'Vehicles' }).textContent!, /100 lb/); assert.match(screen.getByRole('table', { name: 'Vehicles' }).textContent!, /12 stops max/); list.unmount();
   const ctx = loadPricingContext(); const input = createDefaultOrderInput(ctx); input.routeKm = 1.609344;
   Object.assign(input.packages[0], { quantity: 1, weightKg: 4.5359237, lengthCm: 2.54, widthCm: 2.54, heightCm: 2.54 });
-  const details = render(React.createElement(OrderDetails, { order: { ...({} as any), pricingInput: input } }));
-  assert.match(screen.getByText(/lb each/).textContent!, /10 lb each · 1 in × 1 in × 1 in/); details.unmount();
   const snapshot = priceOrder(input, ctx); const before = structuredClone(snapshot);
   render(React.createElement(PriceBreakdown, { snapshot }));
   assert.equal(screen.queryByRole('button', { name: 'View calculation' }), null);
@@ -581,11 +575,11 @@ test('live Driver edit reloads duty from the saved API status',()=>{
 
 test('Monitor assignment shows off-duty movers with a reason and only assigns an available selection', async()=>{
   const { JobDetailPopover } = await import('../src/components/JobDetailPopover');
-  const { INITIAL_JOBS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS } = await import('./fixtures/mockData');
   const off = normalizeDriver({ ...INITIAL_DRIVERS[0], id: 'off', driverNumber: 'DDD-1001', name: 'Off Duty Mover', dutyStatus: 'OFF_DUTY', status: 'offline', accountStatus: 'ACTIVE', currentVehicleId: 'vehicle-one' });
   const available = normalizeDriver({ ...INITIAL_DRIVERS[1], id: 'ready', driverNumber: 'DDD-1002', name: 'Available Mover', dutyStatus: 'ON_DUTY', status: 'available', accountStatus: 'ACTIVE', currentVehicleId: 'vehicle-two' });
   let assigned = '';
-  render(React.createElement(JobDetailPopover, { job: { ...INITIAL_JOBS[0], lifecycleStatus: 'NEW' }, live: true, drivers: [off, available], showAssignDriver: true, showAiRecommendation: false, setShowAssignDriver: ()=>{}, setShowAiRecommendation: ()=>{}, onClose: ()=>{}, onApproveRecommendation: ()=>{}, onKeepCurrent: ()=>{}, onActionNotification: ()=>{}, onAssignDriver: id=>{assigned=id;} }));
+  render(React.createElement(JobDetailPopover, { job: { ...INITIAL_JOBS[0], lifecycleStatus: 'NEW' }, drivers: [off, available], showAssignDriver: true, showAiRecommendation: false, setShowAssignDriver: ()=>{}, setShowAiRecommendation: ()=>{}, onClose: ()=>{}, onAssignDriver: id=>{assigned=id;} }));
   const user = userEvent.setup({ document });
   assert.equal((screen.getByRole('button', { name: /DDD-1001/ }) as HTMLButtonElement).disabled, true);
   assert.match(screen.getByRole('button', { name: /DDD-1001/ }).textContent!, /Off duty/);
@@ -598,12 +592,12 @@ test('Monitor assignment shows off-duty movers with a reason and only assigns an
 });
 test('Monitor allows an on-route driver to be selected for server-validated live insertion while preserving standing shipper restrictions', async()=>{
   const { JobDetailPopover } = await import('../src/components/JobDetailPopover');
-  const { INITIAL_JOBS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS } = await import('./fixtures/mockData');
   const alex = normalizeDriver({ ...INITIAL_DRIVERS[0], id: 'alex', driverNumber: 'DZD-2009', name: 'Alex', dutyStatus: 'ON_DUTY', status: 'on_route', accountStatus: 'ACTIVE', currentVehicleId: 'alex-van' });
   const jordan = normalizeDriver({ ...INITIAL_DRIVERS[1], id: 'jordan', driverNumber: 'DZD-9480', name: 'Jordan', dutyStatus: 'ON_DUTY', status: 'available', accountStatus: 'ACTIVE', currentVehicleId: 'jordan-van' });
   const job = { ...INITIAL_JOBS[0], lifecycleStatus: 'NEW' as const, assignedDriverId: undefined, pricingInput: { ...createDefaultOrderInput(loadPricingContext()), requiredDriverId: 'alex', requiredDriverName: 'Alex' } };
   let selected = '';
-  render(React.createElement(JobDetailPopover, { job, live: true, drivers: [alex, jordan], showAssignDriver: true, showAiRecommendation: false, setShowAssignDriver: ()=>{}, setShowAiRecommendation: ()=>{}, onClose: ()=>{}, onApproveRecommendation: ()=>{}, onKeepCurrent: ()=>{}, onActionNotification: ()=>{}, onAssignDriver: id=>{ selected=id; } }));
+  render(React.createElement(JobDetailPopover, { job, drivers: [alex, jordan], showAssignDriver: true, showAiRecommendation: false, setShowAssignDriver: ()=>{}, setShowAiRecommendation: ()=>{}, onClose: ()=>{}, onAssignDriver: id=>{ selected=id; } }));
   const user = userEvent.setup({ document });
   const alexButton = screen.getByRole('button', { name: /DZD-2009/ }) as HTMLButtonElement;
   const jordanButton = screen.getByRole('button', { name: /DZD-9480/ }) as HTMLButtonElement;
@@ -617,10 +611,10 @@ test('Monitor allows an on-route driver to be selected for server-validated live
 });
 test('Monitor Assign driver offers Unassign only for an assigned order that has not started', async()=>{
   const { JobDetailPopover } = await import('../src/components/JobDetailPopover');
-  const { INITIAL_JOBS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS } = await import('./fixtures/mockData');
   const driver = normalizeDriver({ ...INITIAL_DRIVERS[0], id: 'xia', driverNumber: 'DDD-2693', name: 'Xia', dutyStatus: 'ON_DUTY', status: 'available', accountStatus: 'ACTIVE', currentVehicleId: 'van' });
   let unassigned = 0;
-  const props = (lifecycleStatus: 'NEW' | 'ASSIGNED' | 'IN_PROGRESS', assignedDriverId?: string) => ({ job: { ...INITIAL_JOBS[0], lifecycleStatus, assignedDriverId }, live: true, drivers: [driver], showAssignDriver: true, showAiRecommendation: false, setShowAssignDriver: ()=>{}, setShowAiRecommendation: ()=>{}, onClose: ()=>{}, onApproveRecommendation: ()=>{}, onKeepCurrent: ()=>{}, onActionNotification: ()=>{}, onAssignDriver: ()=>{}, onUnassignDriver: ()=>{ unassigned++; } });
+  const props = (lifecycleStatus: 'NEW' | 'ASSIGNED' | 'IN_PROGRESS', assignedDriverId?: string) => ({ job: { ...INITIAL_JOBS[0], lifecycleStatus, assignedDriverId }, drivers: [driver], showAssignDriver: true, showAiRecommendation: false, setShowAssignDriver: ()=>{}, setShowAiRecommendation: ()=>{}, onClose: ()=>{}, onAssignDriver: ()=>{}, onUnassignDriver: ()=>{ unassigned++; } });
   const view = render(React.createElement(JobDetailPopover, props('ASSIGNED', 'xia')));
   const user = userEvent.setup({ document });
   await user.click(screen.getByRole('button', { name: 'Unassign' }));
@@ -634,7 +628,7 @@ test('Monitor Assign driver offers Unassign only for an assigned order that has 
 test('dispatcher completes an assigned order from order details after confirming', async()=>{
   const {MonitorOrderDetails}=await import('../src/components/orders/MonitorOrderDetails');
   const {ConfirmDialogHost}=await import('../src/components/ui/ConfirmDialog');
-  const {INITIAL_JOBS}=await import('../src/data/mockData');
+  const {INITIAL_JOBS}=await import('./fixtures/mockData');
   const ctx=loadPricingContext(); const input={...createDefaultOrderInput(ctx),routeKm:15,estimatedMinutes:40};
   const job:any={...INITIAL_JOBS[0],lifecycleStatus:'ASSIGNED',version:3,pricingInput:input,pricing:priceOrder(input,ctx)};
   const user=userEvent.setup({document}); let updated:any; const notices:string[]=[];
@@ -653,7 +647,7 @@ test('dispatcher completes an assigned order from order details after confirming
 test('dispatcher cancels an assigned order from order details after confirming', async()=>{
   const {MonitorOrderDetails}=await import('../src/components/orders/MonitorOrderDetails');
   const {ConfirmDialogHost}=await import('../src/components/ui/ConfirmDialog');
-  const {INITIAL_JOBS}=await import('../src/data/mockData');
+  const {INITIAL_JOBS}=await import('./fixtures/mockData');
   const ctx=loadPricingContext(); const input={...createDefaultOrderInput(ctx),routeKm:15,estimatedMinutes:40};
   const job:any={...INITIAL_JOBS[0],lifecycleStatus:'IN_PROGRESS',assignedDriverId:'drv',version:3,pricingInput:input,pricing:priceOrder(input,ctx)};
   const user=userEvent.setup({document}); let updated:any; const notices:string[]=[];

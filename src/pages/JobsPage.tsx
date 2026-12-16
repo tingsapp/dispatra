@@ -81,8 +81,9 @@ interface JobsPageProps {
   jobs: Job[];
   drivers: Driver[];
   onSelectJob: (jobNumber: string) => void;
-  onUpdateJob: (updatedJob: Job) => void;
-  onCreateJob: (newJob: Job) => void;
+  /** Browser-only order store (no company workspace); company workspaces refetch from the API. */
+  onUpdateJob?: (updatedJob: Job) => void;
+  onCreateJob?: (newJob: Job) => void;
   onNotification: Notify;
   /** Opens this order's edit form once data is ready (e.g. "Edit order" from the Monitor). */
   editJobId?: string | null;
@@ -92,7 +93,7 @@ interface JobsPageProps {
 }
 
 /** Next order number: one past the highest existing #number. */
-/** API instants in the company time zone; offset-less wall times as written; legacy prototype clock text in 24-hour form. */
+/** API instants in the company time zone; offset-less wall times as written; legacy saved clock text in 24-hour form. */
 const scheduleText = (value: string | undefined, timeZone: string) => {
   if (!value || Number.isNaN(new Date(value).getTime())) return clockText(value ?? '');
   const wall = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.exec(value.slice(0, 16));
@@ -466,7 +467,7 @@ export function JobsPage({
       pricing: snapshot
     };
 
-    if (editingOrder) onUpdateJob(newJob); else onCreateJob(newJob);
+    if (editingOrder) onUpdateJob?.(newJob); else onCreateJob?.(newJob);
     closeCreateModal();
     onNotification(
       snapshot.status === 'PRICED'

@@ -7,7 +7,6 @@ import { Button } from '../components/ui/button';
 import { OrderDateFilter, type OrderDateSelection } from '../components/orders/OrderDateFilter';
 import { AnalyticsCharts } from '../components/analytics/AnalyticsCharts';
 import { companySlugForCurrentPath } from '../lib/pageRoutes';
-import { prototypeAnalytics } from '../lib/reportStorage';
 import { companySettingsKey } from '../portal/WorkspaceAccount';
 import { api } from '../portal/api';
 import { operations } from '../operations/api';
@@ -15,16 +14,16 @@ import { analyticsBounds } from '../operations/analyticsAdapters';
 
 interface ReportsPageProps { today?: string }
 export function ReportsPage({ today }: ReportsPageProps) {
-  const slug = companySlugForCurrentPath();
+  const slug = companySlugForCurrentPath()!;
   const [dateFilter, setDateFilter] = useState<OrderDateSelection>({ kind: 'all' });
-  const settings = useQuery({ queryKey: companySettingsKey(slug!), queryFn: () => api.companySettings(slug!), enabled: !!slug });
+  const settings = useQuery({ queryKey: companySettingsKey(slug), queryFn: () => api.companySettings(slug) });
   const timeZone = settings.data?.data.time_zone ?? 'America/Vancouver';
   const bounds = analyticsBounds(dateFilter, timeZone);
-  const query = useQuery({ queryKey: ['operations', slug, 'analytics', bounds.start, bounds.end], queryFn: () => operations.analytics(slug!, bounds.start, bounds.end), enabled: !!slug && !!settings.data });
-  const data = slug ? query.data : prototypeAnalytics(bounds.start, bounds.end);
+  const query = useQuery({ queryKey: ['operations', slug, 'analytics', bounds.start, bounds.end], queryFn: () => operations.analytics(slug, bounds.start, bounds.end), enabled: !!settings.data });
+  const data = query.data;
   const error = settings.error ?? query.error;
-  const failed = !!slug && !!error;
-  const loading = !!slug && !failed && !data;
+  const failed = !!error;
+  const loading = !failed && !data;
   const companyToday = today ?? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return <div className="app-page app-list-page h-full w-full flex flex-col overflow-hidden font-sans">
     <PageHeader title="Analytics" description="A clear view of your delivery performance." actions={<>

@@ -359,8 +359,6 @@ for(const label of ['TMS API','Dispatra API'])test(`hiding ${label} keeps its mo
 });
 
 test('sidebar account uses Profile name and company logo, follows saved settings and keeps the Settings gear', async () => {
- const {saveUserProfile,loadUserProfile}=await import('../src/lib/profileStorage');
- saveUserProfile({...loadUserProfile(),name:'Stale Local User',avatarUrl:'/user-avatar.png'});
  api.companySettings=async()=>({...savedSettings(false),data:{...savedSettings(false).data,company_name:'Demo',contact_name:'  John Smith  ',logo_url:'/company-logo.png'}});
  const account={...dispatcher,display_name:'Stale Session Name'};
  function AccountSidebar(){
@@ -375,8 +373,6 @@ test('sidebar account uses Profile name and company logo, follows saved settings
  assert.equal(card.querySelector('img')?.getAttribute('src'),'/company-logo.png');
  assert.equal(card.querySelector('img')?.getAttribute('alt'),'Demo logo');
  assert.equal(within(card).queryByText('Dispatcher',{exact:true}),null);
- act(()=>saveUserProfile({...loadUserProfile(),avatarUrl:'/updated-avatar.png'}));
- assert.equal(card.querySelector('img')?.getAttribute('src'),'/company-logo.png');
  act(()=>cache.setQueryData(['company-settings','acme'],{...savedSettings(false),data:{...savedSettings(false).data,company_name:'Demo',logo_url:'/updated-company-logo.png'}}));
  await waitFor(()=>assert.equal(card.querySelector('img')?.getAttribute('src'),'/updated-company-logo.png'));
  assert.ok(card.querySelector('img')?.classList.contains('object-contain'));
@@ -393,26 +389,6 @@ test('sidebar account uses Profile name and company logo, follows saved settings
  assert.equal(document.activeElement,card);
 });
 
-
-test('prototype sidebar follows saved company logo changes and removal without navigation', async () => {
- const {loadBillingConfig,saveBillingConfig}=await import('../src/lib/billingStorage');
- const {loadUserProfile,saveUserProfile}=await import('../src/lib/profileStorage');
- saveUserProfile({...loadUserProfile(),name:'John Smith',avatarUrl:'/personal-avatar.png'});
- const config=loadBillingConfig();
- saveBillingConfig({...config,company:{...config.company,name:'Demo',logoDataUrl:'/demo-logo.png'}});
- mount(<Sidebar activeTab="profile" isOpen onToggle={()=>{}} setActiveTab={()=>{}} showAccountPopover={false}
-  setShowAccountPopover={()=>{}} onActionNotification={()=>{}} dispatchMode="AUTO" onDispatchModeChange={()=>{}} />);
- const card=screen.getByRole('button',{name:'Dispatcher account'});
- assert.equal(card.querySelector('img')?.getAttribute('src'),'/demo-logo.png');
- act(()=>saveBillingConfig({...config,company:{...config.company,name:'New Company',logoDataUrl:'/new-company-logo.png'}}));
- assert.equal(card.querySelector('img')?.getAttribute('src'),'/new-company-logo.png');
- assert.equal(card.querySelector('img')?.getAttribute('alt'),'New Company logo');
- assert.ok(within(card).getByText('John',{exact:true}));
- assert.ok(within(card).getByText('New Company',{exact:true}));
- act(()=>saveBillingConfig({...config,company:{...config.company,name:'New Company',logoDataUrl:''}}));
- assert.equal(card.querySelector('img'),null);
- assert.ok(within(card).getByText('N',{exact:true}));
-});
 
 test('saving Profile contact name and company logo updates the mounted authenticated sidebar', async () => {
  const {CompanyProfilePage}=await import('../src/portal/CompanyProfilePage');

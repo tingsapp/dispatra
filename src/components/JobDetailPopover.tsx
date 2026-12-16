@@ -18,14 +18,11 @@ import {
   Phone,
   AlertTriangle,
   Search,
-  SlidersHorizontal,
-  CheckCircle2,
   UserCheck,
   Maximize2,
   ChevronRight
 } from 'lucide-react';
 import { Job, Driver, EligibleDriver } from '../types';
-import { ELIGIBLE_DRIVERS } from '../data/mockData';
 import { describePrice } from '../lib/orderPricing';
 import { driverNote } from '../operations/orderAdapters';
 import { useMapPopupPlacement } from './monitor/useMapPopupPlacement';
@@ -45,7 +42,6 @@ interface JobDetailPopoverProps {
   assignmentAnchor?: HTMLElement | null;
   assignmentOnly?: boolean;
   job: Job;
-  live?: boolean;
   drivers?: Driver[];
   stopStatuses?: Record<string, string>;
   /** Stops the driver chose to visit earlier than planned, with when they changed the order. */
@@ -59,14 +55,11 @@ interface JobDetailPopoverProps {
   setShowAssignDriver: React.Dispatch<React.SetStateAction<boolean>>;
   showAiRecommendation: boolean;
   setShowAiRecommendation: React.Dispatch<React.SetStateAction<boolean>>;
-  onApproveRecommendation: () => void;
-  onKeepCurrent: () => void;
-  onActionNotification: (msg: string) => void;
   onOpenFullDetails?: () => void;
   position?: { x: number; y: number };
   /** Company time zone for scheduled times. */
   timeZone?: string;
-  /** Live Dispatch agent panel for an unassigned Order; replaces the prototype recommendation. */
+  /** Dispatch agent panel for an unassigned Order. */
   recommendation?: React.ReactNode;
 }
 
@@ -74,7 +67,6 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
   job,
   assignmentAnchor,
   assignmentOnly = false,
-  live = false,
   drivers = [],
   stopStatuses = {},
   stopMoves = {},
@@ -86,9 +78,6 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
   setShowAssignDriver,
   showAiRecommendation,
   setShowAiRecommendation,
-  onApproveRecommendation,
-  onKeepCurrent,
-  onActionNotification,
   onOpenFullDetails,
   position,
   timeZone = 'America/Vancouver',
@@ -99,17 +88,17 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const assigned = drivers.find(row => row.id === job.assignedDriverId);
   const assignedCode = assigned ? assigned.driverNumber ?? assigned.id.slice(0, 8) : '';
-  const [selectedDriverCode, setSelectedDriverCode] = useState<string>(live ? assignedCode : 'D09');
+  const [selectedDriverCode, setSelectedDriverCode] = useState<string>(assignedCode);
   // Start each order from its current driver so re-assigning the same driver is never offered.
-  useEffect(() => { if (live) setSelectedDriverCode(assignedCode); }, [job.id, assignedCode]);
+  useEffect(() => { setSelectedDriverCode(assignedCode); }, [job.id, assignedCode]);
   const canAssign = orderAssignable(job);
-  const eligibleDrivers: (EligibleDriver & { unavailableReason?: string })[] = live ? drivers.map(driver => ({
+  const eligibleDrivers: (EligibleDriver & { unavailableReason?: string })[] = drivers.map(driver => ({
     id: driver.id, code: driver.driverNumber ?? driver.id.slice(0, 8), name: driver.name,
     avatar: driver.avatar, distance: driver.distance || '-', eta: driver.eta,
     status: driver.status === 'on_route' ? 'on_route' as const : driver.status === 'assigned' ? 'assigned' as const : 'available' as const,
     unavailableReason: job.pricingInput?.requiredDriverId && driver.id !== job.pricingInput.requiredDriverId ? 'Requires shipper’s assigned driver' : driver.accountStatus === 'INACTIVE' ? 'Inactive account'
       : [driver.dutyStatus !== 'ON_DUTY' ? 'Off duty' : '', !driver.currentVehicleId ? 'No vehicle attached' : ''].filter(Boolean).join(' ') || undefined,
-  })) : ELIGIBLE_DRIVERS;
+  }));
 
   const { ref, placement } = useMapPopupPlacement(position);
   const baseLeft = placement?.x ?? 0;
@@ -149,11 +138,6 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
   // Closing child menu closes itself and grand-child, parent stays open
   const handleChildClose = () => {
     setShowAssignDriver(false);
-    setShowAiRecommendation(false);
-  };
-
-  // Closing grand-child closes only itself
-  const handleGrandChildClose = () => {
     setShowAiRecommendation(false);
   };
 
@@ -240,13 +224,6 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                 : <div className="rounded-xl border border-slate-100 bg-slate-50 p-2.5"><div className="text-slate-500">Driver</div><div className="font-medium text-amber-700">Unassigned</div>{job.pricingInput?.requiredDriverId ? <div className="text-slate-500 mt-0.5">Assigned shipper driver: {job.pricingInput.requiredDriverName ?? drivers.find(d => d.id === job.pricingInput?.requiredDriverId)?.name ?? 'Unavailable'}</div> : requested && <div className="text-slate-500 mt-0.5">Shipper requested {requested.name}</div>}</div>}
               {attention.map(item => <p key={item.flag} className="flex items-start gap-1.5 text-amber-800"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />{item.detail}</p>)}
 
-              {/* Prototype-only AI fix demonstration */}
-              {!live && <div className="bg-rose-50 border border-rose-200/80 rounded-xl p-2.5 flex items-center justify-between text-rose-600 font-medium">
-                <span className="text-xs truncate max-w-[170px]">{job.riskText}</span>
-                <button data-map-detail-toggle="recommendation" onClick={() => setShowAiRecommendation((prev) => !prev)} className="flex items-center gap-1 px-2 py-0.5 rounded-md bg-app-accent hover:bg-app-accent/90 text-white text-xs font-medium shadow-xs transition-colors" title="Toggle recommendation">
-                  <BrandMark size={14} /><span>AI fix</span>
-                </button>
-              </div>}
             </div>
           )}
 
@@ -301,7 +278,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
             <DialogHeader title="Assign driver" description={`${job.jobNumber} · ${filteredDrivers.length} drivers`} onClose={assignmentOnly ? handleParentClose : handleChildClose} />
             <DialogBody className="space-y-3">
               {/* On-Demand AI Smart Recommendation trigger banner */}
-              {(!live || recommendation) && <button
+              {recommendation && <button
                 type="button"
                 aria-label="Toggle recommendation details"
                 aria-expanded={showAiRecommendation}
@@ -334,18 +311,12 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                     className="app-input w-full pl-8 pr-2 focus:bg-white transition-all placeholder-slate-400"
                   />
                 </div>
-                {!live && <button
-                  onClick={() => onActionNotification('Filter eligible drivers')}
-                  className="p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-500 transition-colors"
-                >
-                  <SlidersHorizontal className="w-3.5 h-3.5" />
-                </button>}
               </div>
 
               {/* Registered drivers remain visible with their availability reason. */}
               <div className="flex max-h-[min(16rem,40dvh)] flex-col items-start gap-1 overflow-y-auto pr-1">
                 {filteredDrivers.map((driver) => {
-                  const isCurrent = live && driver.id === job.assignedDriverId;
+                  const isCurrent = driver.id === job.assignedDriverId;
                   const isSelected = selectedDriverCode === driver.code && (isCurrent || !driver.unavailableReason);
                   return (
                     <button
@@ -353,10 +324,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                       disabled={assigning || !canAssign || isCurrent || !!driver.unavailableReason}
                       aria-pressed={isSelected}
                       key={driver.id}
-                      onClick={() => {
-                        setSelectedDriverCode(driver.code);
-                        if (!live) onActionNotification(`Selected ${driver.name} (${driver.code})`);
-                      }}
+                      onClick={() => setSelectedDriverCode(driver.code)}
                       className={`app-assignment-driver-row w-full text-left flex items-center justify-between gap-2 p-2 rounded-lg border-0 shadow-none transition-colors cursor-pointer disabled:cursor-not-allowed ${isCurrent ? '' : 'disabled:opacity-60'} ${
                         isSelected
                           ? 'bg-slate-100'
@@ -396,11 +364,11 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                     </button>
                   );
                 })}
-                {!filteredDrivers.length && <p className="py-3 text-xs text-slate-500">{drivers.length || !live ? 'No drivers match your search.' : 'No drivers registered yet.'}</p>}
+                {!filteredDrivers.length && <p className="py-3 text-xs text-slate-500">{drivers.length ? 'No drivers match your search.' : 'No drivers registered yet.'}</p>}
               </div>
 
-              {live && !canAssign && <p className="mt-2 text-xs text-slate-500">Driver changes are unavailable after this order has started.</p>}
-              {live && <div className="flex justify-end gap-2">{onUnassignDriver && (job.assignedDriverId || orderLifecycle(job) === 'ASSIGNED') && <Button loading={unassigning} size="sm" variant="outline" type="button" disabled={assigning || unassigning || !canAssign} onClick={async () => { if (!canAssign || assigning || unassigning) return; setUnassigning(true); try { await onUnassignDriver(); } finally { setUnassigning(false); } }} className="mt-2">{unassigning ? 'Unassigning…' : 'Unassign'}</Button>}<Button loading={assigning} size="sm" type="button" disabled={assigning || unassigning || !canAssign || selectedDriverCode === assignedCode || !eligibleDrivers.some(driver => driver.code === selectedDriverCode && !driver.unavailableReason)} onClick={async () => { const selected = eligibleDrivers.find(driver => driver.code === selectedDriverCode && !driver.unavailableReason); if (!canAssign || !selected || assigning) return; setAssigning(true); try { await onAssignDriver?.(selected.id); } finally { setAssigning(false); } }} className="mt-2">{assigning ? (job.assignedDriverId ? 'Reassigning…' : 'Assigning…') : (job.assignedDriverId ? 'Reassign' : 'Assign')}</Button></div>}
+              {!canAssign && <p className="mt-2 text-xs text-slate-500">Driver changes are unavailable after this order has started.</p>}
+              <div className="flex justify-end gap-2">{onUnassignDriver && (job.assignedDriverId || orderLifecycle(job) === 'ASSIGNED') && <Button loading={unassigning} size="sm" variant="outline" type="button" disabled={assigning || unassigning || !canAssign} onClick={async () => { if (!canAssign || assigning || unassigning) return; setUnassigning(true); try { await onUnassignDriver(); } finally { setUnassigning(false); } }} className="mt-2">{unassigning ? 'Unassigning…' : 'Unassign'}</Button>}<Button loading={assigning} size="sm" type="button" disabled={assigning || unassigning || !canAssign || selectedDriverCode === assignedCode || !eligibleDrivers.some(driver => driver.code === selectedDriverCode && !driver.unavailableReason)} onClick={async () => { const selected = eligibleDrivers.find(driver => driver.code === selectedDriverCode && !driver.unavailableReason); if (!canAssign || !selected || assigning) return; setAssigning(true); try { await onAssignDriver?.(selected.id); } finally { setAssigning(false); } }} className="mt-2">{assigning ? (job.assignedDriverId ? 'Reassigning…' : 'Assigning…') : (job.assignedDriverId ? 'Reassign' : 'Assign')}</Button></div>
 
             </DialogBody>
           </Dialog></div>
@@ -409,7 +377,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
 
       {/* 3. AI RECOMMENDATION GRAND-CHILD MENU - Displayed on demand with its own close icon - strictly z-[60] over parent & child */}
       <AnimatePresence>
-        {showAiRecommendation && (!live || recommendation) && (
+        {showAiRecommendation && recommendation && (
           <motion.div
             {...overlayMotion}
             data-map-detail-overlay="recommendation"
@@ -419,86 +387,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
               top: assignmentOnly ? undefined : `${aiRecTop}px`
             }}
           >
-            {live ? recommendation : <>
-            {/* Grand-child Card with strong elevation above child & parent */}
-            <div className="app-menu-surface w-[310px] ring-1 ring-slate-900/10 p-4 relative">
-              {/* Header with Job #, ETA, and CLOSE BUTTON */}
-              <div className="flex items-center justify-between pb-2.5">
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-slate-900 text-sm">{job.jobNumber}</span>
-                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 border border-rose-200/60">
-                    At Risk
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-rose-600">
-                    ETA: +22m
-                  </span>
-                  <button
-                    onClick={handleGrandChildClose}
-                    className="p-1 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors"
-                    title="Close recommendation"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-
-              {/* AI Recommendation Banner */}
-              <div className="flex items-center justify-between pt-2.5 pb-1">
-                <div className="flex items-center gap-1.5 text-xs font-medium text-app-accent">
-                  <BrandMark size={14} />
-                  <span>Recommendation</span>
-                </div>
-                <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200/70">
-                  Save 14m
-                </span>
-              </div>
-
-              {/* Recommendation Title */}
-              <div className="text-xs font-medium text-slate-900 mt-1 mb-2">
-                Reassign to Maria (D09)
-              </div>
-
-              {/* Reasons List with Checkmarks */}
-              <div className="space-y-1.5 mb-4 text-xs text-slate-600">
-                <div className="flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Maria is 6.2 km away and available.</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>No schedule or route conflict.</span>
-                </div>
-                <div className="flex items-start gap-2">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                  <span>Improves ETA by 14 minutes.</span>
-                </div>
-              </div>
-
-              {/* Action Buttons: [Approve] & [Keep Current] */}
-              <div className="flex items-center gap-2 pt-1">
-                <button
-                  onClick={() => {
-                    onApproveRecommendation();
-                    setShowAiRecommendation(false);
-                  }}
-                  className="flex-1 app-action app-primary text-white font-medium py-2 px-3 rounded-xl text-xs transition-colors shadow-sm shadow-app-accent/25"
-                >
-                  Approve
-                </button>
-                <button
-                  onClick={() => {
-                    onKeepCurrent();
-                    setShowAiRecommendation(false);
-                  }}
-                  className="app-action app-secondary flex-1 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 font-medium py-2 px-3 rounded-xl text-xs border border-slate-200 transition-colors"
-                >
-                  Keep Current
-                </button>
-              </div>
-            </div>
-            </>}
+            {recommendation}
           </motion.div>
         )}
       </AnimatePresence>

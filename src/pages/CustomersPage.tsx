@@ -41,7 +41,6 @@ import { Job } from '../types';
 import { ContactInput } from '../components/ui/ContactInput';
 import { formatPhone, phoneHref } from '../lib/phone';
 import { loadDrivers } from '../lib/driverStorage';
-import { INITIAL_DRIVERS } from '../data/mockData';
 import { DirectoryPasswordForm } from '../components/entities/DirectoryPasswordForm';
 import type { Notify } from '../components/ui/popupFeedback';
 
@@ -68,7 +67,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   const shipperQuery = useQuery({ queryKey: ['operations', slug, 'shippers'], queryFn: () => allOperations.shippers(slug!), enabled: !!slug });
   const ratesQuery = useQuery({ queryKey: ['operations', slug, 'rates'], queryFn: () => allOperations.rates(slug!), enabled: !!slug });
   const driverQuery = useQuery({ queryKey: ['operations', slug, 'drivers'], queryFn: () => allOperations.drivers(slug!), enabled: !!slug });
-  const [localDrivers] = useState(() => slug ? [] : loadDrivers(INITIAL_DRIVERS));
+  const [localDrivers] = useState(() => slug ? [] : loadDrivers([]));
   const driverOptions = slug ? (driverQuery.data ?? []).filter(d => d.active && !d.archived_at).map(d => ({ value: d.id, label: `${d.name} (${d.number})` }))
     : localDrivers.filter(d => d.accountStatus !== 'INACTIVE').map(d => ({ value: d.id, label: `${d.name} (${d.driverNumber ?? d.id})` }));
   const [localCustomers, setCustomers] = useState<Customer[]>(() => slug ? [] : loadCustomers());
@@ -250,8 +249,8 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
         phone: formData.phone || '',
         address: formData.address || '',
         city: '',
-        accountType: formData.accountType as any || 'Standard Freight',
-        status: formData.status as any || 'Active',
+        accountType: formData.accountType || 'Standard Freight',
+        status: formData.status || 'Active',
         defaultRequirements: formData.defaultRequirements || [],
         billingEmail: '',
         rateCardId: chosenCardIds[0] ?? null,
@@ -332,7 +331,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             <Select
               aria-label="Filter by status"
               value={statusFilter}
-              onValueChange={(v) => setStatusFilter(v as any)}
+              onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
               align="end"
               options={[
                 { value: 'ALL', label: 'All statuses' },

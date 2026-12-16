@@ -14,7 +14,6 @@ const { default: userEvent } = await import('@testing-library/user-event');
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { operations } = await import('../src/operations/api');
 const { MonitorActions } = await import('../src/components/MonitorActions');
-const { ActivityLog } = await import('../src/components/activity/ActivityLog');
 const { activityKey } = await import('../src/components/activity/useActivity');
 const { syncKey, syncInvalidations } = await import('../src/portal/sync');
 import type { CompanyActivityEntry } from '../src/operations/api';
@@ -26,7 +25,7 @@ beforeEach(() => { reduced = false; Object.defineProperty(document, 'hidden', { 
 afterEach(() => { cleanup(); cache?.clear(); Object.assign(operations, original); });
 after(() => dom.window.close());
 function Actions({ active }: { active: boolean }) {
-  return <MonitorActions active={active} onActionNotification={() => {}} />;
+  return <MonitorActions active={active} />;
 }
 function mount(active = true) {
   cache = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 }, mutations: { retry: false } } });
@@ -239,63 +238,6 @@ test('deleting every notification from chat uses a red Confirm and clears the be
   assert.deepEqual(cache.getQueryData(syncKey('acme')), { unread: 0, unread_messages: 0 });
 });
 
-test('opening rows and new records slide in once, newest first; reduced motion respects visibility', async () => {
-  const originalRows = [entry('AGENT:2', 'Second saved step.'), entry('AGENT:1', 'First saved step.')];
-  const view = render(<ActivityLog entries={originalRows} active reducedMotion={false} />);
-  await screen.findByText('First saved step.');
-  assert.equal(screen.queryByText('Second saved step.'), null, 'opening rows should enter progressively');
-  const next = entry('AGENT:3', 'New recorded step.');
-  view.rerender(<ActivityLog entries={[next, ...originalRows]} active reducedMotion={false} />);
-  await screen.findByText('New recorded step.', {}, { timeout: 4000 });
-  const list = screen.getByRole('list', { name: 'Recent order and agent activity' });
-  assert.deepEqual(within(list).getAllByRole('listitem').map(row => row.querySelector('p')?.textContent), ['New recorded step.', 'Second saved step.', 'First saved step.']);
-  view.rerender(<ActivityLog entries={[next, ...originalRows]} active reducedMotion />);
-  const last = entry('AGENT:4', 'A further recorded step.');
-  view.rerender(<ActivityLog entries={[last, next, ...originalRows]} active={false} reducedMotion />);
-  assert.equal(screen.queryByText('A further recorded step.'), null);
-  view.rerender(<ActivityLog entries={[last, next, ...originalRows]} active reducedMotion />);
-  await screen.findByText('A further recorded step.');
-  assert.equal(screen.getAllByText('New recorded step.').length, 1);
-});
-
-test('reduced motion shows the latest recorded rows immediately without the opening queue', async () => {
-  const entries = [entry('AGENT:2', 'Second saved step.'), entry('AGENT:1', 'First saved step.')];
-  render(<ActivityLog entries={entries} active reducedMotion />);
-  await screen.findByText('Second saved step.');
-  assert.ok(screen.getByText('First saved step.'));
-});
-
-test('console rows retain recorded time, actor, severity and order context without inventing agent work', async () => {
-  const driver: CompanyActivityEntry = { ...entry('EVENT:driver', 'Arrival recorded'), source: 'EVENT', actor: 'DRIVER', agent: null, kind: 'stop.arrived', order_number: '#1042' };
-  const warning: CompanyActivityEntry = { ...entry('AGENT:warning', 'Assignment needs review'), agent: 'DISPATCH', level: 'WARNING' };
-  const error: CompanyActivityEntry = { ...entry('AGENT:error', 'Email processing failed'), level: 'ERROR' };
-  render(<ActivityLog entries={[error, warning, driver]} active reducedMotion timeZone="America/Vancouver" />);
-  // Newest first: error, warning, then the driver arrival.
-  const rows = screen.getAllByRole('listitem');
-  assert.equal(rows[2].querySelector('time')?.getAttribute('dateTime'), driver.created_at);
-  assert.ok(rows[2].querySelector('time')?.textContent?.startsWith('02:00:00'));
-  assert.ok(within(rows[2]).getByText('[Driver]'));
-  assert.ok(within(rows[2]).getByText('#1042'));
-  assert.ok(within(rows[2]).getByText('INFO'));
-  assert.ok(within(rows[1]).getByText('[Dispatch agent]'));
-  assert.ok(within(rows[1]).getByText('WARNING').className.includes('text-amber-700'));
-  assert.ok(within(rows[0]).getByText('ERROR').className.includes('text-rose-700'));
-  assert.ok(rows.every(row => row.className.includes('font-mono')));
-  assert.equal(screen.queryByText(/Working|Processing|Thinking/), null);
-});
-
-test('the console shows the latest six saved entries and does not replay unchanged records', async () => {
-  const entries = Array.from({ length: 8 }, (_, index) => entry(`AGENT:${8 - index}`, `Saved step ${8 - index}`));
-  const view = render(<ActivityLog entries={entries} active reducedMotion />);
-  const identities = () => screen.getAllByRole('listitem').map(row => row.getAttribute('data-activity-entry'));
-  assert.deepEqual(identities(), ['AGENT:8', 'AGENT:7', 'AGENT:6', 'AGENT:5', 'AGENT:4', 'AGENT:3']);
-  view.rerender(<ActivityLog entries={[...entries]} active reducedMotion />);
-  assert.deepEqual(identities(), ['AGENT:8', 'AGENT:7', 'AGENT:6', 'AGENT:5', 'AGENT:4', 'AGENT:3']);
-  view.rerender(<ActivityLog entries={[entry('AGENT:9', 'New saved step'), ...entries]} active reducedMotion />);
-  await screen.findByText('New saved step');
-  assert.deepEqual(identities(), ['AGENT:9', 'AGENT:8', 'AGENT:7', 'AGENT:6', 'AGENT:5', 'AGENT:4']);
-});
-
 test('failed questions retain the draft, retry the same payload without duplicate user messages and prevent double send', async () => {
   const payloads: unknown[] = []; let fail = true;
   operations.assistant = async (_slug, body) => { if (body.kind === 'BRIEFING') return { message: 'Briefing ready.', references: [], mode: 'AI', observed_at: new Date().toISOString(), limited: false }; payloads.push(body); if (fail) throw new Error('Temporarily unavailable'); return { message: 'Recovered answer.', references: [], mode: 'AI', observed_at: new Date().toISOString(), limited: false }; };
@@ -342,7 +284,7 @@ test('Monitor sends active order/driver selection context and summarizes cards i
   cache.setQueryDefaults(syncKey('acme'), { gcTime: Infinity });
   cache.setQueryData(syncKey('acme'), { unread: 0 });
   const orderId = '11111111-1111-4111-8111-111111111111';
-  render(<QueryClientProvider client={cache}><MonitorActions active selectedOrderId={orderId} onActionNotification={() => {}} /></QueryClientProvider>);
+  render(<QueryClientProvider client={cache}><MonitorActions active selectedOrderId={orderId} /></QueryClientProvider>);
   await screen.findByLabelText('Daily briefing');
   await userEvent.setup({ document }).type(screen.getByRole('textbox', { name: 'Message Dispatra' }), 'Who can take this order?{Enter}');
   await screen.findByText('Checked.');

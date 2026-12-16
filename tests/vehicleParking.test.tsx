@@ -14,7 +14,7 @@ const { loadVehicles } = await import('../src/lib/vehicleStorage');
 const { validateOperationalAssignment } = await import('../src/domain/assignment');
 const { validateVehicle } = await import('../src/domain/validation');
 const { normalizeDriver } = await import('../src/lib/driverStorage');
-const { INITIAL_DRIVERS } = await import('../src/data/mockData');
+const { INITIAL_DRIVERS } = await import('./fixtures/mockData');
 afterEach(() => { cleanup(); localStorage.clear(); });
 
 const parking = { text: '123 Yard St, Richmond, BC V6X 1A1', city: 'Richmond', province: 'BC', postal_code: 'V6X 1A1', country: 'CA' as const, latitude: 49.17, longitude: -123.13 };

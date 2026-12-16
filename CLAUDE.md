@@ -17,7 +17,7 @@ node --import tsx --test-name-pattern="minimum charge" tests/pricing.test.ts   #
 
 ## Entry point
 
-`src/Root.tsx` routes by path: public pages (`/`, `/plans`, `/about`, `/help`, `/docs/integrations`, `/contact`, `/terms`, `/privacy`); `/prototype*` → `src/App.tsx` behind a local login, on browser stores; everything else → `src/portal/PortalApp.tsx` (`parsePortal`: `/admin`, `/{slug}/…` dispatcher workspace, `/{slug}/shipper`, `/{slug}/driver`). The dispatcher workspace renders the same `App` with API data through `src/operations/` and `src/portal/api.ts` (`openapi-fetch` + TanStack Query). Page paths live in `src/lib/pageRoutes.ts`.
+`src/Root.tsx` routes by path: public pages (`/`, `/plans`, `/about`, `/help`, `/docs/integrations`, `/contact`, `/terms`, `/privacy`); everything else → `src/portal/PortalApp.tsx` (`parsePortal`: `/admin`, `/{slug}/…` dispatcher workspace, `/{slug}/shipper`, `/{slug}/driver`). The dispatcher workspace (`src/App.tsx`) reads API data through `src/operations/` and `src/portal/api.ts` (`openapi-fetch` + TanStack Query). List pages still keep browser-store code paths for rendering outside a company workspace; tests use them, production never reaches them. Test sample data lives in `tests/fixtures/` (`mockData.ts`, `analytics.ts`). Page paths live in `src/lib/pageRoutes.ts`.
 
 ## Domain layer (`src/lib`, `src/domain`)
 

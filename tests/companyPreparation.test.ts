@@ -6,7 +6,7 @@ import { companySlugForPath, pageForPath, pathForPage, PAGE_PATHS, RESERVED_SLUG
 import { scopedStorageKey } from '../src/lib/scopedStorage';
 import { canonicalPortalPath, loginDestination, parsePortal, roleHome } from '../src/portal/PortalApp';
 import { normalizeDriver, syncDriver } from '../src/lib/driverStorage';
-import { INITIAL_DRIVERS } from '../src/data/mockData';
+import { INITIAL_DRIVERS } from './fixtures/mockData';
 import { validateDriver } from '../src/domain/validation';
 import { validateOperationalAssignment } from '../src/domain/assignment';
 

@@ -42,8 +42,9 @@ interface DriversPageProps {
   drivers: Driver[];
   jobs: Job[];
   onSelectDriver: (driverId: string) => void;
-  onUpdateDriver: (updatedDriver: Driver) => void;
-  onCreateDriver: (newDriver: Driver) => void;
+  /** Browser-only driver store (no company workspace); company workspaces save through the API. */
+  onUpdateDriver?: (updatedDriver: Driver) => void;
+  onCreateDriver?: (newDriver: Driver) => void;
   onDeleteDriver?: (driver: Driver) => void;
   onNotification: Notify;
   /** Opens this driver's details once loaded (e.g. "Edit driver" from the Monitor). */
@@ -126,7 +127,7 @@ export function DriversPage({
       } catch (error) { onNotification(error instanceof Error ? error.message : 'Could not save driver.', 'error'); }
       return;
     }
-    if (drivers.some(d => d.id === form.id)) onUpdateDriver(form); else onCreateDriver(form);
+    if (drivers.some(d => d.id === form.id)) onUpdateDriver?.(form); else onCreateDriver?.(form);
     setActiveDriverDrawer(null); setShowAddModal(false); onNotification('Driver saved', 'success');
 
     });

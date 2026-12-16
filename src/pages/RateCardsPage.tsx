@@ -278,15 +278,15 @@ export function RateCardsPage({ onNotification }: SettingsPageProps) {
       },
       { id: 'services', label: 'Service level', content: <CatalogueSection section="services" onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
       { id: 'accessorials', label: 'Accessorials', content: <CatalogueSection section="accessorials" onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
-      // Extra time is charged by the API when an Order completes, so /prototype has no Extra time tab.
+      // Extra time is charged by the API when an Order completes, so pages outside a company workspace have no Extra time tab.
       ...(workspace ? [{ id: 'extra-time', label: 'Extra time', content: <ExtraTimeEditor /> }] : []),
       { id: 'fuel', label: 'Fuel surcharge', content: <BillingSettingsForm section="fuel" onNotification={refreshDefaults} /> },
       { id: 'taxes', label: 'Taxes', content: workspace ? <TaxEditor /> : <BillingSettingsForm section="taxes" onNotification={refreshDefaults} /> },
       { id: 'vehicle-types', label: 'Vehicle types', content: <VehicleTypesSection onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
-      // Package Types are API catalogue entries, so /prototype has no Package Types tab.
+      // Package Types are API catalogue entries, so pages outside a company workspace have no Package Types tab.
       ...(slug ? [{ id: 'package-types', label: 'Package types', content: <PackageTypesSection onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> }] : []),
       { id: 'preferences', label: 'Preferences', content: workspace ? <PreferencesEditor /> : <BillingSettingsForm section="preferences" onNotification={refreshDefaults} /> },
-      // The Order agent's IMAP mailbox is API-only, so /prototype has no Mailbox tab.
+      // The Order agent's IMAP mailbox is API-only, so pages outside a company workspace have no Mailbox tab.
       ...(workspace && slug ? [{ id: 'mailbox', label: 'Mailbox', content: <MailboxSettings slug={slug} /> }] : []),
     ]} />
   </SettingsLayout>;

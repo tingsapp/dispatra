@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { analyticsBounds, activityDays, chartDays } from '../src/operations/analyticsAdapters';
-import { DEMO_ANALYTICS } from '../src/lib/reportStorage';
+import { DEMO_ANALYTICS } from './fixtures/analytics';
 
 test('company date bounds handle spring and fall DST without a fixed 24-hour assumption', () => {
   const spring = analyticsBounds({ kind: 'day', date: '2026-03-08' }, 'America/Vancouver');

@@ -70,7 +70,7 @@ try {
   await page.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await page.waitForURL(origin + '/drivers');
 
-  // Exercise the presentational portal shell without API credentials or prototype stores.
+  // Exercise the presentational portal shell without API credentials or browser stores.
   await page.route(origin + '/__sidebar-portal', route => route.fulfill({ contentType: 'text/html', body: `
     <html><body><div id="root"></div><script type="module">
     import RefreshRuntime from '/@react-refresh';

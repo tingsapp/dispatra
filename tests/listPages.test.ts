@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import React from 'react';
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost', pretendToBeVisual: true });
-for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'Element', 'Node', 'NodeFilter', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'localStorage']) {
+for (const name of ['window', 'document', 'navigator', 'HTMLElement', 'HTMLInputElement', 'Element', 'Node', 'NodeFilter', 'Event', 'CustomEvent', 'MutationObserver', 'getComputedStyle', 'localStorage', 'location', 'history']) {
   Object.defineProperty(globalThis, name, { configurable: true, writable: true, value: dom.window[name as keyof Window] });
 }
 HTMLElement.prototype.scrollIntoView = () => {};
-const { render: rawRender, screen, cleanup, within } = await import('@testing-library/react');
+const { render: rawRender, screen, cleanup, within, waitFor } = await import('@testing-library/react');
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const render = (ui: React.ReactElement) => rawRender(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { gcTime: 0 }, mutations: { gcTime: 0 } } }) }, ui));
 const { default: userEvent } = await import('@testing-library/user-event');
@@ -16,7 +16,7 @@ const { DriversPage } = await import('../src/pages/DriversPage');
 const { CustomersPage } = await import('../src/pages/CustomersPage');
 const { phoneHref } = await import('../src/lib/phone');
 const { VehiclesPage } = await import('../src/pages/VehiclesPage');
-const { INITIAL_DRIVERS, INITIAL_JOBS } = await import('../src/data/mockData');
+const { INITIAL_DRIVERS, INITIAL_JOBS } = await import('./fixtures/mockData');
 const { loadVehicles, saveVehicles } = await import('../src/lib/vehicleStorage');
 const { VehicleTable } = await import('../src/components/entities/VehicleTable');
 const { formatDateValue } = await import('../src/lib/dateValues');
@@ -110,11 +110,16 @@ for (const scenario of scenarios) test(`${scenario.name} summary stays accurate 
 
 test('Analytics replaces export and order table with a date-filtered activity chart', async () => {
   const { ReportsPage } = await import('../src/pages/ReportsPage');
-  const { DEMO_ANALYTICS } = await import('../src/lib/reportStorage');
+  const { DEMO_ANALYTICS, analyticsBetween } = await import('./fixtures/analytics');
+  const { api } = await import('../src/portal/api');
+  const { operations } = await import('../src/operations/api');
+  Object.assign(api, { companySettings: async () => ({ id: 'settings', version: 1, created_at: '2026-09-01T00:00:00Z', data: { time_zone: 'America/Vancouver' } }) });
+  Object.assign(operations, { analytics: async (_slug: string, start?: string, end?: string) => analyticsBetween(start, end) });
+  history.replaceState(null, '', '/acme/analytics');
   const user = userEvent.setup({ document });
   Object.defineProperty(globalThis, 'ResizeObserver', { configurable: true, value: class { observe() {} unobserve() {} disconnect() {} } });
   render(React.createElement(ReportsPage, { today: '2026-09-09' }));
-  const summary = screen.getByLabelText('Analytics summary');
+  const summary = await screen.findByLabelText('Analytics summary');
   const before = summary.textContent;
   assert.deepEqual(Array.from(summary.querySelectorAll('dt')).map(label => label.textContent), ['Total', 'In progress', 'Completed', 'Canceled']);
   assert.equal(within(summary).getByText('Total').closest('dt')!.nextElementSibling!.textContent, '7');
@@ -138,21 +143,22 @@ test('Analytics replaces export and order table with a date-filtered activity ch
   const trigger = screen.getByRole('button', { name: /^Filter analytics by date:/ });
   await user.click(trigger);
   await user.click(screen.getByRole('button', { name: 'Tomorrow' }));
+  await screen.findByText('No orders for these dates');
   assert.equal(screen.queryByText(DEMO_ANALYTICS.rows[0].number), null);
-  assert.ok(within(activity).getByText('No orders for these dates'));
-  assert.ok(within(performance).getByText('No completed deliveries yet'));
-  assert.equal(within(summary).getByText('Completed').closest('dt')!.nextElementSibling!.textContent, '0');
-  assert.deepEqual(Array.from(summary.querySelectorAll('dd')).map(value => value.textContent), ['0', '0', '0', '0']);
-  await user.click(trigger);
+  assert.ok(within(screen.getByRole('region', { name: 'Delivery performance' })).getByText('No completed deliveries yet'));
+  assert.deepEqual(Array.from(screen.getByLabelText('Analytics summary').querySelectorAll('dd')).map(value => value.textContent), ['0', '0', '0', '0']);
+  await user.click(screen.getByRole('button', { name: /^Filter analytics by date:/ }));
   await user.click(screen.getByRole('button', { name: 'Today' }));
-  assert.equal(within(activity).queryByText('No orders for these dates'), null);
-  assert.equal(summary.textContent, before);
-  await user.click(trigger);
+  await waitFor(() => assert.equal(screen.getByLabelText('Analytics summary').textContent, before));
+  assert.equal(screen.queryByText('No orders for these dates'), null);
+  await user.click(screen.getByRole('button', { name: /^Filter analytics by date:/ }));
   await user.click(screen.getByRole('button', { name: 'Date range' }));
   await user.click(screen.getByRole('button', { name: /September 8th, 2026/ }));
   await user.click(screen.getByRole('button', { name: /September 9th, 2026/ }));
   await user.click(screen.getByRole('button', { name: 'Apply range' }));
-  assert.equal(within(activity).queryByText('No orders for these dates'), null);
+  await waitFor(() => assert.equal(screen.getByLabelText('Analytics summary').textContent, before));
+  assert.equal(screen.queryByText('No orders for these dates'), null);
+  history.replaceState(null, '', '/');
 });
 
 test('Orders date menu filters scheduled rows and resets with other filters', async () => {

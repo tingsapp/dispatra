@@ -123,7 +123,7 @@ test('submission feedback stays inside the topmost popup and can be dismissed', 
 
 test('driver selection is pending until Confirm and closing discards it', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
-  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
   const { loadPricingContext } = await import('../src/lib/orderPricing');
   const calls: string[] = [];
   const props = { job: { ...INITIAL_JOBS[0], assignedDriverId: undefined }, ctx: loadPricingContext(), drivers: INITIAL_DRIVERS,
@@ -145,7 +145,7 @@ test('driver selection is pending until Confirm and closing discards it', async 
 
 test('order completion shows a spinner until settled, blocks repeats and can be retried', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
-  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
   const { loadPricingContext } = await import('../src/lib/orderPricing');
   let finish!: () => void;
   let calls = 0;
@@ -179,7 +179,7 @@ test('assignment errors render as red inline alerts', async () => {
 
 test('a late open order explains the missed windows in its details until it closes', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
-  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
   const { loadPricingContext } = await import('../src/lib/orderPricing');
   const attention = [{ kind: 'LATE_START', description: 'Pickup deadline passed; no arrival.', deadline: '2026-11-27T19:00:00Z' }, { kind: 'AT_RISK', description: 'Delivery deadline missed or arrival late.', deadline: '2026-11-27T23:00:00Z' }, { kind: 'DUE', description: 'Scheduled pickup time reached; pickup is still pending.' }];
   const job = { ...INITIAL_JOBS[0], status: 'at_risk' as const, lifecycleStatus: 'ASSIGNED' as const, assignedDriverId: INITIAL_DRIVERS[0].id, attention };
@@ -193,7 +193,7 @@ test('a late open order explains the missed windows in its details until it clos
 for (const lifecycleStatus of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const) {
   test(`${lifecycleStatus} order details keep reassignment read-only; only a cancelled order is locked and rebooked`, async () => {
     const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
-    const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+    const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
     const { loadPricingContext } = await import('../src/lib/orderPricing');
     const { createDefaultOrderInput } = await import('../src/lib/orderPricing');
     const rebooked: string[] = [];
@@ -213,7 +213,7 @@ for (const lifecycleStatus of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const
 
 test('an order that completes while driver selection is staged loses its mutation controls', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
-  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
   const { loadPricingContext } = await import('../src/lib/orderPricing');
   let calls = 0;
   const job = { ...INITIAL_JOBS[0], lifecycleStatus: 'ASSIGNED' as const, assignedDriverId: INITIAL_DRIVERS[0].id };

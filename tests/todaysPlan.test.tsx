@@ -2,7 +2,7 @@ import { JSDOM } from 'jsdom';
 import assert from 'node:assert/strict';
 import { after, afterEach, test } from 'node:test';
 import React from 'react';
-import { INITIAL_JOBS } from '../src/data/mockData';
+import { INITIAL_JOBS } from './fixtures/mockData';
 import type { Job } from '../src/types';
 import { companyDay, pickupDay, ordersCompletedToday, todaysPlan, receivedOnDay } from '../src/components/monitor/todaysPlanData';
 import { isTodaysMonitorOrder } from '../src/components/monitor/orderVisibility';
@@ -242,9 +242,9 @@ test('standalone assignment shows the driver panel without marker order details'
   const { JobDetailPopover } = await import('../src/components/JobDetailPopover');
   const today = companyDay(new Date(), zone);
   const job = order('standalone', 'NEW', `${today}T09:00`);
-  render(<JobDetailPopover job={job} live assignmentOnly showAssignDriver showAiRecommendation={false}
+  render(<JobDetailPopover job={job} assignmentOnly showAssignDriver showAiRecommendation={false}
     setShowAssignDriver={() => {}} setShowAiRecommendation={() => {}} onClose={() => {}}
-    onApproveRecommendation={() => {}} onKeepCurrent={() => {}} onActionNotification={() => {}} />);
+    />);
   assert.ok(screen.getByPlaceholderText('Search drivers...'));
   assert.equal(document.querySelector('[data-map-detail-overlay="job"]'), null);
   assert.ok(document.querySelector('[data-map-detail-overlay="assignment"]'));
@@ -280,15 +280,14 @@ test('warning button toggles warning details without opening the order', () => {
 
 test('centered driver picker stages selection until submit and prevents duplicate submissions', async () => {
   const { JobDetailPopover } = await import('../src/components/JobDetailPopover');
-  const { INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { INITIAL_DRIVERS } = await import('./fixtures/mockData');
   const { act } = await import('@testing-library/react');
   const driver = { ...INITIAL_DRIVERS[2], dutyStatus: 'ON_DUTY' as const, currentVehicleId: 'vehicle-test' };
   const job = order('assign-confirm', 'NEW', `${companyDay(new Date(), zone)}T09:00`);
   const assigned: string[] = [];
   let finish!: () => void;
-  render(<JobDetailPopover job={job} drivers={[driver]} live assignmentOnly showAssignDriver showAiRecommendation={false}
+  render(<JobDetailPopover job={job} drivers={[driver]} assignmentOnly showAssignDriver showAiRecommendation={false}
     setShowAssignDriver={() => {}} setShowAiRecommendation={() => {}} onClose={() => {}}
-    onApproveRecommendation={() => {}} onKeepCurrent={() => {}} onActionNotification={() => {}}
     onAssignDriver={id => { assigned.push(id); return new Promise<void>(resolve => { finish = resolve; }); }} />);
   fireEvent.click(screen.getByRole('button', { name: new RegExp(driver.name) }));
   assert.deepEqual(assigned, []);

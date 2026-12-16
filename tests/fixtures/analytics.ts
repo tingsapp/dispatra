@@ -1,6 +1,6 @@
-import type { Analytics } from '../operations/analyticsAdapters';
+import type { Analytics } from '../../src/operations/analyticsAdapters';
 
-/** Explicit prototype fixture; authenticated company pages always read the API. */
+/** Sample analytics for tests. */
 export const DEMO_ANALYTICS: Analytics = {
   orders: 7, completed_orders: 7, open_issues: 0, statuses: { COMPLETED: 7 },
   pod_verified_orders: 7, on_time_orders: 5, sla_known_orders: 7, on_time_percent: 71.4,
@@ -15,7 +15,8 @@ export const DEMO_ANALYTICS: Analytics = {
     delivery_outcome: index === 1 || index === 5 ? 'LATE' : 'ON_TIME', pod_verified: true, open_issues: 0,
   })),
 };
-export function prototypeAnalytics(start?: string, end?: string): Analytics {
+/** The sample filtered to scheduled times in [start, end), like the API. */
+export function analyticsBetween(start?: string, end?: string): Analytics {
   const rows = DEMO_ANALYTICS.rows.filter(row => (!start || Date.parse(row.scheduled_at) >= Date.parse(start)) && (!end || Date.parse(row.scheduled_at) < Date.parse(end)));
   return rows.length ? DEMO_ANALYTICS : { ...DEMO_ANALYTICS, orders: 0, completed_orders: 0, on_time_orders: 0, sla_known_orders: 0,
     on_time_percent: null, pod_verified_orders: 0, daily: [], rows: [], statuses: {}, source_counts: {} };

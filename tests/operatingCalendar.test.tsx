@@ -7,21 +7,13 @@ for (const name of ['window','document','navigator','HTMLElement','HTMLInputElem
 HTMLElement.prototype.scrollIntoView=()=>{};
 const { render, screen, cleanup, within } = await import('@testing-library/react');
 const { default: userEvent } = await import('@testing-library/user-event');
-const { WorkHoursSettings } = await import('../src/components/settings/WorkHoursSettings');
 const { HolidaySettings } = await import('../src/components/settings/HolidaySettings');
 const { OrderPricingForm } = await import('../src/components/pricing/OrderPricingForm');
 const { loadPricingContext, createDefaultOrderInput, priceOrder } = await import('../src/lib/orderPricing');
-const { DEFAULT_WORK_HOURS, workHoursError, todayIn, sortHolidays, outsideDispatchHours } = await import('../src/lib/operatingCalendar');
-type WorkDay = typeof DEFAULT_WORK_HOURS[number];
-const OFFICE: WorkDay[] = DEFAULT_WORK_HOURS.map(d => ({ ...d, open: d.day !== 'SAT' && d.day !== 'SUN', start: '08:00', end: '17:00' }));
+const { todayIn, sortHolidays, outsideDispatchHours } = await import('../src/lib/operatingCalendar');
 afterEach(() => cleanup());
 
-test('open days must end after they start; unconfigured hours are 06:00–19:00 daily', () => {
-  assert.ok(DEFAULT_WORK_HOURS.every(d => d.open && d.start === '06:00' && d.end === '19:00'));
-  assert.equal(workHoursError(OFFICE), undefined);
-  assert.equal(workHoursError(OFFICE.map(d => d.day === 'TUE' ? { ...d, end: '08:00' } : d)), 'Tuesday hours must end after they start.');
-  // Closed days keep their saved times without blocking the save.
-  assert.equal(workHoursError(OFFICE.map(d => d.day === 'SUN' ? { ...d, end: '01:00' } : d)), undefined);
+test('todayIn reads the calendar date in the company time zone', () => {
   // July avoids British Columbia's 2026 switch to permanent daylight time, which older ICU time-zone data lacks.
   assert.equal(todayIn('America/Vancouver', new Date('2026-07-01T06:30:00Z')), '2026-06-30');
 });
@@ -34,23 +26,6 @@ test('outsideDispatchHours mirrors the API: 06:00–19:00 company time every day
   // 16:30 UTC is 08:30 Monday in Vancouver; 03:00 UTC Tuesday is 19:00 Monday.
   assert.equal(outsideDispatchHours('2026-11-23T16:30:00Z', zone), undefined);
   assert.equal(outsideDispatchHours('2026-11-24T03:00:00.000Z', zone), 'Pickups and dispatch run 6:00 AM–7:00 PM.');
-});
-
-test('toggling a day opens its hours and closing shows 24:00 for end of day', async () => {
-  const seen: WorkDay[][] = [];
-  function Host() { const [days, setDays] = useState(OFFICE); return <WorkHoursSettings days={days} timeZone="America/Vancouver" onChange={next => { seen.push(next); setDays(next); }} />; }
-  render(<Host />);
-  const user = userEvent.setup({ document });
-  assert.ok(screen.getByText('Your office hours, in Vancouver time. Pickups and Auto dispatch run 6:00 AM–7:00 PM every day.'));
-  assert.equal(screen.queryByRole('button', { name: /Copy Monday/ }), null);
-  await user.click(screen.getByRole('switch', { name: 'Open on Saturday' }));
-  assert.equal(seen.at(-1)![5].open, true);
-  await user.click(screen.getByRole('combobox', { name: 'Saturday closes' }));
-  await user.click(screen.getByRole('option', { name: '24:00' }));
-  assert.equal(seen.at(-1)![5].end, '23:59');
-  await user.click(screen.getByRole('switch', { name: 'Open on Monday' }));
-  assert.equal(seen.at(-1)![0].open, false);
-  assert.equal(screen.queryByRole('combobox', { name: 'Monday opens' }), null);
 });
 
 test('holidays sort by date, mark past dates, need a date and name, and can be removed', async () => {
@@ -75,7 +50,7 @@ test('holidays sort by date, mark past dates, need a date and name, and can be r
 
 test('the order form blocks Shippers outside 6:00 AM–7:00 PM, never on weekends, and shows dispatchers no warning', () => {
   const base = loadPricingContext();
-  const ctx = { ...base, billing: { ...base.billing, general: { ...base.billing.general, timeZone: 'America/Vancouver', workHours: OFFICE, holidays: [] } } };
+  const ctx = { ...base, billing: { ...base.billing, general: { ...base.billing.general, timeZone: 'America/Vancouver', holidays: [] } } };
   const input = createDefaultOrderInput(ctx);
   const at = '2099-11-23T19:00'; // A Monday evening.
   const service = (code: string) => ctx.catalogue.services.find(row => row.code === code)!.id;
@@ -85,7 +60,7 @@ test('the order form blocks Shippers outside 6:00 AM–7:00 PM, never on weekend
   assert.equal(screen.getByRole('alert').textContent, 'Pickups and dispatch run 6:00 AM–7:00 PM. Choose a time between 6:00 AM and 7:00 PM.');
   view.rerender(form(booked(at, 'RUSH_4H')));
   assert.equal(screen.queryByText(/Pickups and dispatch run/), null);
-  // Company work hours (08:00–17:00, closed weekends) no longer refuse: a Saturday morning books.
+  // Weekends are bookable: a Saturday morning inside the pickup hours books.
   view.rerender(form(booked('2099-11-21T07:00', 'RUSH_4H'), 'block'));
   assert.equal(screen.queryByRole('alert'), null);
   // A Same-Day pickup time is a suggestion: any time fits.

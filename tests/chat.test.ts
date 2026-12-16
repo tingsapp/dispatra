@@ -92,7 +92,7 @@ test('a missing or reassigned requested counterpart never falls back to another 
 
 
 test('driver contact opens one ongoing company conversation without choosing an order', async () => {
-  const { DriverChatDialog } = await import('../src/components/chat/DriverChatDialog');
+  const { CompanyChatDialog } = await import('../src/components/chat/CompanyChatDialog');
   const user = userEvent.setup({ document });
   const sends: unknown[][] = [];
   Object.assign(chat, {
@@ -100,7 +100,7 @@ test('driver contact opens one ongoing company conversation without choosing an 
     channels: async () => { throw new Error('Company chat must not request order channels'); },
     sendCompany: async (...args: unknown[]) => { sends.push(args); return message(1, 'Hello driver', true); },
   });
-  mount(React.createElement(DriverChatDialog, { slug: 'acme', driver: { id: 'driver-1', name: 'Dana Driver' } as never, onClose: () => {} }));
+  mount(React.createElement(CompanyChatDialog, { slug: 'acme', driverId: 'driver-1', onClose: () => {} }));
   const box = await screen.findByRole('textbox', { name: 'Message Dana Driver' });
   assert.equal(screen.queryByRole('tablist'), null);
   assert.equal(screen.queryByText(/Choose an order/), null);
@@ -283,7 +283,7 @@ test('dispatcher driver details displays Save driver only in the Details tab', a
 
 test('dispatcher order details displays footer action buttons only in the Details tab', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
-  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('../src/data/mockData');
+  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
   const { loadPricingContext } = await import('../src/lib/orderPricing');
   history.replaceState(null, '', '/acme/orders');
   operations.progressUpdates = async () => [] as never;

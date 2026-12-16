@@ -12,8 +12,9 @@ import { RouteTimeline } from './RouteTimeline';
 import { isActiveRoute } from './useRouteRoadPaths';
 
 /** Count badge for shared locations; "P" marks a saved parking address instead of live GPS. */
-export function VehicleMapGlyph({ live, count }: { live: boolean; count: number }) {
-  return <VehicleMarkerCircle badge={count > 1 ? count : live ? undefined : 'P'} />;
+export function VehicleMapGlyph({ live, count, vehicle }: { live: boolean; count: number; vehicle?: MapVehicle }) {
+  return <VehicleMarkerCircle badge={count > 1 ? count : live ? undefined : 'P'}
+    driver={vehicle?.driverName ? { name: vehicle.driverName, avatar: vehicle.driverAvatar } : undefined} />;
 }
 
 /** Vehicle unit with its position source: live GPS, or the saved parking address used as an estimate. */
@@ -28,9 +29,9 @@ function VehicleHeading({ vehicle }: { vehicle: MapVehicle }) {
 
 /** Vehicles sharing a yard use one marker; every vehicle remains reachable in its details, with its active Route as a
  *  timeline of Orders in stop order. An open marker reports its Routes so the map highlights their lines. */
-export function GoogleVehicleMarkers({ vehicles, onOpenVehicle, routes, jobs = [], timeZone, onSelectJob, onFocusRoutes, focusVehicle }: { vehicles: MapVehicle[];
+export function GoogleVehicleMarkers({ vehicles, onOpenVehicle, routes, jobs = [], timeZone, onSelectJob, onFocusRoutes, onHoverRoutes, focusVehicle }: { vehicles: MapVehicle[];
   onOpenVehicle?: (id: string) => void; routes?: Route[]; jobs?: Job[]; timeZone?: string; onSelectJob?: (jobNumber: string) => void;
-  onFocusRoutes?: (ids: string[]) => void; focusVehicle?: { id: string; key: number } | null }) {
+  onFocusRoutes?: (ids: string[]) => void; onHoverRoutes?: (ids: string[]) => void; focusVehicle?: { id: string; key: number } | null }) {
   const map = useMap();
   const [open, setOpen] = useState<string | null>(null);
   const vehiclesRef = useRef(vehicles);
@@ -61,8 +62,9 @@ export function GoogleVehicleMarkers({ vehicles, onOpenVehicle, routes, jobs = [
     return <Popover key={key} open={expanded} onOpenChange={value => setOpen(value ? key : null)}><GoogleOverlayMarker id={markerId} position={{ lat: first.lat, lng: first.lng }}
       label={group.length > 1 ? `${group.length} vehicles at this location` : `Vehicle ${first.label}, ${live ? 'Live GPS' : 'Parking address'}`}
       expanded={expanded} zIndex={expanded ? 100 : 30} onSelect={() => setOpen(expanded ? null : key)} onDismiss={() => setOpen(null)}
+      onHoverChange={onHoverRoutes && (hovered => onHoverRoutes(hovered ? (routes ?? []).filter(route => group.some(vehicle => vehicle.id === route.vehicle_id)).map(route => route.id) : []))}
       className="group/marker relative rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
-      <PopoverAnchor asChild><div><VehicleMapGlyph live={live} count={group.length} /></div></PopoverAnchor>
+      <PopoverAnchor asChild><div><VehicleMapGlyph live={live} count={group.length} vehicle={group.find(vehicle => vehicle.driverName)} /></div></PopoverAnchor>
       <MapMarkerLabel title={group.length > 1 ? `${group.length} vehicles` : first.label} status={live ? 'Live GPS' : 'Parking'} tone={live ? 'live' : 'muted'}
         meta={group.length > 1 ? group.map(vehicle => vehicle.label).join(', ') : first.driverName ?? 'No driver attached'} detail={group.length > 1 || first.source === 'GPS' ? undefined : first.address} />
       <PopoverContent aria-label="Vehicle location details" side="top" collisionPadding={12} onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}

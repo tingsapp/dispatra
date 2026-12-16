@@ -25,13 +25,10 @@ for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(','
         if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 401, json: { detail: 'Local typography check' } });
         return route.continue();
       });
-      await context.addInitScript(() => localStorage.setItem('dispatra_session_v1', JSON.stringify({
-        email: 'preview@example.com', name: 'Preview', signedInAt: new Date().toISOString(),
-      })));
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      for (const path of ['/prototype/orders', '/prototype/settings', '/login']) {
+      for (const path of ['/plans', '/contact', '/login']) {
         await page.goto(origin + path);
         await page.locator('h1').first().waitFor();
         await page.evaluate(() => document.fonts.ready);
@@ -64,19 +61,9 @@ for (const name of (process.env.BROWSERS || 'chromium,firefox,webkit').split(','
         results.push({ browser: name, width, height, dpr, path, metrics });
         if (dpr !== 1 || width === 1440) await page.screenshot({ path: `${output}/${name}-${width}-${dpr}-${path.split('/').pop()}.png` });
       }
-      // A real portalled account menu must retain the same font outside the sidebar.
+      // Explicit text enlargement still scales rem-based controls and content.
       if (width === 1440 && dpr === 1) {
-        await page.goto(origin + '/prototype/orders');
-        await page.getByRole('button', { name: 'Dispatcher account', exact: true }).click();
-        const menu = page.getByRole('menu', { name: 'Account menu', exact: true });
-        await menu.waitFor();
-        const font = await menu.getByRole('menuitem').first().evaluate(el => ({ family: getComputedStyle(el).fontFamily, size: getComputedStyle(el).fontSize }));
-        assert.equal(font.family.split(',')[0].replaceAll('"', '').trim(), 'Inter');
-        assert.equal(font.size, '13px');
-        await page.keyboard.press('Escape');
-        // Explicit text enlargement still scales rem-based controls and content.
         await page.evaluate(() => { document.documentElement.style.fontSize = '32px'; });
-        assert.equal(await page.locator('.app-nav-item').first().evaluate(el => getComputedStyle(el).fontSize), '26px');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
       }
       assert.deepEqual(errors, [], `${name}/${width}: no JavaScript errors`);

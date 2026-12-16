@@ -1,4 +1,3 @@
-import { BrandMark } from "./layout/AppBrand";
 import { PersonContactActions } from './contact/PersonContactActions';
 import { DriverAvatar } from './DriverAvatar';
 import { DriverActivity } from './entities/DriverActivity';
@@ -38,8 +37,6 @@ interface DetailModalDialogProps extends OrderMapVisibilityProps, ReviewAttentio
   onClose: () => void;
   onSelectJob?: (jobNumber: string) => void;
   onSelectDriver?: (driverId: string) => void;
-  onApproveAiFix?: () => void;
-  onApproveRecommendation?: () => void;
   onActionNotification: (msg: string) => void;
   allJobs?: Job[];
   jobs?: Job[];
@@ -47,7 +44,7 @@ interface DetailModalDialogProps extends OrderMapVisibilityProps, ReviewAttentio
   drivers?: Driver[];
   allExceptions?: NeedsAttentionItem[];
   needsAttentionItems?: NeedsAttentionItem[];
-  /** Company time zone for scheduled times; the prototype falls back to its local settings. */
+  /** Company time zone for scheduled times. */
   timeZone?: string;
   /** Opens the driver on the Drivers page for editing. */
   onMessageDriver?: (driver: Driver) => void;
@@ -65,8 +62,6 @@ export const DetailModalDialog: React.FC<DetailModalDialogProps> = (props) => {
     onClose,
     onSelectJob,
     onSelectDriver,
-    onApproveAiFix,
-    onApproveRecommendation,
     onActionNotification,
     allJobs,
     jobs,
@@ -87,7 +82,6 @@ export const DetailModalDialog: React.FC<DetailModalDialogProps> = (props) => {
   const effectiveJobs = allJobs ?? jobs ?? [];
   const effectiveDrivers = allDrivers ?? drivers ?? [];
   const effectiveExceptions = allExceptions ?? needsAttentionItems ?? [];
-  const effectiveApproveAi = onApproveAiFix ?? onApproveRecommendation;
 
   const [jobSearchQuery, setJobSearchQuery] = useState('');
   const [jobFilter, setJobFilter] = useState<'all' | 'at_risk' | 'on_time'>('all');
@@ -182,7 +176,6 @@ export const DetailModalDialog: React.FC<DetailModalDialogProps> = (props) => {
               onOpenReview={() => { onClose(); props.onOpenReview?.(); }}
               onClose={onClose}
               onSelectJob={onSelectJob}
-              onApproveAiFix={effectiveApproveAi}
               onActionNotification={onActionNotification}
               onResolveIssue={props.onResolveIssue}
             />
@@ -392,14 +385,12 @@ const AllExceptionsView: React.FC<ReviewAttentionProps & {
   exceptions: NeedsAttentionItem[];
   onClose: () => void;
   onSelectJob?: (jobNumber: string) => void;
-  onApproveAiFix?: () => void;
   onActionNotification: (msg: string) => void;
   onResolveIssue?: ResolveIssueHandler;
 }> = ({
   exceptions,
   onClose,
   onSelectJob,
-  onApproveAiFix,
   onActionNotification,
   onResolveIssue,
   ...review
@@ -426,13 +417,7 @@ const AllExceptionsView: React.FC<ReviewAttentionProps & {
               <IssuePhotos slug={companySlugForCurrentPath()} item={item} />
               <ResolveIssue item={item} onResolve={onResolveIssue} />
             </div>
-            {(onSelectJob || (item.jobNumber === '#461' && onApproveAiFix)) && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-3 sm:flex-col sm:items-end">
-              {item.jobNumber === '#461' && onApproveAiFix && <button type="button"
-                onClick={() => { onApproveAiFix(); onClose(); }}
-                className="app-action app-primary app-action-compact max-w-full whitespace-normal text-xs">
-                <BrandMark size={16} />
-                <span>Execute AI Remedy (Maria D09)</span>
-              </button>}
+            {onSelectJob && <div className="flex max-w-full shrink-0 flex-wrap items-center gap-3 sm:flex-col sm:items-end">
               {onSelectJob && <button type="button"
                 onClick={() => { onSelectJob(item.jobNumber); onClose(); }}
                 className="rounded-md py-1 font-medium text-slate-700 hover:text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent">

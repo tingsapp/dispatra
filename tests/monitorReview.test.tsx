@@ -124,7 +124,7 @@ for (const kind of ['vehicle','driver','shipper'] as const) test(`${kind} shared
  try {
   const {loadVehicles}=await import('../src/lib/vehicleStorage');
   const {loadCustomers}=await import('../src/lib/customerStorage');
-  const {INITIAL_DRIVERS}=await import('../src/data/mockData');
+  const {INITIAL_DRIVERS}=await import('./fixtures/mockData');
   const record=kind==='vehicle'?loadVehicles()[0]:kind==='driver'?INITIAL_DRIVERS[0]:loadCustomers()[0];
   let closed=0;
   function Harness(){const[id,setId]=React.useState<string|undefined>(record.id);const common={dialogsOnly:true,onOpenHandled:()=>setId(undefined),onDialogsClose:()=>{closed++;},onNotification:()=>{}};

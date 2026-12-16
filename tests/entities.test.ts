@@ -6,7 +6,7 @@ import { validateLoad, validateOperationalAssignment } from '../src/domain/assig
 import { loadDrivers, saveDrivers, normalizeDriver, syncDriver, connectivity } from '../src/lib/driverStorage';
 import { loadVehicles, saveVehicles, INITIAL_VEHICLES_FLEET, normalizeVehicle, syncVehicle } from '../src/lib/vehicleStorage';
 import { DEFAULT_SHIPPERS, loadCustomers, saveCustomers, normalizeCustomer } from '../src/lib/customerStorage';
-import { INITIAL_DRIVERS, INITIAL_JOBS } from '../src/data/mockData';
+import { INITIAL_DRIVERS, INITIAL_JOBS } from './fixtures/mockData';
 import { createDefaultOrderInput, createStop, loadPricingContext, priceOrder, loadSavedOrders, saveOrders } from '../src/lib/orderPricing';
 import { validateAssignment } from '../src/lib/organizationWorkflows';
 const store = new Map<string,string>();

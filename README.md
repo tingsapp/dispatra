@@ -1,6 +1,6 @@
 # Dispatra web client
 
-The public website is `/`, with a prefixed workspace identifier and Start trial leading to `/signup?company={slug}` for a 30-day trial. Existing users sign in at `/login`. Choose Dispatcher, Shipper or Driver, then enter email and password; the API finds the company. `/dispatch`, `/shipper` and `/driver` preselect the corresponding role. Email and nonblank phone are unique within each role across companies, and can be shared across different roles. The dispatcher workspace, including Monitor, Orders and Pricing settings, is available at `/{company}/` after API login. Company workspaces use the FastAPI/PostgreSQL API for operational records. `/prototype` provides a separate local demonstration with its own `/prototype/login`.
+The public website is `/`; Start trial leads to `/plans` (plan choice and 30-day trial signup; `/signup` redirects there). Existing users sign in at `/login`. Choose Dispatcher, Shipper or Driver, then enter email and password; the API finds the company. `/dispatch`, `/shipper` and `/driver` preselect the corresponding role. Email and nonblank phone are unique within each role across companies, and can be shared across different roles. The dispatcher workspace, including Monitor, Orders and Pricing settings, is available at `/{company}/` after API login. Company workspaces use the FastAPI/PostgreSQL API for operational records.
 
 ```sh
 npm ci

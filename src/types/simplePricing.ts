@@ -116,6 +116,6 @@ export interface SimplePricingConfig {
   services: DeliveryService[];
   vehicles: VehicleType[];
   accessorials: AccessorialItem[];
-  /** API workspaces only; the local prototype has no Package Types. */
+  /** API workspaces only. */
   packageTypes?: PackageType[];
 }

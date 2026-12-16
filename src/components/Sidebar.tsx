@@ -8,15 +8,13 @@ import {
   User,
   Users
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Switch } from './ui/Switch';
 import { AccountMenu } from './layout/AccountMenu';
 import { SidebarHeader } from './layout/SidebarHeader';
 import { WorkspaceIcon } from './layout/WorkspaceIcon';
 import { useSidebarDrawer } from './layout/useSidebarDrawer';
 import { useWorkspaceAccount } from '../portal/WorkspaceAccount';
-import { loadUserProfile, USER_PROFILE_UPDATED_EVENT } from '../lib/profileStorage';
-import { BILLING_CONFIG_UPDATED_EVENT, loadBillingConfig } from '../lib/billingStorage';
 import { SETTINGS_NAVIGATION_EVENT } from './settings/useSettingsGuard';
 import { Notice } from '../portal/ui';
 
@@ -71,34 +69,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { mobile, panelRef } = useSidebarDrawer(isOpen, () => { if (isOpen) onToggle(); });
   const collapsed = !isOpen && !mobile;
   const hidden = !isOpen && mobile;
-  const [localProfile, setProfile] = useState(() => loadUserProfile());
-  const [localCompany, setLocalCompany] = useState(() => loadBillingConfig().company);
-
-  useEffect(() => {
-    const handleSync = () => {
-      setProfile(loadUserProfile());
-      setLocalCompany(loadBillingConfig().company);
-    };
-    window.addEventListener('storage', handleSync);
-    window.addEventListener(USER_PROFILE_UPDATED_EVENT, handleSync);
-    window.addEventListener(BILLING_CONFIG_UPDATED_EVENT, handleSync);
-    handleSync();
-    return () => {
-      window.removeEventListener('storage', handleSync);
-      window.removeEventListener(USER_PROFILE_UPDATED_EVENT, handleSync);
-      window.removeEventListener(BILLING_CONFIG_UPDATED_EVENT, handleSync);
-    };
-  }, [activeTab, showAccountPopover]);
-
+  // The account card follows the signed-in workspace: saved contact and company settings, then the session.
   const workspace = useWorkspaceAccount();
-  const name = workspace
-    ? workspace.settings.data.contact_name.trim() || workspace.account.display_name.trim() || workspace.account.login_id
-    : localProfile.name.trim();
+  const name = workspace ? workspace.settings.data.contact_name.trim() || workspace.account.display_name.trim() || workspace.account.login_id : '';
   const firstName = name.split(/\s+/)[0] || 'Account';
-  const companyName = workspace
-    ? workspace.settings.data.company_name.trim() || workspace.account.organization?.name || ''
-    : localCompany.name;
-  const companyLogo = workspace ? workspace.settings.data.logo_url : localCompany.logoDataUrl;
+  const companyName = workspace ? workspace.settings.data.company_name.trim() || workspace.account.organization?.name || '' : '';
+  const companyLogo = workspace?.settings.data.logo_url ?? '';
   const avatarInitial = companyName.trim().slice(0, 1).toUpperCase() || firstName.slice(0, 1).toUpperCase();
 
   const logout = () => {

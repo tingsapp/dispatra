@@ -15,6 +15,7 @@ export interface MapVehicle {
   id: string;
   label: string;
   driverName?: string;
+  driverAvatar?: string;
   lat: number;
   lng: number;
   source: 'GPS' | 'PARKING';
@@ -37,6 +38,7 @@ export function vehicleMapLocations(vehicles: Vehicle[], drivers: Driver[], tele
     const parking = vehicle.data.parking_address;
     if (!gps && !validMapPoint(parking?.latitude, parking?.longitude)) return [];
     return [{ id: vehicle.id, label: vehicle.data.unit_number || vehicle.number, driverName: driver?.name,
+      driverAvatar: (driver?.data as { avatar_url?: string } | undefined)?.avatar_url || undefined,
       lat: gps ? point.latitude as number : parking!.latitude!, lng: gps ? point.longitude as number : parking!.longitude!,
       source: gps ? 'GPS' as const : 'PARKING' as const, address: gps ? undefined : parking?.text,
       unavailable: vehicle.data.availability === 'UNAVAILABLE' }];

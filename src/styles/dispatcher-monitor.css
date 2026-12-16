@@ -1,6 +1,6 @@
 /* Finder-inspired materials belong only to the signed-in dispatcher Monitor.
    Other non-admin workspaces reuse its sidebar card via .app-monitor-nav (workspace-panels.css);
-   public pages and the isolated prototype retain their layout. */
+   public pages retain their layout. */
 .dispatcher-monitor {
   --monitor-inset: 12px;
   --monitor-sidebar: 204px;

@@ -26,12 +26,11 @@ export function companySlugForPath(pathname: string): string | undefined {
   return first && SLUG.test(first) && !RESERVED.has(first) ? first : undefined;
 }
 
-/** Legacy /prototype stays available while the live API workspace is built. */
 export function pageForPath(pathname: string): string | undefined {
   const path = trim(pathname);
   const slug = companySlugForPath(path);
-  const prefix = slug ? `/${slug}` : path === '/prototype' || path.startsWith('/prototype/') ? '/prototype' : undefined;
-  if (!prefix) return undefined;
+  if (!slug) return undefined;
+  const prefix = `/${slug}`;
   const suffix = path.slice(prefix.length) || '/';
   if (suffix === '/settings/company') return 'profile';
   if (suffix === '/settings/pricing' || suffix === '/pricing') return 'rate-cards';
@@ -42,8 +41,7 @@ export function pathForPage(page: string, pathname: string): string | undefined 
   const path = PAGE_PATHS[page];
   if (path === undefined) return undefined;
   const slug = companySlugForPath(pathname);
-  const prefix = slug ? `/${slug}` : pathname === '/prototype' || pathname.startsWith('/prototype/') ? '/prototype' : undefined;
-  return prefix ? path === '/' && !slug ? prefix : `${prefix}${path}` : undefined;
+  return slug ? `/${slug}${path}` : undefined;
 }
 
 export const companySlugForCurrentPath = () => companySlugForPath(typeof location === 'undefined' ? '' : location.pathname);

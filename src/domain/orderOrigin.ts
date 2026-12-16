@@ -8,7 +8,7 @@ const SOURCE_LABELS: Record<PricingOrderInput['source'], string> = {
   IMPORT: 'External TMS',
 };
 
-/** Use the saved creation source; older prototype records kept it in pricing input. */
+/** Use the saved creation source; older browser-stored records kept it in pricing input. */
 export const orderSource = (order: Pick<Order, 'creationSource' | 'pricingInput'>) => order.creationSource ?? order.pricingInput?.source;
 
 export function orderOrigin(order: Pick<Order, 'creationSource' | 'externalReference' | 'pricingInput'>) {

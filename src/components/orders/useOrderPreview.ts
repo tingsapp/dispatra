@@ -5,7 +5,7 @@ import { priceOrder } from '../../lib/orderPricing';
 import type { PricingContext } from '../../lib/pricingEngine';
 import type { PricingOrderInput, PricingSnapshot } from '../../types/pricing';
 
-/** Debounced API price preview for the order form. Without a company slug (prototype) the local engine price is used.
+/** Debounced API price preview for the order form. Outside a company workspace (tests, browser-only stores) the local engine price is used.
  *  `rateCardName` labels the card for callers that cannot list rate cards (the shipper portal). */
 export function useOrderPreview({ slug, input, ctx, enabled, toBooking, rates, rateCardName }: {
   slug: string | null | undefined; input: PricingOrderInput; ctx: PricingContext; enabled: boolean;
