@@ -52,7 +52,7 @@ export const INITIAL_SERVICES: DeliveryService[] = [
     id: 'srv_direct',
     code: 'DIRECT',
     name: 'Direct',
-    description: 'Immediate non-stop exclusive vehicle with zero intermediate stops.',
+    description: 'Priority delivery kept on time. Other orders may share the truck on the way.',
     defaultMultiplier: 1.5,
     additionalCharge: 35,
     estimatedTime: 'Immediate Direct',
