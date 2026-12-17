@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeOrderInput, rebookOrderInput, removeOrderStop, snapshotCustomer, applyCustomerDefaults } from '../src/domain/orderAdapters';
+import { normalizeOrderInput, rebookOrderInput, rescueOrderInput, removeOrderStop, snapshotCustomer, applyCustomerDefaults } from '../src/domain/orderAdapters';
 import { validateOrderFacts, validateDriver, validateVehicle, validateCustomer, orderEditable, orderLifecycle, orderAttention } from '../src/domain/validation';
 import { validateLoad, validateOperationalAssignment } from '../src/domain/assignment';
 import { loadDrivers, saveDrivers, normalizeDriver, syncDriver, connectivity } from '../src/lib/driverStorage';
@@ -36,6 +36,19 @@ test('rebooking a cancelled order keeps its booking with new ids, relinked items
   assert.deepEqual(next.packages.map(p => [p.pickupStopId, p.deliveryStopId]), input.packages.map(() => ['new-1', 'new-2']));
   assert.ok(next.packages.every(p => p.id.startsWith('new-')) && next.customerId === input.customerId && next.serviceId === input.serviceId);
   assert.deepEqual(validateOrderFacts({ ...next, scheduledAt: '2026-12-04T09:00' }), validateOrderFacts({ ...input, scheduledAt: '2026-12-04T09:00' }));
+});
+
+test('a not-delivered order booked again picks its cargo up at the first truck, merging every pickup into one', () => {
+  const input = normalizeOrderInput(facts()); const [p1, d1] = input.stops;
+  const p2 = createStop('PICKUP', { label: 'Pickup B', contactName: 'Ann' }), d2 = createStop('DROPOFF', { label: 'Delivery B', pickupIds: [p2.id] });
+  const old = { ...input, stops: [{ ...p1, contactName: 'Bob', instructions: 'Dock 4' }, p2, d1, d2], packages: [...input.packages, { ...input.packages[0], id: 'p2', pickupStopId: p2.id, deliveryStopId: d2.id }] };
+  const next = rescueOrderInput(old, { address: '1200 Main St, Vancouver, BC V6A 4B6, Canada', latitude: 49.27, longitude: -123.1, city: 'Vancouver', province: 'BC', postalCode: 'V6A 4B6', country: 'CA' }, 'Cargo of #1001 is on Sam’s truck.');
+  assert.deepEqual(next.stops.map(s => s.type), ['PICKUP', 'DROPOFF', 'DROPOFF']);
+  assert.equal(next.stops[0].id, p1.id); assert.equal(next.stops[0].label, '1200 Main St, Vancouver, BC V6A 4B6, Canada');
+  assert.deepEqual([next.stops[0].latitude, next.stops[0].postalCode, next.stops[0].provinceCode, next.stops[0].contactName, next.stops[0].instructions], [49.27, 'V6A 4B6', 'BC', undefined, 'Cargo of #1001 is on Sam’s truck.']);
+  assert.deepEqual(next.stops.slice(1).map(s => s.pickupIds), [[p1.id], [p1.id]]);
+  assert.deepEqual(next.packages.map(p => p.pickupStopId), [p1.id, p1.id]);
+  assert.deepEqual(validateOrderFacts({ ...next, scheduledAt: '2026-12-04T09:00' }), []);
 });
 
 test('default order has valid stable movement links; removing a stop clears dangling item and movement links', () => {

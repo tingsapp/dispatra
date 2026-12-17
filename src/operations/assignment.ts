@@ -51,14 +51,19 @@ export async function changeAssignment(slug: string, order: Order, driverId: str
   if (driverId && !vehicleId) throw new Error('The driver needs an attached vehicle.');
   if (!driverId && !route) throw new Error('This order is already unassigned.');
   if (route && driverId === route.driver_id) return;
+  // Refuse before the order leaves its route when the new driver's routes can't take it (its own route may close as it leaves).
+  if (route && driverId && vehicleId) assignableRoute((await allOperations.routes(slug)).filter(other => other.id !== route.id), driverId, vehicleId);
   if (route) await operations.unassignOrder(slug, order);
   if (driverId && vehicleId) {
     const current = route ? await operations.getOrder(slug, order.id) : order;
     try { await assignToDriver(slug, current, driverId, vehicleId); }
     catch (error) {
       if (!route) throw error;
-      // The order already left its old route, so say where it is now.
-      throw new Error(`${order.number} is now unassigned; it could not go to the new driver: ${error instanceof Error ? error.message : 'unknown error'}`);
+      const reason = error instanceof Error ? error.message : 'unknown error';
+      // Put it back with its old driver; a route underway waits for the driver's review first, so it may stay unassigned.
+      try { await assignToDriver(slug, await operations.getOrder(slug, order.id), route.driver_id, route.vehicle_id); }
+      catch { throw new Error(`${order.number} is now unassigned; it could not go to the new driver: ${reason}`); }
+      throw new Error(`${order.number} stays with its driver; it could not go to the new driver: ${reason}`);
     }
   }
 }

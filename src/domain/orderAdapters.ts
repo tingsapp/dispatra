@@ -45,6 +45,22 @@ export function rebookOrderInput(input: PricingOrderInput, scheduledAt: string |
       ({ ...stop, id: ids.get(stop.id)!, pickupIds: stop.pickupIds?.map(id => relink(id)!) })),
     packages: input.packages.map(item => ({ ...item, id: newId(), pickupStopId: relink(item.pickupStopId), deliveryStopId: relink(item.deliveryStopId) })) };
 }
+/** Where a Not delivered Order's cargo is now: the first truck's last GPS fix, or its parking address. */
+export interface CargoPlace { address: string; latitude: number | null; longitude: number | null; city?: string; province?: string; postalCode?: string; country?: string }
+/** A Not delivered Order booked again: one pickup at the first truck replaces the original pickups; drop-offs and items stay. */
+export function rescueOrderInput(input: PricingOrderInput, place: CargoPlace, note: string): PricingOrderInput {
+  const pickup = input.stops.find(s => s.type === 'PICKUP');
+  if (!pickup) return input;
+  const merged = new Set(input.stops.filter(s => s.type === 'PICKUP' && s.id !== pickup.id).map(s => s.id));
+  const relink = (id?: string) => id && merged.has(id) ? pickup.id : id;
+  const truck = { ...addressChange(place.address), latitude: place.latitude, longitude: place.longitude, city: place.city, normalizedAddress: place.address,
+    ...(place.province ? { provinceCode: place.province } : {}), ...(place.postalCode ? { postalCode: place.postalCode } : {}), ...(place.country ? { countryCode: place.country } : {}) };
+  return { ...input,
+    stops: input.stops.filter(s => !merged.has(s.id)).map(s => s.id === pickup.id
+      ? { ...s, ...truck, contactName: undefined, contactPhone: undefined, contactEmail: undefined, accessRequirements: undefined, residential: false, instructions: note }
+      : s.pickupIds ? { ...s, pickupIds: [...new Set(s.pickupIds.map(id => relink(id)!))] } : s),
+    packages: input.packages.map(item => ({ ...item, pickupStopId: relink(item.pickupStopId) })) };
+}
 export function removeOrderStop(input: PricingOrderInput, id: string): PricingOrderInput {
   return { ...input, stops: input.stops.filter(s => s.id !== id).map(s => ({ ...s, pickupIds: s.pickupIds?.filter(p => p !== id) })),
     packages: input.packages.map(p => ({ ...p, pickupStopId: p.pickupStopId === id ? undefined : p.pickupStopId, deliveryStopId: p.deliveryStopId === id ? undefined : p.deliveryStopId })) };

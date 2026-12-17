@@ -73,6 +73,27 @@ test('an order not yet picked up leaves a route underway; a picked-up one is ref
   } finally { operations.unassignOrder = original; }
 });
 
+test('a move the new driver cannot take is refused first; one that fails after unassign goes back to the old driver', async () => {
+  const { changeAssignment } = await import('../src/operations/assignment');
+  const { operations, allOperations } = await import('../src/operations/api');
+  const originals = { unassign: operations.unassignOrder, assign: operations.assignOrder, get: operations.getOrder, routes: allOperations.routes };
+  const calls: string[] = [];
+  const order = { id: 'order-1', number: 'DDO-1', status: 'ASSIGNED', route_id: 'route-1', booking: {} } as components['schemas']['OrderView'];
+  let routes: Route[] = [];
+  operations.unassignOrder = (async () => { calls.push('unassign'); return {}; }) as unknown as typeof operations.unassignOrder;
+  operations.getOrder = (async () => ({ ...order, status: 'NEW', route_id: null })) as typeof operations.getOrder;
+  operations.assignOrder = (async (_slug: string, _order: unknown, driverId: string) => { calls.push(`assign:${driverId}`); if (driverId === 'driver-2') throw new Error('Vehicle is full.'); return {}; }) as unknown as typeof operations.assignOrder;
+  allOperations.routes = async () => routes;
+  try {
+    routes = [route('PLANNED'), { ...route('PLANNED', 'driver-3', 'vehicle-2'), id: 'route-2' }];
+    await assert.rejects(changeAssignment('acme', order, 'driver-2', 'vehicle-2', route('PLANNED')), /another active route/);
+    assert.deepEqual(calls, []);
+    routes = [route('PLANNED')];
+    await assert.rejects(changeAssignment('acme', order, 'driver-2', 'vehicle-2', route('PLANNED')), /DDO-1 stays with its driver; .*Vehicle is full/);
+    assert.deepEqual(calls, ['unassign', 'assign:driver-2', 'assign:driver-1']);
+  } finally { operations.unassignOrder = originals.unassign; operations.assignOrder = originals.assign; operations.getOrder = originals.get; allOperations.routes = originals.routes; }
+});
+
 test('the confirmation says how many orders stay on the driver’s route', async () => {
   const { keptOnRoute } = await import('../src/operations/assignment');
   assert.equal(keptOnRoute(1), '');

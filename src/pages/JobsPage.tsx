@@ -35,7 +35,7 @@ import { ArchivedOrders } from '../components/orders/ArchivedOrders';
 import { EMAIL_DRAFT_STATUSES, IntakeDialog } from '../components/orders/EmailIntake';
 import { EmailDraftSection, OriginalEmail } from '../components/orders/EmailDraftSection';
 import type { EmailIntake, EmailIntakeDetail } from '../operations/api';
-import { ImportOrdersDialog, useImportProgress } from '../components/orders/ImportOrdersDialog';
+import { ImportOrdersDialog, useOrderImport } from '../components/orders/ImportOrdersDialog';
 import { useCompanyPricingContext, useOrderAssignment, useOrderCancellation, useOrderCompletion, useOrderNotDelivered } from '../components/orders/useOrderDetails';
 import { useOrderPreview } from '../components/orders/useOrderPreview';
 import { useEntityDialog } from '../components/entities/useEntityDialog';
@@ -52,7 +52,8 @@ import { buildQuotation } from '../lib/quotation';
 import { SearchInput } from '../components/ui/SearchInput';
 import { Select } from '../components/ui/Select';
 import { companyRateRows, travelRows } from '../lib/companyTax';
-import { normalizeOrderInput,rebookOrderInput,snapshotCustomer } from '../domain/orderAdapters';
+import { normalizeOrderInput,rebookOrderInput,rescueOrderInput,snapshotCustomer,type CargoPlace } from '../domain/orderAdapters';
+import { addressAt } from '../lib/googlePlaces';
 import { lifecycleLabel,orderAttention,orderEditable,orderLifecycle,orderLocatable,validateOrderFacts } from '../domain/validation';
 import { LATE_ATTENTION, ORDER_LIFECYCLES, ORDER_LIFECYCLE_LABELS } from '../domain/operations';
 import {
@@ -151,8 +152,7 @@ export function JobsPage({
   const [editingOrder, setEditingOrder] = useState<Job | null>(null);
   const [emailSource, setEmailSource] = useState<EmailIntakeDetail | null>(null);
   const [showImport, setShowImport] = useState(false);
-  const [importing, setImporting] = useState<EmailIntake | null>(null);
-  useImportProgress(slug, importing, (message, tone) => { setImporting(null); onNotification(message, tone); });
+  const orderImport = useOrderImport(slug, onNotification);
   const [formErrors, setFormErrors] = useState<string[]>([]);
   // Pricing context is read fresh each time the modal opens so settings edits apply.
   const [localPricingCtx, setPricingCtx] = useState(() => loadPricingContext());
@@ -204,13 +204,33 @@ export function JobsPage({
     setNewScheduledTime(job.scheduledTime); setNewDriverId(job.assignedDriverId ?? 'unassigned'); setActiveJobDossier(null); setShowCreateModal(true);
   };
 
+  /** A Not delivered order's cargo is still on its truck: the driver's last GPS fix, else the truck's parking address. */
+  const cargoPlace = async (driver: Driver): Promise<CargoPlace | null> => {
+    if (Number.isFinite(driver.lat) && Number.isFinite(driver.lng)) {
+      const found = await addressAt(driver.lat, driver.lng).catch(() => null);
+      if (found) return { address: found.address, ...found.selected };
+    }
+    const parking = slug && driver.currentVehicleId ? (await allOperations.vehicles(slug).catch(() => [])).find(row => row.id === driver.currentVehicleId)?.data.parking_address : null;
+    return parking?.text ? { address: parking.text, latitude: parking.latitude ?? null, longitude: parking.longitude ?? null, city: parking.city ?? undefined,
+      province: parking.province ?? undefined, postalCode: parking.postal_code ?? undefined, country: parking.country ?? undefined } : null;
+  };
+
   /** A job booked again (rebook or duplicate): its shipper, stops, items and service in a new Order with a fresh schedule. */
-  const openRebookOrder = (job: Job) => {
+  const openRebookOrder = async (job: Job) => {
     const ctx = slug ? livePricingCtx : loadPricingContext();
     if (!ctx || !job.pricingInput) { onNotification('Pricing data is still loading. Try again in a moment.', 'warning'); return; }
+    let input = rebookOrderInput(structuredClone(job.pricingInput), createBookingInput(ctx).scheduledAt);
+    if (job.outcome === 'NOT_DELIVERED') {
+      const driver = drivers.find(row => row.id === job.assignedDriverId);
+      const place = driver ? await cargoPlace(driver) : null;
+      if (place && driver) {
+        input = rescueOrderInput(input, place, `Collect the cargo of ${job.jobNumber} from ${driver.name}'s truck.`);
+        onNotification(`Pickup set to ${driver.name}'s truck: ${place.address}. Check it before saving.`, 'info');
+      } else onNotification('The first truck’s location is unknown. Enter where the cargo is now as the pickup.', 'warning');
+    }
     setCreateMode('order'); setEditingOrder(null); setEmailSource(null); setOrderFields({}); setFormErrors([]); pendingQuote.current = null;
     setPricingCtx(ctx);
-    setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(rebookOrderInput(structuredClone(job.pricingInput), createBookingInput(ctx).scheduledAt), ctx.pricing.zones), taxCalculation: 'COMPANY' }));
+    setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(input, ctx.pricing.zones), taxCalculation: 'COMPANY' }));
     setNewInstructions(job.handlingInstructions ?? '');
     setNewDriverId('unassigned'); setActiveJobDossier(null); setShowCreateModal(true);
   };
@@ -513,7 +533,7 @@ export function JobsPage({
       {/* HEADER BAR */}
       <PageHeader title="Orders" description="Order details, shipper pricing, time windows and assignments." actions={<>
           <Button type="button" variant="outline" onClick={() => openCreateModal('quote')} className="app-action app-secondary"><Plus className="w-3.5 h-3.5" />New quote</Button>
-          {slug && <Button type="button" variant="outline" onClick={() => setShowImport(true)} className="app-action app-secondary"><Upload className="w-3.5 h-3.5" />Import orders</Button>}
+          {slug && <Button type="button" variant="outline" loading={orderImport.busy} onClick={() => setShowImport(true)} className="app-action app-secondary">{!orderImport.busy && <Upload className="w-3.5 h-3.5" />}{orderImport.busy ? 'Importing…' : 'Import orders'}</Button>}
           <Button
             type="button"
             onClick={() => openCreateModal('order')}
@@ -913,10 +933,7 @@ export function JobsPage({
             </DialogFooter>
         </Dialog>
       )}
-      {showImport && slug && <ImportOrdersDialog slug={slug} onClose={() => setShowImport(false)} onQueued={row => {
-        setShowImport(false); setImporting(row);
-        onNotification(`${row.subject.replace(/^Imported file: /, '')} uploaded. The Order agent is reading it; orders and drafts appear in this list.`, 'info');
-      }} />}
+      {showImport && slug && <ImportOrdersDialog slug={slug} onClose={() => setShowImport(false)} onImport={upload => { setShowImport(false); void orderImport.start(upload); }} />}
       {showCreateModal && showAddAccessorial && <AccessorialModal isOpen initialAccessorial={null} onClose={() => setShowAddAccessorial(false)} onSave={addAccessorial} />}
     </div>
   );

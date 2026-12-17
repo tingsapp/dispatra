@@ -78,3 +78,16 @@ export async function resolveCompleteAddress(prediction: google.maps.places.Plac
   if (!complete()) return null;
   return { address, selected: { latitude, longitude, city, province, postalCode, country } };
 }
+
+/** The street address nearest a GPS point (a stopped truck, say), or null when Google has none. */
+export async function addressAt(latitude: number, longitude: number): Promise<ResolvedAddress | null> {
+  await loadPlacesLibrary();
+  const { Geocoder } = await google.maps.importLibrary('geocoding') as google.maps.GeocodingLibrary;
+  const { results } = await new Geocoder().geocode({ location: { lat: latitude, lng: longitude } });
+  const best = results.find(item => item.types.some(type => STREET_ADDRESS_TYPES.has(type))) ?? results[0];
+  if (!best) return null;
+  const part = (...types: string[]) => best.address_components.find(item => types.some(type => item.types.includes(type)));
+  const postal = part('postal_code')?.long_name;
+  return { address: best.formatted_address, selected: { latitude, longitude, city: part(...CITY_TYPES)?.long_name, province: part('administrative_area_level_1')?.short_name,
+    postalCode: postal && FULL_POSTAL_CODE.test(postal) ? postal : undefined, country: part('country')?.short_name } };
+}

@@ -25,8 +25,10 @@ export function fileProblem(file: File | null) {
   return null;
 }
 
-/** Upload a Shipper's spreadsheet of orders; the Order agent reads it like an emailed one. */
-export function ImportOrdersDialog({ slug, onClose, onQueued }: { slug: string; onClose: () => void; onQueued: (row: EmailIntake) => void }) {
+export type ImportUpload = { shipper_id: string; filename: string; content_base64: string };
+
+/** Choose a Shipper's spreadsheet of orders; the page uploads it and the Order agent reads it like an emailed one. */
+export function ImportOrdersDialog({ slug, onClose, onImport }: { slug: string; onClose: () => void; onImport: (upload: ImportUpload) => void }) {
   const shippers = useQuery({ queryKey: ['operations', slug, 'shippers'], queryFn: () => allOperations.shippers(slug) });
   const [shipperId, setShipperId] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -37,9 +39,8 @@ export function ImportOrdersDialog({ slug, onClose, onQueued }: { slug: string; 
     const problem = !shipperId ? 'Choose the Shipper these orders are for.' : fileProblem(file);
     if (problem) { setError(problem); return; }
     setBusy(true); setError('');
-    try { onQueued(await operations.importOrders(slug, { shipper_id: shipperId, filename: file!.name, content_base64: await contentBase64(file!) })); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : 'Could not upload the file.'); }
-    finally { setBusy(false); }
+    try { onImport({ shipper_id: shipperId, filename: file!.name, content_base64: await contentBase64(file!) }); }
+    catch { setError('Could not read the file. Choose it again.'); setBusy(false); }
   };
   return <Dialog size="form" onClose={() => { if (!busy) onClose(); }}>
     <DialogHeader onClose={onClose} closeDisabled={busy} title="Import orders" description="Upload a Shipper's spreadsheet. The Order agent books each row, or leaves a draft when details are missing." />
@@ -59,6 +60,21 @@ export function ImportOrdersDialog({ slug, onClose, onQueued }: { slug: string; 
       <Button type="button" loading={busy} onClick={() => void upload()}>Import</Button>
     </DialogFooter>
   </Dialog>;
+}
+
+/** Upload a chosen spreadsheet; `busy` stays on from the upload until the Order agent has read it. */
+export function useOrderImport(slug: string | undefined, notify: Notify) {
+  const [uploading, setUploading] = useState(false);
+  const [importing, setImporting] = useState<EmailIntake | null>(null);
+  useImportProgress(slug, importing, (message, tone) => { setImporting(null); notify(message, tone); });
+  const start = async (upload: ImportUpload) => {
+    if (!slug) return;
+    setUploading(true);
+    try { setImporting(await operations.importOrders(slug, upload)); }
+    catch (reason) { notify(`${upload.filename} could not be uploaded. ${reason instanceof Error ? reason.message : ''}`.trim(), 'error'); }
+    finally { setUploading(false); }
+  };
+  return { busy: uploading || !!importing, start };
 }
 
 /** Follow a queued import until the agent has read it, then refresh Orders and drafts and say how it went. */

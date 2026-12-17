@@ -27297,12 +27297,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
-            307: {
+            /** @description A page that continues to the finish step */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": unknown;
+                    "text/html": string;
+                };
             };
             /** @description Bad Request */
             400: {
