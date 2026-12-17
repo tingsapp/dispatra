@@ -47,6 +47,7 @@ test('Connectors is the first default tab with Dispatra before six connector car
  const panel=screen.getByRole('tabpanel',{name:'Connectors'});await within(panel).findByRole('article',{name:'Rose Rocket'});
  assert.equal(within(panel).getAllByRole('article').length,7);
  assert.equal(within(panel).getAllByRole('article')[0].getAttribute('aria-label'),'Dispatra');
+ for(const [name,src] of [['Rose Rocket','rose-rocket.svg'],['CartonCloud','cartoncloud.png'],['Truckbase','truckbase.svg'],['Tailwind TMS','tailwind.png'],['AscendTMS','ascendtms.png'],['Samsara','samsara.svg']]) assert.equal(within(panel).getByRole('article',{name}).querySelector('img')?.getAttribute('src'),`/integrations/${src}`);
  assert.equal(panel.parentElement?.getAttribute('data-page-width'),'reading');
  assert.equal(within(panel).queryByLabelText(/TMS field|Dispatra field|Base API URL/),null);
  await user.click(screen.getByRole('tab',{name:'TMS API'}));assert.ok(await screen.findByLabelText('Base API URL'));

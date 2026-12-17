@@ -1,3 +1,6 @@
+2026-12-17 Integrations show the vendors' official logos (`ProviderLogo`, assets in `public/integrations/`, taken from each vendor's own site) in the dispatcher Connectors tab, admin Integrations and the public `/docs/integrations` guide; the guide now states Dispatra is compatible with these TMS (statuses unchanged).
+Checks: tsc ok; integrationGuide, connectors, adminIntegrations 35/35; build ok; guide checked on screen at desktop and phone width; dispatcher portal not checked on screen (demo sign-in rejected).
+
 2026-12-16 Monitor same-location markers spread further apart as the map zooms in (`stackSpacing`: 20px/30px row gap up to zoom 13, growing to 48px/58px at zoom 17+).
 Checks: tsc ok; monitorLocations 2/2, monitorMarkers 14/14, monitorOrderVisibility 13/13.
 

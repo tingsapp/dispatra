@@ -2,14 +2,15 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import { PublicHeader, PublicPageIntro } from '../components/home/PublicPageLayout';
 import { PublicFooter } from '../components/home/PublicFooter';
 import { apiResources, ORDER_EVENTS } from '../integrations/preview';
+import { ProviderLogo } from '../components/integrations/ProviderLogo';
 
 const connectors = [
-  { name: 'Rose Rocket', initials: 'RR', status: 'In preparation', description: 'Authentication and order imports are being prepared. Vendor access and testing are pending.' },
-  { name: 'CartonCloud', initials: 'CC', status: 'In preparation', description: 'Transport job imports are being prepared. Vendor access and testing are pending.' },
-  { name: 'Truckbase', initials: 'TB', status: 'Planned', description: 'The supported connection method still needs confirmation from Truckbase.' },
-  { name: 'Tailwind TMS', initials: 'TW', status: 'Planned', description: 'Connector development and vendor validation are planned.' },
-  { name: 'Samsara', initials: 'SA', status: 'Account connection available', description: 'Test your API token and connect your Samsara account. Fleet data imports are not enabled.' },
-  { name: 'AscendTMS', initials: 'AT', status: 'Planned', description: 'Connector development and vendor validation are planned.' },
+  { id: 'rose-rocket', name: 'Rose Rocket', initials: 'RR', status: 'In preparation', description: 'Authentication and order imports are being prepared. Vendor access and testing are pending.' },
+  { id: 'cartoncloud', name: 'CartonCloud', initials: 'CC', status: 'In preparation', description: 'Transport job imports are being prepared. Vendor access and testing are pending.' },
+  { id: 'truckbase', name: 'Truckbase', initials: 'TB', status: 'Planned', description: 'The supported connection method still needs confirmation from Truckbase.' },
+  { id: 'tailwind', name: 'Tailwind TMS', initials: 'TW', status: 'Planned', description: 'Connector development and vendor validation are planned.' },
+  { id: 'samsara', name: 'Samsara', initials: 'SA', status: 'Account connection available', description: 'Test your API token and connect your Samsara account. Fleet data imports are not enabled.' },
+  { id: 'ascendtms', name: 'AscendTMS', initials: 'AT', status: 'Planned', description: 'Connector development and vendor validation are planned.' },
 ];
 const steps = [
   { title: 'Choose your TMS', description: 'Open Integrations in your Dispatcher workspace and select a ready connector.' },
@@ -23,16 +24,16 @@ export default function IntegrationGuidePage() {
   return <div className="public-site min-h-dvh bg-white font-sans text-app-text">
     <PublicHeader />
     <main className="public-page-main integration-guide">
-      <PublicPageIntro eyebrow="WORK WITH YOUR EXISTING TOOLS" title="Integrations & API" description="Connect your TMS or build a connection with the Dispatra API. See what’s being prepared and how to get started." />
+      <PublicPageIntro eyebrow="WORK WITH YOUR EXISTING TOOLS" title="Integrations & API" description="Dispatra is compatible with Rose Rocket, CartonCloud, Truckbase, Tailwind TMS, AscendTMS and Samsara. Connect your TMS or build a connection with the Dispatra API." />
       <nav aria-label="Guide sections" className="guide-section-links">
         <a href="#connectors">TMS connectors</a><a href="#connecting">How connecting works</a><a href="#api">Dispatra API</a>
       </nav>
 
       <section aria-labelledby="connectors" className="guide-section">
         <h2 id="connectors">TMS connectors</h2>
-        <p className="guide-lead">Samsara account connection is available. The other five connectors are not available to connect yet; their configuration and testing are pending.</p>
+        <p className="guide-lead">Dispatra is compatible with these TMS and fleet platforms. Samsara account connection is available today; the other five connectors are not available to connect yet while their configuration and testing finish.</p>
         <div className="guide-connectors">{connectors.map(connector => <article key={connector.name} aria-label={connector.name} className="guide-connector">
-          <span className="guide-monogram" aria-hidden="true">{connector.initials}</span>
+          <ProviderLogo id={connector.id} initials={connector.initials} />
           <div className="guide-connector-copy"><h3>{connector.name}</h3><p>{connector.description}</p></div>
           <span className="guide-status">{connector.status}</span>
         </article>)}</div>

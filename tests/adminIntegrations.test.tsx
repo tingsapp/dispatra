@@ -33,6 +33,7 @@ test('owner connector cards show counts without tabs, setup requests or manageme
  defaults();mount(<AdminPortal account={{id:'owner',role:'ADMIN',login_id:'owner'} as never} onLogout={()=>{}} loggingOut={false} logoutError={null}/>);
  assert.ok(screen.getByRole('link',{name:'Integrations'}));await screen.findByRole('article',{name:'Rose Rocket'});
  assert.equal(screen.getAllByRole('article').length,6);
+ assert.equal(screen.getByRole('article',{name:'Samsara'}).querySelector('img')?.getAttribute('src'),'/integrations/samsara.svg');
  const card=screen.getByRole('article',{name:'Rose Rocket'});assert.ok(within(card).getByText('Connected dispatchers'));assert.ok(within(card).getByText('3'));
  assert.equal(screen.queryByRole('tab'),null);assert.equal(within(card).queryByRole('button'),null);
  assert.equal(screen.queryByText(/setup requests|Preparation pending|Vendor access/i),null);

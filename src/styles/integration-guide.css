@@ -6,8 +6,7 @@
 .guide-section h2,.guide-help h2 { font-size:30px; line-height:1.15; letter-spacing:-.04em; font-weight:400; scroll-margin-top:28px; }
 .guide-lead { max-width:760px; margin-top:14px; font-size:16px; line-height:1.5; color:var(--color-app-muted); }
 .guide-connectors { margin-top:26px; border-top:1px solid #e5e5e1; }
-.guide-connector { display:grid; grid-template-columns:44px minmax(0,1fr) auto; align-items:center; gap:18px; padding:22px 0; border-bottom:1px solid #e5e5e1; }
-.guide-monogram { display:flex; align-items:center; justify-content:center; width:44px; height:44px; background:#f5f5f2; border-radius:10px; font-size:12px; }
+.guide-connector { display:grid; grid-template-columns:40px minmax(0,1fr) auto; align-items:center; gap:18px; padding:22px 0; border-bottom:1px solid #e5e5e1; }
 .guide-connector h3 { font-size:18px; line-height:1.3; letter-spacing:-.02em; font-weight:450; }
 .guide-connector p { max-width:620px; margin-top:5px; color:var(--color-app-muted); font-size:14px; line-height:1.5; }
 .guide-status { border-radius:999px; padding:5px 10px; background:#f5f5f2; color:var(--color-app-muted); white-space:nowrap; font-size:12px; line-height:1.4; }
@@ -42,7 +41,6 @@
  .guide-section h2,.guide-help h2 { font-size:26px; }
  .guide-section-links { justify-content:flex-start; gap:4px 20px; }
  .guide-connector { grid-template-columns:40px minmax(0,1fr); gap:10px 14px; padding:20px 0; align-items:start; }
- .guide-monogram { width:40px; height:40px; }
  .guide-status { grid-column:2; justify-self:start; }
  .guide-steps { grid-template-columns:1fr; gap:22px; }
  .guide-steps h3 { margin-top:8px; }

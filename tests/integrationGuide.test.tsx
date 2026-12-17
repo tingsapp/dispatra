@@ -19,7 +19,9 @@ test('public guide shows Samsara account connection and five unavailable connect
   const section = within(screen.getByRole('region', { name: 'TMS connectors' }));
   assert.equal(section.getAllByRole('article').length, 6);
   for (const [name, status] of [['Rose Rocket', 'In preparation'], ['CartonCloud', 'In preparation'], ['Truckbase', 'Planned'], ['Tailwind TMS', 'Planned'], ['AscendTMS', 'Planned'], ['Samsara', 'Account connection available']]) assert.ok(within(section.getByRole('article', { name })).getByText(status));
+  assert.ok(section.getByText(/Dispatra is compatible with these TMS/));
   assert.ok(section.getByText(/not available to connect yet/));
+  for (const article of section.getAllByRole('article')) assert.match(article.querySelector('img')?.getAttribute('src') ?? '', /^\/integrations\/[a-z-]+\.(svg|png)$/);
   assert.equal(screen.queryByRole('button', { name: /Connect|Request setup/ }), null);
   const footer = within(screen.getByRole('contentinfo'));
   assert.equal(footer.getByRole('link', { name: 'Integrations & API' }).getAttribute('href'), '/docs/integrations');

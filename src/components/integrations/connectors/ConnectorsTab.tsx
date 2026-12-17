@@ -6,6 +6,7 @@ import { connectors, type Connector } from '../../../integrations/connectors';
 import { confirmDialog } from '../../ui/ConfirmDialog';
 import { DialogCloseButton } from '../../ui/Dialog';
 import { ConnectorDialog } from './ConnectorDialog';
+import { ProviderLogo } from '../ProviderLogo';
 import { WorkspaceModeLayout } from './WorkspaceModeLayout';
 import { useWorkspaceAccount } from '../../../portal/WorkspaceAccount';
 
@@ -15,12 +16,6 @@ const LABELS: Record<Connector['status'], string> = {
   PAUSED: 'Paused',
 };
 
-const ICON_COLORS: Record<string, string> = {
-  'rose-rocket': 'bg-rose-500 text-white', cartoncloud: 'bg-app-accent text-white',
-  truckmate: 'bg-app-accent text-white', mcleod: 'bg-red-700 text-white',
-  aljex: 'bg-app-accent text-white', turvo: 'bg-teal-600 text-white',
-  truckbase: 'bg-slate-800 text-white', tailwind: 'bg-sky-700 text-white', ascendtms: 'bg-indigo-600 text-white',
-};
 
 export function ConnectorsTab({ slug, nativeTms: presentedMode, navigate = (url: string) => window.location.assign(url) }: { slug: string; nativeTms?: boolean; navigate?: (url: string) => void }) {
   const workspace = useWorkspaceAccount();
@@ -77,7 +72,7 @@ export function ConnectorsTab({ slug, nativeTms: presentedMode, navigate = (url:
             </Button>;
         return <article key={row.id} aria-label={row.name} className="min-w-0 rounded-xl bg-white px-3 py-4 transition-colors hover:bg-app-hover">
           <div className="flex items-center gap-3.5">
-            <div aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${ICON_COLORS[row.id] ?? 'bg-app-hover text-app-text'}`}>{row.initials}</div>
+            <ProviderLogo id={row.id} initials={row.initials} />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <h3 className="text-base font-medium text-app-text">{row.name}</h3>
