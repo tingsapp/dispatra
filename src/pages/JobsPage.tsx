@@ -651,7 +651,7 @@ export function JobsPage({
                         <span className="font-medium text-slate-400">-</span>
                         <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Draft</span>
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><Mail className="w-3 h-3 text-slate-400" /> {draft.reply ? 'Reply' : 'From email'}</div>
+                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">{draft.imported && !draft.reply ? <><Upload className="w-3 h-3 text-slate-400" /> From import</> : <><Mail className="w-3 h-3 text-slate-400" /> {draft.reply ? 'Reply' : 'From email'}</>}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-medium text-slate-800">{draft.shipper}</div>

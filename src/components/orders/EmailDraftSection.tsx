@@ -1,12 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, Mail, ShieldAlert, ShieldCheck } from 'lucide-react';
+import { ChevronDown, Mail, ShieldAlert, ShieldCheck, Upload } from 'lucide-react';
 import { operations, type EmailIntakeDetail } from '../../operations/api';
 import { Dialog, DialogBody, DialogHeader } from '../ui/Dialog';
 import { useEntityDialog } from '../entities/useEntityDialog';
 import { dateTime } from '../../lib/dateTimeFormat';
 import { reviewMessages } from '../../lib/emailDraftReview';
+import { importedFileName } from '../../operations/orderAdapters';
 
 export function EmailDraftSection({ email, timeZone, actions, showMissing = true }: { email: EmailIntakeDetail; timeZone: string; actions?: ReactNode; showMissing?: boolean }) {
   const missing = reviewMessages(email.missing, email.shipper_id);
@@ -30,9 +31,10 @@ export function EmailDraftSection({ email, timeZone, actions, showMissing = true
 
 /** The source email belongs beside the decision panel, not below the order form. */
 export function OriginalEmail({ email, timeZone }: { email: EmailIntakeDetail; timeZone: string }) {
+  const imported = importedFileName(email.subject) !== null;
   return <details className="group/email rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
-      <span className="app-section-title flex items-center gap-2"><Mail className="size-4" />Original email</span>
+      <span className="app-section-title flex items-center gap-2">{imported ? <><Upload className="size-4" />Imported file</> : <><Mail className="size-4" />Original email</>}</span>
       <ChevronDown className="size-4 text-slate-400 transition-transform group-open/email:rotate-180" />
     </summary>
     <EmailMessage email={email} timeZone={timeZone} className="mt-4" bodyClassName="max-h-80 overflow-y-auto" />
@@ -40,6 +42,16 @@ export function OriginalEmail({ email, timeZone }: { email: EmailIntakeDetail; t
 }
 
 function EmailMessage({ email, timeZone, className = '', bodyClassName = '' }: { email: EmailIntakeDetail; timeZone: string; className?: string; bodyClassName?: string }) {
+  const file = importedFileName(email.subject);
+  // An upload has no sender or message: its stored body is the Order agent's instruction, not something to show.
+  if (file !== null) return <div className={`space-y-3 text-sm ${className}`}>
+    <dl className="space-y-1 text-xs text-slate-600">
+      <div><dt className="inline font-medium">File: </dt><dd className="inline break-words">{file}</dd></div>
+      <div><dt className="inline font-medium">Shipper: </dt><dd className="inline break-words">{email.from_name || email.from_address}</dd></div>
+      <div><dt className="inline font-medium">Uploaded: </dt><dd className="inline">{dateTime(email.received_at, timeZone)}</dd></div>
+    </dl>
+    <p className="text-slate-700">Uploaded from Orders with Import orders. Each row of the file is read as its own order; rows that need a fix are kept as drafts like this one.</p>
+  </div>;
   return <div className={`space-y-3 text-sm ${className}`}>
     <dl className="space-y-1 text-xs text-slate-600">
       <div><dt className="inline font-medium">From: </dt><dd className="inline break-words">{email.from_name ? `${email.from_name} <${email.from_address}>` : email.from_address}</dd></div>
@@ -53,14 +65,15 @@ function EmailMessage({ email, timeZone, className = '', bodyClassName = '' }: {
 /** The email an order was created from, opened from the order's "Order source" link above the order details. */
 export function SourceEmailDialog({ slug, orderId, orderNumber, timeZone, onClose }: { slug: string; orderId: string; orderNumber?: string; timeZone: string; onClose: () => void }) {
   const email = useQuery({ queryKey: ['operations', slug, 'order-email', orderId], queryFn: () => operations.orderEmail(slug, orderId) });
-  useEntityDialog(true, onClose, `Source email${orderNumber ? ` · ${orderNumber}` : ''}`);
+  const imported = importedFileName(email.data?.subject) !== null;
+  useEntityDialog(true, onClose, `Source ${imported ? 'file' : 'email'}${orderNumber ? ` · ${orderNumber}` : ''}`);
   useEffect(() => {
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => { document.body.style.overflow = previous; };
   }, []);
   return createPortal(<Dialog size="md" zIndex="z-[160]" onClose={onClose}>
-    <DialogHeader onClose={onClose} title={<span className="flex items-center gap-2"><Mail className="size-4" />Source email</span>} description={orderNumber} />
+    <DialogHeader onClose={onClose} title={<span className="flex items-center gap-2">{imported ? <><Upload className="size-4" />Source file</> : <><Mail className="size-4" />Source email</>}</span>} description={orderNumber} />
     <DialogBody>
       {email.isPending && <p role="status" className="text-sm text-slate-500">Loading email…</p>}
       {email.error && <p role="alert" className="text-sm text-red-700">{email.error instanceof Error ? email.error.message : 'Could not load the email.'}</p>}

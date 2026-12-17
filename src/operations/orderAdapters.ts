@@ -91,6 +91,12 @@ export function draftToInput(draft: Record<string, unknown>, extraction?: Record
   return input;
 }
 
+const IMPORTED = 'Imported file: ';
+/** The spreadsheet name when a dispatcher's upload (not an email) is the source; its rows keep the upload's subject. */
+export function importedFileName(subject: string | null | undefined) {
+  return subject?.startsWith(IMPORTED) ? subject.slice(IMPORTED.length) : null;
+}
+
 /** An Order agent draft as an Orders-list row: the same columns as an Order, blank wherever the email left a fact out. */
 export function emailDraftRow(intake: EmailIntake, shippers: Shipper[], catalog: CatalogItem[]) {
   const draft = (intake.draft ?? {}) as { shipper_id?: string | null; service_id?: string | null; scheduled_at?: string | null; external_reference?: string; stops?: Array<{ kind: string; address?: { text?: string } | null }> };
@@ -99,6 +105,7 @@ export function emailDraftRow(intake: EmailIntake, shippers: Shipper[], catalog:
   return {
     id: intake.id, shipper: shipper?.name ?? '', phone: shipper?.phone ?? '', from: intake.from_address,
     // A Shipper reply asking to cancel or change an existing Order: reviewed against that Order, never booked.
+    imported: importedFileName(intake.subject) !== null,
     reply: intake.reply_intent && intake.reply_order_number ? { intent: intake.reply_intent, order: intake.reply_order_number, summary: intake.summary } : null,
     pickup: stops.find(stop => stop.kind === 'PICKUP')?.address?.text ?? '', dropoff: [...stops].reverse().find(stop => stop.kind === 'DROPOFF')?.address?.text ?? '',
     scheduledAt: draft.scheduled_at ?? '', stops: stops.length, service: catalog.find(row => row.id === draft.service_id)?.data.name ?? '', reference: draft.external_reference ?? '',

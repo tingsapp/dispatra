@@ -51,6 +51,8 @@ test('only order emails become Draft rows, shown like an Order with missing fact
   const unknown = emailDraftRow({ ...intake, shipper_id: null, draft: { ...draft, shipper_id: null } } as unknown as EmailIntake, shippers, []);
   assert.deepEqual([unknown.shipper, unknown.phone, unknown.from], ['', '', 'alice@example.com']);
   assert.equal(emailDraftRow({ ...intake, draft: null } as unknown as EmailIntake, shippers, []).pickup, '');
+  assert.equal(row.imported, false);
+  assert.equal(emailDraftRow({ ...intake, subject: 'Imported file: orders.csv' } as unknown as EmailIntake, shippers, []).imported, true);
 });
 
 

@@ -50,6 +50,16 @@ test('review summary stays separate from the collapsed original email and email 
  assert.equal(details.open,true);
 });
 
+test('a spreadsheet import shows as the uploaded file, never as an email or the agent instruction',()=>{
+ const email={body:'The dispatcher uploaded the attached spreadsheet of orders for this Shipper.',summary:'',missing:[],sender_verified:true,shipper_id:'shipper-1',from_name:'Pacific Office Supply',from_address:'orders@example.com',subject:'Imported file: orders.csv',received_at:'2026-12-17T17:56:00Z'} as EmailIntakeDetail;
+ const{container}=render(<OriginalEmail email={email} timeZone="UTC" />);
+ assert.ok(screen.getByText('Imported file'));
+ assert.equal(screen.queryByText('Original email'),null);
+ assert.ok(screen.getByText('orders.csv'));
+ assert.ok(screen.getByText('Pacific Office Supply'));
+ assert.ok(!container.textContent!.includes('The dispatcher uploaded'));
+});
+
 test('completion deep links survive matching shipper sign-in without redirecting other accounts',()=>{
  const id=crypto.randomUUID();const account={role:'SHIPPER',organization:{slug:'acme'}} as Account;
  assert.equal(loginDestination(account,'/acme/shipper',`?draft=${id}`),`/acme/shipper?draft=${id}`);
