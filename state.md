@@ -1,3 +1,21 @@
+2026-12-17: Mailbox sign-in: Settings → Mailbox has Sign in with Microsoft/Google above the app-password form (hidden behind "Use an app password instead" once signed in); the result returns as `?tab=mailbox&mailbox=CODE` and shows once. Settings tabs open from `?tab=`. Email replies: a reply asking to cancel/change an Order is a Drafts row "Asks to cancel DDO-…" that opens the email dialog with Open order / Dismiss instead of the order form.
+Checks: tsc ok; emailReply 2/2 (new, in npm test), settingsMailbox 6/6, settings 83/83, pricing 64/64, rateCardSettings 1/1, appActionLoading 11/11, emailOrders 13/13, entityForms 36/36, listPages 14/14, monitorReview 18/18, orderVehicle 5/5, quotation 6/6. Not checked in a browser; no real Microsoft/Google sign-in (no app registrations). Not released.
+
+2026-12-17: Driver changes now also work for In Progress orders not yet picked up: Order details, the Monitor popover and the Monitor assign handlers use `routeChangeBlocked`. A picked-up order gets the "close as not delivered, then duplicate" message. If reassigning fails after the unassign, the error says the order is now unassigned.
+Checks: tsc ok; assignment 7/7, dialogDismissal 22/22, entities 20/20, todaysPlan 24/24. Not checked in a browser. Not released.
+
+2026-12-17: MANUAL Monitor "Plan all" (`FleetPlanDialog`, `operations.dispatchPlan`): Active orders offers it while today has New Orders; the dialog lists each proposed top driver or why none can take it, with Assign/Skip switches; Approve all approves kept rows in order, keeps per-row errors and refreshes the board.
+Checks: fleetPlanDialog 2/2 (new, added to npm test), todaysPlan 24/24, dispatchRecommendation 4/4, monitorReview 18/18, monitorOrderVisibility 13/13; tsc clean for these files (3 errors from another session's NOT_DELIVERED schema work); seen working on the local demo (plan, skip, approve, board refresh). Not released.
+
+2026-12-17: Orders page "Import orders" (`ImportOrdersDialog`): pick an active Shipper and a .csv/.xlsx (4 MB), upload via `operations.importOrders`, then follow the queued intake until read and refresh Orders/drafts with a result notice.
+Checks: importOrders 2/2 (new, added to npm test); entityForms, listPages, monitorReview, orderVehicle, quotation 79/79; tsc errors only from another session's NOT_DELIVERED contract work. Browser on local demo: upload → Order + draft in the list. Not released.
+
+2026-12-17: Any order can be booked again. The dispatcher order details offer "Duplicate" for open or completed orders ("Rebook as new order" stays for cancelled ones), and the Shipper order details offer "Duplicate". Both reuse `rebookOrderInput` with a fresh schedule.
+Checks: tsc ok; dialogDismissal, entities, shipperOrders 56/56. Not checked in a browser (no local demo sign-in). Not released.
+
+2026-12-17: Failed delivery. Order details have a "Not delivered" action (closes with outcome NOT_DELIVERED) beside Complete, and such orders are labelled "Not delivered". Tracking handles the NOT_DELIVERED stage. Schema regenerated.
+Checks: tsc ok; dialogDismissal (new test) 22/22, shipperOrders 15/15, entities 20/20; other related suites below. Not checked in a browser. Not released.
+
 2026-12-17: Order form: optional "Reference number" field (PO or job number, up to 160 characters) in the first section, for dispatcher and Shipper orders; saved as the order's `external_reference`, trimmed when sent, kept on edit and prefilled from email references.
 Checks: lint ok; orderFormLinks (new reference test) and 13 related order-form/pricing/email suites passed (serviceWindow now counts only time "(optional)" labels); not checked in a browser (local demo sign-in refused).
 

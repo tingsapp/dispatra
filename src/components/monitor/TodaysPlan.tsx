@@ -31,9 +31,11 @@ interface TodaysPlanProps extends OrderMapVisibilityProps {
   onSelectOrder: (job: Job) => void;
   /** Full Orders list; the panel itself only covers the current company-local pickup day. */
   allOrders?: { href: string; open: () => void };
+  /** MANUAL dispatch only: opens the batch plan for today's New Orders. */
+  onPlanAll?: () => void;
 }
 
-export function TodaysPlan({ reviewNotice, attentionItems = [], onLocateOrder, onAssignOrder, drivers = [], hiddenOrderIds, onOrderVisibilityChange, chatOpen = false, onCloseChat, focusVersion = 0, jobs, attentionIds, timeZone, loading, error, onRetry, onSelectOrder, allOrders }: TodaysPlanProps) {
+export function TodaysPlan({ reviewNotice, attentionItems = [], onLocateOrder, onAssignOrder, drivers = [], hiddenOrderIds, onOrderVisibilityChange, chatOpen = false, onCloseChat, focusVersion = 0, jobs, attentionIds, timeZone, loading, error, onRetry, onSelectOrder, allOrders, onPlanAll }: TodaysPlanProps) {
   const [filter, setFilter] = useState<'all' | 'assigned' | 'unassigned' | 'in_progress' | 'completed' | 'attention'>('all');
   const [warningId, setWarningId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -67,6 +69,7 @@ export function TodaysPlan({ reviewNotice, attentionItems = [], onLocateOrder, o
     </header>
     {reviewNotice}
     {expanded && <div id={contentId} data-plan-body>
+      {!loading && !error && onPlanAll && groups.unassigned.length > 0 && <div className="flex items-center justify-between gap-2 px-4 pb-3 text-xs text-slate-600"><span>{groups.unassigned.length} new {groups.unassigned.length === 1 ? 'order needs' : 'orders need'} a driver</span><button type="button" aria-haspopup="dialog" onClick={onPlanAll} className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] leading-4 font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-slate-500">Plan all</button></div>}
       {!loading && !error && groups.all.length > 0 && <div className="px-4 pb-3"><SearchInput value={search} onChange={setSearch} placeholder="Search orders, shippers or addresses..." aria-label="Search today’s orders" /></div>}
       {!loading && !error && <div role="tablist" aria-label="Filter today’s orders" className="app-scroll-row flex gap-0.5 overflow-x-auto border-b border-slate-100 px-3 pb-3">
         {([['all', 'All'], ['unassigned', 'New'], ['assigned', 'Assigned'], ['in_progress', 'In progress'], ['completed', 'Completed'], ['attention', 'At risk']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={filter === key} onClick={() => setFilter(key)} className={`shrink-0 whitespace-nowrap rounded-lg px-1.5 py-1.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-slate-500 ${filter === key ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'}`}>{label}</button>)}

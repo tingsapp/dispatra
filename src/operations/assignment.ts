@@ -29,10 +29,23 @@ export async function assignToDriver(slug: string, order: Order, driverId: strin
   return operations.assignOrder(slug, order, driverId, vehicleId, route);
 }
 
-/** Only this order leaves its planned route before it moves; the driver keeps the route's other orders. */
+export const PICKED_UP = 'The driver already picked up this order. Close it as not delivered, then duplicate it for another driver.';
+
+/** Why this order can't leave its route now, or null: a planned route must be unlocked; on a route underway none of its stops may be done. */
+export function routeChangeBlocked(order: Order, route?: Route): string | null {
+  if (!route) return null;
+  if (route.status === 'IN_PROGRESS') {
+    const own = new Set(order.facts.stops.map(stop => stop.id));
+    return route.stops.some(visit => visit.status === 'COMPLETED' && own.has(visit.stop_id)) ? PICKED_UP : null;
+  }
+  return route.status !== 'PLANNED' || route.locked ? 'Only an unlocked planned route can be reassigned.' : null;
+}
+
+/** Only this order leaves its route before it moves; the driver keeps the route's other orders. */
 export async function changeAssignment(slug: string, order: Order, driverId: string | null, vehicleId: string | null, route?: Route) {
-  if (!['NEW', 'ASSIGNED'].includes(order.status)) throw new Error('Driver changes are unavailable after an order starts or closes.');
-  if (route && (route.status !== 'PLANNED' || route.locked)) throw new Error('Only an unlocked planned route can be reassigned.');
+  if (!['NEW', 'ASSIGNED', 'IN_PROGRESS'].includes(order.status)) throw new Error('Driver changes are unavailable after an order closes.');
+  const blocked = routeChangeBlocked(order, route);
+  if (blocked) throw new Error(blocked);
   const required = shipperAssignment(order)?.id;
   if (driverId && required && driverId !== required) throw new Error('This order requires the shipper’s assigned driver.');
   if (driverId && !vehicleId) throw new Error('The driver needs an attached vehicle.');
@@ -41,7 +54,12 @@ export async function changeAssignment(slug: string, order: Order, driverId: str
   if (route) await operations.unassignOrder(slug, order);
   if (driverId && vehicleId) {
     const current = route ? await operations.getOrder(slug, order.id) : order;
-    await assignToDriver(slug, current, driverId, vehicleId);
+    try { await assignToDriver(slug, current, driverId, vehicleId); }
+    catch (error) {
+      if (!route) throw error;
+      // The order already left its old route, so say where it is now.
+      throw new Error(`${order.number} is now unassigned; it could not go to the new driver: ${error instanceof Error ? error.message : 'unknown error'}`);
+    }
   }
 }
 

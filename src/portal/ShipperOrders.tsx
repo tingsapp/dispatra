@@ -2,11 +2,11 @@ import { ShipperDraftCompletion } from './ShipperDraftCompletion';
 import { useChatInbox } from '../chat/api';
 import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, CircleCheck, Clock, EllipsisVertical, MapPin, Package, Pencil, Truck } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Clock, Copy, EllipsisVertical, MapPin, Package, Pencil, Truck } from 'lucide-react';
 import { allOperations, operations, type Order } from '../operations/api';
 import { orderToUi, withMatchedZones } from '../operations/orderAdapters';
 import { shipperPricingContext } from '../operations/pricingAdapters';
-import { applyCustomerDefaults, normalizeOrderInput, shipperLoadSize } from '../domain/orderAdapters';
+import { applyCustomerDefaults, normalizeOrderInput, rebookOrderInput, shipperLoadSize } from '../domain/orderAdapters';
 import { prefillPackageTypes } from '../lib/packageTypes';
 import { lifecycleLabel, orderAttention, orderEditable, orderLifecycle } from '../domain/validation';
 import { ORDER_LIFECYCLES, ORDER_LIFECYCLE_LABELS } from '../domain/operations';
@@ -63,6 +63,7 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
   const [detailTab, setDetailTab] = useState('details');
   useEffect(() => { setDetailTab('details'); }, [detailId]);
   const [editing, setEditing] = useState<Order | null>(null);
+  const [duplicating, setDuplicating] = useState<Job | null>(null);
   const [message, setMessage] = useState('');
   const detail = jobs.find(job => job.id === detailId) ?? null;
   useEntityDialog(!!detail, () => setDetailId(null));
@@ -80,7 +81,8 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
   const attentionCount = jobs.filter(job => orderAttention(job).length > 0).length;
 
   const startEdit = (job: Job) => { const record = orders.data?.find(row => row.id === job.id); if (record) { setDetailId(null); setEditing(record); } };
-  const closeForm = () => { setEditing(null); onClose(); };
+  const startDuplicate = (job: Job) => { setDetailId(null); setDuplicating(job); };
+  const closeForm = () => { setEditing(null); setDuplicating(null); onClose(); };
   const saved = async (order: Order, created: boolean) => {
     closeForm(); setMessage(`${created ? 'Created' : 'Updated'} ${order.number}.`);
     await cache.invalidateQueries({ queryKey: ['shipper-orders', slug] });
@@ -174,14 +176,17 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); setDetailId(null); onNavigate(event.currentTarget.getAttribute('href')!);
         }}><MapPin size={16} />Track</a></Button>
+        {detail.pricingInput && <Button variant="outline" onClick={() => startDuplicate(detail)}><Copy size={16} />Duplicate</Button>}
         {shipperEditable(detail) && <Button variant="outline" onClick={() => startEdit(detail)}>Edit order</Button>}
       </DialogFooter>}
     </Dialog>}
 
     {draftId && ctx && profile.data && <ShipperDraftCompletion slug={slug} id={draftId} ctx={ctx} drivers={drivers.data ?? []} rateCardName={profile.data.rate_card_name ?? null}
       onClose={() => onNavigate(`/${slug}/shipper`)} onSubmitted={() => { setMessage('Details sent to your dispatcher for review.'); onNavigate(`/${slug}/shipper`); }} />}
-    {ctx && profile.data && (open || editing) && <ShipperOrderDialog key={editing?.id ?? 'new'} slug={slug} ctx={ctx} editing={editing ?? undefined} onClose={closeForm} onSaved={saved}
+    {ctx && profile.data && (open || editing || duplicating) && <ShipperOrderDialog key={editing?.id ?? (duplicating ? `copy-${duplicating.id}` : 'new')} slug={slug} ctx={ctx} editing={editing ?? undefined} onClose={closeForm} onSaved={saved}
       drivers={drivers.data ?? []} rateCardName={profile.data.rate_card_name ?? null}
-      initial={editingJob?.pricingInput ? normalizeOrderInput({ ...withMatchedZones(structuredClone(editingJob.pricingInput), ctx.pricing.zones), taxCalculation: 'COMPANY' }) : newOrderInput(ctx)} />}
+      initial={editingJob?.pricingInput ? normalizeOrderInput({ ...withMatchedZones(structuredClone(editingJob.pricingInput), ctx.pricing.zones), taxCalculation: 'COMPANY' })
+        : duplicating?.pricingInput ? normalizeOrderInput({ ...withMatchedZones(rebookOrderInput(structuredClone(duplicating.pricingInput), createBookingInput(ctx).scheduledAt), ctx.pricing.zones), taxCalculation: 'COMPANY' })
+        : newOrderInput(ctx)} />}
   </div>;
 }

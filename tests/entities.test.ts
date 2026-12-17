@@ -159,7 +159,7 @@ test('order action rules distinguish booking edits from driver changes', async (
   const { orderAssignable } = await import('../src/domain/validation');
   for (const lifecycleStatus of ['NEW', 'ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const) {
     const job = { ...INITIAL_JOBS[0], lifecycleStatus, pricing: undefined };
-    assert.equal(orderAssignable(job), lifecycleStatus === 'NEW' || lifecycleStatus === 'ASSIGNED');
+    assert.equal(orderAssignable(job), ['NEW', 'ASSIGNED', 'IN_PROGRESS'].includes(lifecycleStatus));
     assert.equal(orderEditable(job), lifecycleStatus !== 'CANCELLED', 'Every stage but Cancelled is editable');
   }
 });

@@ -67,7 +67,7 @@ export const validateBookingSchedule = (order: PricingOrderInput, timeZone: stri
 
 /** Shared by direct/manual assignment and the static recommendation action. */
 export const validateAssignment = (job: Pick<Job, 'id' | 'pricing' | 'pricingInput' | 'status' | 'assignedDriverId'> & Partial<Job>, driver: Driver, jobs: Job[], ctx: PricingContext, now = new Date()): string[] => {
-  if (!orderAssignable(job as Job)) return ['Driver changes are unavailable after an order starts or closes.'];
+  if (!orderAssignable(job as Job)) return ['Driver changes are unavailable after an order closes.'];
   if (job.pricing?.status !== 'PRICED' || !job.pricingInput) return ['Resolve pricing before assigning this order.'];
   if (job.pricing.stage !== 'FINAL' && job.pricing.quoteExpiresAt && Date.parse(job.pricing.quoteExpiresAt) < now.getTime()) return ['Quote has expired. Re-price explicitly before assigning.'];
   if (job.pricingInput.requiredDriverId && driver.id !== job.pricingInput.requiredDriverId) return ['This order requires the shipper’s assigned driver.'];

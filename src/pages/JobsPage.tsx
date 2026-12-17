@@ -20,7 +20,8 @@ Package,
 Mail,
 Phone,
 Plus,
-Navigation
+Navigation,
+Upload
 } from 'lucide-react';
 import React,{ useEffect,useMemo,useRef,useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -31,10 +32,11 @@ import { assignableRoute, assignToDriver } from '../operations/assignment';
 import { draftToInput, driverNote, emailDraftRow, inputToBooking, inputToDraftBooking, withDriverNote, withMatchedZones } from '../operations/orderAdapters';
 import { OrderDetailsDialog } from '../components/orders/OrderDetailsDialog';
 import { ArchivedOrders } from '../components/orders/ArchivedOrders';
-import { EMAIL_DRAFT_STATUSES } from '../components/orders/EmailIntake';
+import { EMAIL_DRAFT_STATUSES, IntakeDialog } from '../components/orders/EmailIntake';
 import { EmailDraftSection, OriginalEmail } from '../components/orders/EmailDraftSection';
-import type { EmailIntakeDetail } from '../operations/api';
-import { useCompanyPricingContext, useOrderAssignment, useOrderCancellation, useOrderCompletion } from '../components/orders/useOrderDetails';
+import type { EmailIntake, EmailIntakeDetail } from '../operations/api';
+import { ImportOrdersDialog, useImportProgress } from '../components/orders/ImportOrdersDialog';
+import { useCompanyPricingContext, useOrderAssignment, useOrderCancellation, useOrderCompletion, useOrderNotDelivered } from '../components/orders/useOrderDetails';
 import { useOrderPreview } from '../components/orders/useOrderPreview';
 import { useEntityDialog } from '../components/entities/useEntityDialog';
 import { PageHeader } from '../components/layout/PageHeader';
@@ -148,6 +150,9 @@ export function JobsPage({
   const [orderFields, setOrderFields] = useState<Partial<Job>>({});
   const [editingOrder, setEditingOrder] = useState<Job | null>(null);
   const [emailSource, setEmailSource] = useState<EmailIntakeDetail | null>(null);
+  const [showImport, setShowImport] = useState(false);
+  const [importing, setImporting] = useState<EmailIntake | null>(null);
+  useImportProgress(slug, importing, (message, tone) => { setImporting(null); onNotification(message, tone); });
   const [formErrors, setFormErrors] = useState<string[]>([]);
   // Pricing context is read fresh each time the modal opens so settings edits apply.
   const [localPricingCtx, setPricingCtx] = useState(() => loadPricingContext());
@@ -199,7 +204,7 @@ export function JobsPage({
     setNewScheduledTime(job.scheduledTime); setNewDriverId(job.assignedDriverId ?? 'unassigned'); setActiveJobDossier(null); setShowCreateModal(true);
   };
 
-  /** A cancelled job booked again: its shipper, stops, items and service in a new Order with a fresh schedule. */
+  /** A job booked again (rebook or duplicate): its shipper, stops, items and service in a new Order with a fresh schedule. */
   const openRebookOrder = (job: Job) => {
     const ctx = slug ? livePricingCtx : loadPricingContext();
     if (!ctx || !job.pricingInput) { onNotification('Pricing data is still loading. Try again in a moment.', 'warning'); return; }
@@ -222,6 +227,7 @@ export function JobsPage({
   const lastDraftId = useRef<string | null>(null);
   const [draftOpenError, setDraftOpenError] = useState<Error | null>(null);
   const [openingEmailId, setOpeningEmailId] = useState<string | null>(null);
+  const [replyIntakeId, setReplyIntakeId] = useState<string | null>(null);
   const [emailAction, setEmailAction] = useState<'save' | 'request' | 'discard' | 'retry' | null>(null);
   const [draftMessage, setDraftMessage] = useState('');
   const [trackingJob, setTrackingJob] = useState<Job | null>(null);
@@ -239,7 +245,8 @@ export function JobsPage({
     try {
       const email = await operations.emailIntake(slug, id);
       if (!EMAIL_DRAFT_STATUSES.includes(email.status)) throw new Error('This draft is gone. It was completed or discarded.');
-      openEmailDraft(email);
+      // A reply about an existing Order is reviewed against that Order, not completed as a new booking.
+      if (email.reply_intent) setReplyIntakeId(email.id); else openEmailDraft(email);
     } catch (error) { setDraftOpenError(error instanceof Error ? error : new Error('Could not open draft.')); onNotification(error instanceof Error ? error.message : 'Could not open draft.', 'error'); }
     finally { setOpeningEmailId(null); }
   };
@@ -340,6 +347,7 @@ export function JobsPage({
   };
   const complete = useOrderCompletion({ slug, onUpdateJob, onNotification });
   const cancel = useOrderCancellation({ slug, onUpdateJob, onNotification });
+  const notDelivered = useOrderNotDelivered({ slug, onUpdateJob, onNotification });
   const handleCloseOrder = (close: typeof complete) => async (job: Job) => {
     const result = await close(job);
     if (!result) return;
@@ -505,6 +513,7 @@ export function JobsPage({
       {/* HEADER BAR */}
       <PageHeader title="Orders" description="Order details, shipper pricing, time windows and assignments." actions={<>
           <Button type="button" variant="outline" onClick={() => openCreateModal('quote')} className="app-action app-secondary"><Plus className="w-3.5 h-3.5" />New quote</Button>
+          {slug && <Button type="button" variant="outline" onClick={() => setShowImport(true)} className="app-action app-secondary"><Upload className="w-3.5 h-3.5" />Import orders</Button>}
           <Button
             type="button"
             onClick={() => openCreateModal('order')}
@@ -622,13 +631,16 @@ export function JobsPage({
                         <span className="font-medium text-slate-400">-</span>
                         <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Draft</span>
                       </div>
-                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><Mail className="w-3 h-3 text-slate-400" /> From email</div>
+                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1"><Mail className="w-3 h-3 text-slate-400" /> {draft.reply ? 'Reply' : 'From email'}</div>
                     </td>
                     <td className="py-3.5 px-4">
                       <div className="font-medium text-slate-800">{draft.shipper}</div>
                       <div className="text-slate-500 text-xs flex items-center gap-1 mt-0.5">{draft.phone ? <><Phone className="w-3 h-3 text-slate-400" />{formatPhone(draft.phone)}</> : draft.shipper ? null : draft.from}</div>
                     </td>
-                    <td className="py-3.5 px-4 max-w-xs">
+                    {draft.reply ? <td className="py-3.5 px-4 max-w-xs">
+                      <div className="font-medium text-amber-800">Asks to {draft.reply.intent === 'CANCEL' ? 'cancel' : 'change'} {draft.reply.order}</div>
+                      <div className="truncate text-slate-500 mt-0.5">{draft.reply.summary.replace(/^Asks to \w+ [^:]+: /, '')}</div>
+                    </td> : <td className="py-3.5 px-4 max-w-xs">
                       <div className="flex items-start gap-1.5 text-slate-700">
                         <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 flex-none" />
                         <span className="truncate font-medium">{draft.pickup}</span>
@@ -638,7 +650,7 @@ export function JobsPage({
                         <span className="truncate">{draft.dropoff}</span>
                       </div>
                       {draft.stops > 2 && <div className="mt-0.5 pl-3.5 text-xs text-slate-400">+{draft.stops - 2} more stops</div>}
-                    </td>
+                    </td>}
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-1 text-slate-700 font-medium"><Clock className="w-3.5 h-3.5 text-slate-400" />{scheduleText(draft.scheduledAt, pricingCtx.billing.general.timeZone)}</div>
                     </td>
@@ -800,8 +812,11 @@ export function JobsPage({
       {!dialogsOnly && openingEmailId && <p role="status" className="text-sm text-slate-500">Opening draft…</p>}
 
       {/* ORDER DETAILS DIALOG */}
+      {replyIntakeId && slug && <IntakeDialog slug={slug} id={replyIntakeId} onClose={() => setReplyIntakeId(null)} onNotification={onNotification}
+        onChanged={() => { void emailQuery.refetch(); }} onCompleteDraft={() => setReplyIntakeId(null)}
+        onShowOrder={number => { const job = jobs.find(row => row.jobNumber === number); setReplyIntakeId(null); if (job) setActiveJobDossier(job); else onNotification(`${number} is not in the loaded orders.`, 'warning'); }} />}
       {activeJobDossier && <OrderDetailsDialog job={jobs.find(row => row.id === activeJobDossier.id) ?? activeJobDossier} ctx={pricingCtx} drivers={drivers} jobs={jobs} onClose={() => setActiveJobDossier(null)}
-        onReassign={async (job, driverId) => { await handleReassignDriver(job, driverId); }} onEdit={openEditOrder} onComplete={handleCloseOrder(complete)} onCancel={handleCloseOrder(cancel)} onRebook={openRebookOrder} onLocate={job => { onSelectJob(job.jobNumber); setActiveJobDossier(null); }} />}
+        onReassign={async (job, driverId) => { await handleReassignDriver(job, driverId); }} onEdit={openEditOrder} onComplete={handleCloseOrder(complete)} onNotDelivered={handleCloseOrder(notDelivered)} onCancel={handleCloseOrder(cancel)} onRebook={openRebookOrder} onLocate={job => { onSelectJob(job.jobNumber); setActiveJobDossier(null); }} />}
 
       {trackingJob && slug && <OrderTrackingDialog slug={slug} orderId={trackingJob.id} orderNumber={trackingJob.jobNumber} timeZone={pricingCtx.billing.general.timeZone}
         version={jobs.find(job => job.id === trackingJob.id)?.version} onClose={() => setTrackingJob(null)}
@@ -898,6 +913,10 @@ export function JobsPage({
             </DialogFooter>
         </Dialog>
       )}
+      {showImport && slug && <ImportOrdersDialog slug={slug} onClose={() => setShowImport(false)} onQueued={row => {
+        setShowImport(false); setImporting(row);
+        onNotification(`${row.subject.replace(/^Imported file: /, '')} uploaded. The Order agent is reading it; orders and drafts appear in this list.`, 'info');
+      }} />}
       {showCreateModal && showAddAccessorial && <AccessorialModal isOpen initialAccessorial={null} onClose={() => setShowAddAccessorial(false)} onSave={addAccessorial} />}
     </div>
   );

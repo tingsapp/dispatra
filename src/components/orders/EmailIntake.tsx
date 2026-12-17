@@ -71,9 +71,13 @@ export function IntakeDialog({ slug, id, onClose, onChanged, onNotification, onC
           {row.shipper_name && <span className="text-slate-600">· Shipper: <span className="font-medium text-slate-900">{row.shipper_name}</span></span>}
           {row.order_number && <span className="text-slate-600">· Order {row.order_number}</span>}
         </div>
-        {row.summary && <p className="text-sm text-slate-700">{row.summary}</p>}
+        {row.reply_intent && row.reply_order_number ? <section className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-950">
+          <h3 className="text-sm font-semibold">Shipper asks to {row.reply_intent === 'CANCEL' ? 'cancel' : 'change'} {row.reply_order_number}</h3>
+          {row.summary && <p className="mt-1 text-sm">{row.summary.replace(/^Asks to \w+ [^:]+: /, '')}</p>}
+          <p className="mt-1 text-xs text-amber-800">Nothing was changed. Open the order to {row.reply_intent === 'CANCEL' ? 'cancel' : 'edit'} it, then dismiss this email.</p>
+        </section> : row.summary && <p className="text-sm text-slate-700">{row.summary}</p>}
         {row.error_code && <p className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">{ERRORS[row.error_code] ?? row.error_code}</p>}
-        {reviewMessages(row.missing, row.shipper_id).length > 0 && <section className="rounded-lg border border-amber-200 bg-amber-50 p-3">
+        {!row.reply_intent && reviewMessages(row.missing, row.shipper_id).length > 0 && <section className="rounded-lg border border-amber-200 bg-amber-50 p-3">
           <h3 className="text-sm font-medium text-amber-900">Needed before this can become an Order</h3>
           <ul className="mt-1 list-disc pl-5 text-sm text-amber-900">{reviewMessages(row.missing, row.shipper_id).map(item => <li key={item}>{item}</li>)}</ul>
         </section>}
@@ -92,7 +96,10 @@ export function IntakeDialog({ slug, id, onClose, onChanged, onNotification, onC
         </section>
       </>}
     </DialogBody>
-    {row && <DialogFooter note={row.status === 'NEEDS_REVIEW' ? 'Completing opens the order form with everything the agent found.' : undefined}>
+    {row && row.reply_intent && row.status === 'NEEDS_REVIEW' ? <DialogFooter>
+      <Button type="button" variant="outline" disabled={busy} onClick={() => act('Email dismissed.', () => operations.discardEmailIntake(slug, row))}>Dismiss</Button>
+      {row.reply_order_number && <Button type="button" onClick={() => onShowOrder(row.reply_order_number!)}>Open {row.reply_order_number}</Button>}
+    </DialogFooter> : row && <DialogFooter note={row.status === 'NEEDS_REVIEW' ? 'Completing opens the order form with everything the agent found.' : undefined}>
       {open && <Button type="button" variant="outline" disabled={busy} onClick={async () => { if (await confirmDialog({ title: 'Discard this email?', message: 'It leaves the review queue and won’t become an order. Its draft edits are lost.', confirmLabel: 'Discard email', tone: 'danger' })) await act('Email discarded.', () => operations.discardEmailIntake(slug, row)); }}>Discard</Button>}
       {(open || row.status === 'DISCARDED') && row.status !== 'UNKNOWN_SENDER' && <Button type="button" variant="outline" disabled={busy} onClick={() => act('The Order agent is reading the email again.', () => operations.retryEmailIntake(slug, row))}>Read again</Button>}
       {open && row.draft && row.shipper_id && <Button type="button" disabled={busy} onClick={() => onCompleteDraft({ intake: { id: row.id, version: row.version }, draft: row.draft! })}>Complete order</Button>}
@@ -136,13 +143,50 @@ function UnreadEmails({ slug }: { slug: string }) {
   </section>;
 }
 
-/** Known providers fill the servers; Other shows them. Microsoft may refuse app passwords (it expects Microsoft sign-in). */
+/** What the Microsoft/Google sign-in returned with (`?mailbox=` on Settings → Mailbox). */
+const SIGN_IN_RESULT: Record<string, { ok: boolean; text: string }> = {
+  CONNECTED: { ok: true, text: 'Mailbox connected. New emails are read about once a minute.' },
+  DECLINED: { ok: false, text: 'Sign-in was cancelled. Nothing changed.' },
+  NO_OFFLINE_ACCESS: { ok: false, text: 'The account did not allow Dispatra to stay signed in. Sign in again and accept every permission.' },
+  NO_MAILBOX_ADDRESS: { ok: false, text: 'The account has no verified email address.' },
+  AUTHENTICATION_FAILED: { ok: false, text: 'The mailbox refused the sign-in. Your administrator may need to allow IMAP and SMTP for this account.' },
+  CONNECTION_FAILED: { ok: false, text: 'Could not reach the mailbox server. Try again in a minute.' },
+  SMTP_CONNECTION_FAILED: { ok: false, text: 'Could not reach the outgoing mail server. Try again in a minute.' },
+  SMTP_AUTHENTICATION_FAILED: { ok: false, text: 'Reading works, but sending was refused. Your administrator may need to allow SMTP sign-in (Authenticated SMTP) for this account.' },
+};
+const SIGN_IN_LABEL = { MICROSOFT: 'Microsoft', GOOGLE: 'Google' } as const;
+
+/** Sign in with Microsoft or Google: no app password, and the only way for most Microsoft 365 mailboxes. */
+function MailboxSignIn({ slug, mailbox }: { slug: string; mailbox: Mailbox | null }) {
+  const [pending, setPending] = useState<'microsoft' | 'google' | null>(null);
+  const [error, setError] = useState('');
+  const [result] = useState(() => { const params = new URLSearchParams(window.location.search); const code = params.get('mailbox');
+    if (code) { params.delete('mailbox'); window.history.replaceState(window.history.state, '', `${window.location.pathname}${params.size ? `?${params}` : ''}${window.location.hash}`); }
+    return code ? SIGN_IN_RESULT[code] ?? { ok: false, text: ERRORS[code] ?? 'Sign-in did not finish. Try again.' } : null; });
+  const start = async (provider: 'microsoft' | 'google') => {
+    setPending(provider); setError('');
+    try { window.location.assign((await operations.mailboxSignIn(slug, provider)).authorization_url); }
+    catch (failure) { setError(message(failure, 'Sign-in is not available.')); setPending(null); }
+  };
+  const signedIn = mailbox && mailbox.auth_kind !== 'PASSWORD' ? SIGN_IN_LABEL[mailbox.auth_kind] : null;
+  return <div className="space-y-3">
+    {result && <p role={result.ok ? 'status' : 'alert'} className={`rounded-lg p-3 text-sm ${result.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>{result.text}</p>}
+    {signedIn && <p className="text-sm text-slate-700">Signed in with {signedIn} as <span className="font-medium text-slate-900">{mailbox!.username}</span>.</p>}
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="outline" loading={pending === 'microsoft'} disabled={!!pending} onClick={() => start('microsoft')}>{signedIn === 'Microsoft' ? 'Sign in with Microsoft again' : 'Sign in with Microsoft'}</Button>
+      <Button type="button" variant="outline" loading={pending === 'google'} disabled={!!pending} onClick={() => start('google')}>{signedIn === 'Google' ? 'Sign in with Google again' : 'Sign in with Google'}</Button>
+    </div>
+    {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+  </div>;
+}
+
+/** Known providers fill the servers; Other shows them. Microsoft usually refuses app passwords: use Sign in with Microsoft. */
 const PROVIDERS = {
   gmail: { label: 'Gmail', host: 'imap.gmail.com', port: 993, smtp_host: 'smtp.gmail.com', smtp_port: 465, help: 'For Gmail, turn on 2-Step Verification and IMAP, then create an app password.' },
   icloud: { label: 'iCloud', host: 'imap.mail.me.com', port: 993, smtp_host: 'smtp.mail.me.com', smtp_port: 587, help: 'For iCloud, create an app-specific password in your Apple Account.' },
   yahoo: { label: 'Yahoo', host: 'imap.mail.yahoo.com', port: 993, smtp_host: 'smtp.mail.yahoo.com', smtp_port: 465, help: 'For Yahoo, create an app password in Account security.' },
   zoho: { label: 'Zoho', host: 'imap.zoho.com', port: 993, smtp_host: 'smtp.zoho.com', smtp_port: 465, help: 'For Zoho, turn on IMAP access, then create an app password.' },
-  outlook: { label: 'Outlook / Microsoft 365', host: 'outlook.office365.com', port: 993, smtp_host: 'smtp.office365.com', smtp_port: 587, help: 'Microsoft may not allow app passwords. If the test fails, use another mailbox.' },
+  outlook: { label: 'Outlook / Microsoft 365', host: 'outlook.office365.com', port: 993, smtp_host: 'smtp.office365.com', smtp_port: 587, help: 'Microsoft usually blocks app passwords. Use Sign in with Microsoft above instead.' },
 } as const;
 type Provider = keyof typeof PROVIDERS | 'other';
 const providerOf = (host: string): Provider => (Object.keys(PROVIDERS) as (keyof typeof PROVIDERS)[]).find(key => PROVIDERS[key].host === host.trim().toLowerCase()) ?? 'other';
@@ -152,6 +196,8 @@ const outgoingHost = (host: string) => host.trim().toLowerCase().startsWith('ima
 
 function MailboxForm({ slug, mailbox, onSaved }: { slug: string; mailbox: Mailbox | null; onSaved: () => void }) {
   const passwordId = useId();
+  const signedIn = !!mailbox && mailbox.auth_kind !== 'PASSWORD';
+  const [usePassword, setUsePassword] = useState(!signedIn);
   const [form, setForm] = useState({ host: mailbox?.host ?? 'imap.gmail.com', port: String(mailbox?.port ?? 993), username: mailbox?.username ?? '', password: '',
     folder: mailbox?.folder ?? 'INBOX', enabled: mailbox?.enabled ?? true, smtp_host: mailbox?.smtp_host ?? 'smtp.gmail.com', smtp_port: String(mailbox?.smtp_port ?? 465) });
   const [provider, setProvider] = useState<Provider>(() => providerOf(mailbox?.host ?? 'imap.gmail.com'));
@@ -184,9 +230,15 @@ function MailboxForm({ slug, mailbox, onSaved }: { slug: string; mailbox: Mailbo
       <h3 className="app-section-title text-slate-900">Mailbox</h3>
       <p className="mt-1 text-sm text-slate-500">Emails to this mailbox become orders. Quotes and delivery updates are sent from it too.</p>
       {mailbox && (mailbox.last_error
-        ? <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">Dispatra cannot read {mailbox.username}. {ERRORS[mailbox.last_error] ?? 'Check the settings and app password.'}</p>
+        ? <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">Dispatra cannot read {mailbox.username}. {ERRORS[mailbox.last_error] ?? (signedIn ? 'Sign in again.' : 'Check the settings and app password.')}</p>
         : <p className="mt-3 text-sm text-slate-600">{mailbox.enabled ? <>Last checked {when(mailbox.last_polled_at)}</> : <>Reading new emails is paused.</>}</p>)}
     </div>
+    <MailboxSignIn slug={slug} mailbox={mailbox} />
+    {!usePassword ? <>
+      <label className="flex items-center gap-2 text-sm text-slate-700"><Switch checked={form.enabled} onCheckedChange={enabled => setForm(f => ({ ...f, enabled }))} /> Read new emails automatically</label>
+      <button type="button" className="text-sm font-medium text-app-accent hover:underline" onClick={() => { setUsePassword(true); setResult(null); }}>Use an app password instead</button>
+    </> : <>
+    <p className="flex items-center gap-3 text-xs uppercase tracking-wide text-slate-400"><span className="h-px flex-1 bg-slate-200" />or use an app password<span className="h-px flex-1 bg-slate-200" /></p>
     <fieldset disabled={busy} className="space-y-4">
       <div><span className="app-label">Email provider</span>
         <Select aria-label="Email provider" value={provider} onValueChange={choose} className="w-full"
@@ -199,14 +251,15 @@ function MailboxForm({ slug, mailbox, onSaved }: { slug: string; mailbox: Mailbo
       </div>}
       <label className="block"><span className="app-label">Email address / username</span><input className="app-input w-full" required autoComplete="off" value={form.username} onChange={set('username')} /></label>
       <div><label htmlFor={passwordId} className="app-label">App password</label>
-        <PasswordInput id={passwordId} label="App password" className="app-input w-full" autoComplete="new-password" required={!mailbox} placeholder={mailbox ? 'Saved, leave blank to keep it' : ''} value={form.password} onChange={set('password')} />
+        <PasswordInput id={passwordId} label="App password" className="app-input w-full" autoComplete="new-password" required={!mailbox || signedIn} placeholder={mailbox && !signedIn ? 'Saved, leave blank to keep it' : ''} value={form.password} onChange={set('password')} />
         <span className="mt-1 block text-xs text-slate-500">{provider === 'other' ? 'Use an app password if your provider offers one.' : PROVIDERS[provider].help}</span></div>
       <label className="flex items-center gap-2 text-sm text-slate-700"><Switch checked={form.enabled} onCheckedChange={enabled => setForm(f => ({ ...f, enabled }))} /> Read new emails automatically</label>
     </fieldset>
+    </>}
     {result && <p role={result.ok ? 'status' : 'alert'} className={`text-sm ${result.ok ? 'text-emerald-700' : 'text-rose-700'}`}>{result.text}</p>}
     <div className="flex flex-wrap justify-end gap-2">
-      <Button loading={pending === 'test'} type="button" variant="outline" disabled={busy || !form.host || !form.username || (!mailbox && !form.password)} onClick={test}>Test connection</Button>
-      <Button loading={pending === 'save'} type="submit" disabled={busy}>{mailbox ? 'Save mailbox' : 'Connect mailbox'}</Button>
+      {usePassword && <Button loading={pending === 'test'} type="button" variant="outline" disabled={busy || !form.host || !form.username || ((!mailbox || signedIn) && !form.password)} onClick={test}>Test connection</Button>}
+      {(usePassword || mailbox) && <Button loading={pending === 'save'} type="submit" disabled={busy}>{mailbox ? 'Save mailbox' : 'Connect mailbox'}</Button>}
     </div>
   </form>;
 }

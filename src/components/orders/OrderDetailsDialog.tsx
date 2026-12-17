@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Ban, CheckCircle2, MapPin, RotateCcw, Truck } from 'lucide-react';
+import { AlertTriangle, Ban, CheckCircle2, Copy, MapPin, PackageX, RotateCcw, Truck } from 'lucide-react';
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from '../ui/Dialog';
 import { Button } from '../ui/button';
 import { usePendingAction } from '../ui/usePendingAction';
@@ -21,12 +21,12 @@ import type { Driver, Job } from '../../types';
 import { directHolds } from '../../domain/directHold';
 
 /** The dispatcher's order details dialog, shared by the Orders list and the Monitor. */
-export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onReassign, onEdit, onLocate, onComplete, onCancel, onRebook }: {
+export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onReassign, onEdit, onLocate, onComplete, onNotDelivered, onCancel, onRebook }: {
   job: Job; ctx: PricingContext; drivers: Driver[]; onClose: () => void;
   /** Open orders, so drivers held by a Direct order are labelled. */
   jobs?: Job[];
   onReassign: (job: Job, driverId: string) => void | Promise<void>; onEdit?: (job: Job) => void; onLocate?: (job: Job) => void;
-  onComplete?: (job: Job) => void | Promise<void>; onCancel?: (job: Job) => void | Promise<void>; onRebook?: (job: Job) => void;
+  onComplete?: (job: Job) => void | Promise<void>; onNotDelivered?: (job: Job) => void | Promise<void>; onCancel?: (job: Job) => void | Promise<void>; onRebook?: (job: Job) => void;
 }) {
   const savedDriver = job.assignedDriverId || 'unassigned';
   const [selectedDriver, setSelectedDriver] = useState(savedDriver);
@@ -35,6 +35,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
   const [detailsTab, setDetailsTab] = useState('details');
   const completion = usePendingAction();
   const cancellation = usePendingAction();
+  const failure = usePendingAction();
   useEffect(() => { setSelectedDriver(savedDriver); }, [job.id, savedDriver]);
   useEffect(() => { setDetailsTab('details'); }, [job.id]);
   const assignable = orderAssignable(job);
@@ -55,7 +56,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
   const cancelled = orderLifecycle(job) === 'CANCELLED';
   // Like the API's order chats, a closed Order's messages are history only.
   const closed = cancelled ? 'cancelled' : orderLifecycle(job) === 'COMPLETED' ? 'completed' : null;
-  const rebookable = !!onRebook && cancelled && !!job.pricingInput;
+  const rebookable = !!onRebook && !!job.pricingInput;
   const slug = companySlugForCurrentPath();
   const late = orderAttention(job).filter(row => LATE_ATTENTION.has(row.flag));
   // One short headline; exact times stay in the stops and the Orders list.
@@ -83,7 +84,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
                 <p className="text-xs text-slate-500" role="status">{changed ? 'Driver change ready to confirm.' : 'Select a driver, then confirm to save.'}</p>
                 <Button loading={saving} size="sm" disabled={!changed || saving} onClick={confirmAssignment}>{saving ? 'Confirming…' : 'Confirm'}</Button>
               </div>
-              </> : <p className="text-sm text-slate-700">{drivers.find(driver => driver.id === job.assignedDriverId)?.name ?? job.driverName ?? (job.assignedDriverId ? 'Saved driver unavailable' : 'Unassigned')}<span className="mt-1 block text-xs text-slate-500">Driver changes are unavailable after an order starts or closes.</span></p>}
+              </> : <p className="text-sm text-slate-700">{drivers.find(driver => driver.id === job.assignedDriverId)?.name ?? job.driverName ?? (job.assignedDriverId ? 'Saved driver unavailable' : 'Unassigned')}<span className="mt-1 block text-xs text-slate-500">Driver changes are unavailable after an order closes.</span></p>}
             </div>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
               {required && <Detail label="Shipper's assigned driver" value={job.pricingInput?.requiredDriverName ?? drivers.find(d => d.id === required)?.name ?? 'Saved driver (unavailable)'} hint="This order requires this driver." />}
@@ -107,10 +108,11 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
     </DialogBody>
     {detailsTab === 'details' && (editable || completable || cancellable || locatable || rebookable) && <DialogFooter>
       {cancelled && <p className="text-sm text-slate-500 sm:mr-auto">Cancelled orders can’t be changed.</p>}
-      {rebookable && <Button variant="outline" onClick={() => onRebook!(job)}><RotateCcw /> Rebook as new order</Button>}
+      {rebookable && <Button variant="outline" onClick={() => onRebook!(job)}>{cancelled ? <><RotateCcw /> Rebook as new order</> : <><Copy /> Duplicate</>}</Button>}
       {editable && <Button variant="outline" onClick={() => onEdit!(job)}>Edit</Button>}
-      {cancellable && <Button loading={cancellation.pending} disabled={completion.pending} variant="outline" className="text-rose-700" onClick={() => cancellation.run(() => onCancel!(job))}><Ban /> Cancel</Button>}
-      {completable && <Button loading={completion.pending} disabled={cancellation.pending} variant="outline" onClick={() => completion.run(() => onComplete!(job))}><CheckCircle2 /> Complete</Button>}
+      {cancellable && <Button loading={cancellation.pending} disabled={completion.pending || failure.pending} variant="outline" className="text-rose-700" onClick={() => cancellation.run(() => onCancel!(job))}><Ban /> Cancel</Button>}
+      {completable && onNotDelivered && <Button loading={failure.pending} disabled={completion.pending || cancellation.pending} variant="outline" className="text-rose-700" onClick={() => failure.run(() => onNotDelivered(job))}><PackageX /> Not delivered</Button>}
+      {completable && <Button loading={completion.pending} disabled={cancellation.pending || failure.pending} variant="outline" onClick={() => completion.run(() => onComplete!(job))}><CheckCircle2 /> Complete</Button>}
       {locatable && <Button onClick={() => onLocate!(job)}><MapPin /> Locate on Monitor</Button>}
     </DialogFooter>}
     {slug && sourceEmailOpen && <SourceEmailDialog slug={slug} orderId={job.id} orderNumber={job.jobNumber} timeZone={ctx.billing.general.timeZone} onClose={() => setSourceEmailOpen(false)} />}

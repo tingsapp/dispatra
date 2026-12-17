@@ -367,7 +367,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                 {!filteredDrivers.length && <p className="py-3 text-xs text-slate-500">{drivers.length ? 'No drivers match your search.' : 'No drivers registered yet.'}</p>}
               </div>
 
-              {!canAssign && <p className="mt-2 text-xs text-slate-500">Driver changes are unavailable after this order has started.</p>}
+              {!canAssign && <p className="mt-2 text-xs text-slate-500">Driver changes are unavailable after this order closes.</p>}
               <div className="flex justify-end gap-2">{onUnassignDriver && (job.assignedDriverId || orderLifecycle(job) === 'ASSIGNED') && <Button loading={unassigning} size="sm" variant="outline" type="button" disabled={assigning || unassigning || !canAssign} onClick={async () => { if (!canAssign || assigning || unassigning) return; setUnassigning(true); try { await onUnassignDriver(); } finally { setUnassigning(false); } }} className="mt-2">{unassigning ? 'Unassigning…' : 'Unassign'}</Button>}<Button loading={assigning} size="sm" type="button" disabled={assigning || unassigning || !canAssign || selectedDriverCode === assignedCode || !eligibleDrivers.some(driver => driver.code === selectedDriverCode && !driver.unavailableReason)} onClick={async () => { const selected = eligibleDrivers.find(driver => driver.code === selectedDriverCode && !driver.unavailableReason); if (!canAssign || !selected || assigning) return; setAssigning(true); try { await onAssignDriver?.(selected.id); } finally { setAssigning(false); } }} className="mt-2">{assigning ? (job.assignedDriverId ? 'Reassigning…' : 'Assigning…') : (job.assignedDriverId ? 'Reassign' : 'Assign')}</Button></div>
 
             </DialogBody>

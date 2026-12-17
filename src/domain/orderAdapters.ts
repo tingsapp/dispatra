@@ -36,7 +36,7 @@ export function applyCustomerDefaults(input: PricingOrderInput, c?: Customer, pr
       return { ...s, ...(replacePickup ? { ...addressChange(warehouse), ...c.warehouse } : {}), instructions: s.instructions || c.instructions };
     }) };
 }
-/** A cancelled Order's booking as a fresh draft: new stop and item ids, no old times, windows or progress. */
+/** An Order's booking as a fresh draft (rebook or duplicate): new stop and item ids, no old times, windows or progress. */
 export function rebookOrderInput(input: PricingOrderInput, scheduledAt: string | null, newId: () => string = () => crypto.randomUUID()): PricingOrderInput {
   const ids = new Map(input.stops.map(stop => [stop.id, newId()]));
   const relink = (id?: string) => id ? ids.get(id) ?? id : id;

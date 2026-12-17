@@ -52,7 +52,9 @@ export const LATE_ATTENTION: ReadonlySet<OrderAttentionFlag> = new Set(['AT_RISK
 /** Server reasons an open Order needs a dispatcher (GET /order-attention); pricing is derived locally. */
 export interface OrderAttentionReason { kind: string; description: string; deadline?: string | null }
 export interface OrderOperations extends AuditFields {
-  lifecycleStatus?: OrderLifecycle; completedAt?: string; priority?: 'NORMAL' | 'HIGH' | 'URGENT'; orderType?: 'DELIVERY' | 'PICKUP' | 'RETURN' | 'TRANSFER' | 'SERVICE_CALL';
+  lifecycleStatus?: OrderLifecycle; completedAt?: string;
+  /** NOT_DELIVERED: closed after a failed delivery, the cargo still on the vehicle. */
+  outcome?: 'NOT_DELIVERED'; priority?: 'NORMAL' | 'HIGH' | 'URGENT'; orderType?: 'DELIVERY' | 'PICKUP' | 'RETURN' | 'TRANSFER' | 'SERVICE_CALL';
   billingCustomerId?: string | null; customerSnapshot?: { id: string | null; name: string; phone: string; email: string; billingEmail: string; legalName?: string; address?: string };
   billingCustomerSnapshot?: OrderOperations['customerSnapshot']; referenceNumbers?: string; commodityDescription?: string;
   requiredSkills?: string[]; requiredEquipment?: string[]; serviceAreaId?: string; tags?: string[]; dispatcherNotes?: string;

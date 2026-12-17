@@ -253,7 +253,7 @@ export function RateCardsPage({ onNotification }: SettingsPageProps) {
   const methodFilterControl = <Select aria-label="Filter pricing method" value={methodFilter} onValueChange={setMethodFilter} options={[{ value: '', label: 'All pricing methods' }, ...SETTINGS_PRICING_METHODS.map(value => ({ value, label: METHOD_LABELS[value] }))]} />;
   if (slug && !liveCtx) return <SettingsLayout><p role={rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? 'alert' : 'status'} className="text-sm text-slate-500">{rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? 'Could not load pricing data.' : 'Loading pricing…'}</p></SettingsLayout>;
   return <SettingsLayout>
-    <PricingTabs tabs={[
+    <PricingTabs initialActiveId={typeof window === 'undefined' ? undefined : new URLSearchParams(window.location.search).get('tab') ?? undefined} tabs={[
       { id: 'cards', label: 'Rate cards', content: <div className="grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">
         <fieldset disabled={action.pending} className="min-w-0"><RateCardList cards={visibleCards} selectedId={draft?.id} search={search} onSearch={setSearch} onAdd={addCard} onSelect={selectCard} isDefault={isDefault} /></fieldset>
         {draft ? <section ref={editorRef} tabIndex={-1} className="min-w-0 space-y-5 focus:outline-none" aria-label="Rate card editor">

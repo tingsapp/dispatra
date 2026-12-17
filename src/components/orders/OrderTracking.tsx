@@ -18,7 +18,7 @@ export function OrderTrackingDialog({ slug, orderId, orderNumber, timeZone, vers
 /** One live query shared by the map and all tracking cards. */
 export function useOrderTracking(slug: string, orderId?: string | null) {
   const query = useQuery({ queryKey: ['tracking', slug, orderId ?? null], queryFn: () => operations.orderTracking(slug, orderId!),
-    enabled: !!orderId, refetchInterval: data => data.state.data && ['DELIVERED', 'CANCELLED'].includes(data.state.data.stage) ? false : 30_000 });
+    enabled: !!orderId, refetchInterval: data => data.state.data && ['DELIVERED', 'NOT_DELIVERED', 'CANCELLED'].includes(data.state.data.stage) ? false : 30_000 });
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(timer); }, []);
   return { query, now };

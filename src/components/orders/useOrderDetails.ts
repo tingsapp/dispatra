@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { allOperations, operations } from '../../operations/api';
-import { changeAssignment, keptOnRoute } from '../../operations/assignment';
+import { changeAssignment, keptOnRoute, routeChangeBlocked } from '../../operations/assignment';
 import { apiPricingContext } from '../../operations/pricingAdapters';
 import { api } from '../../portal/api';
 import { companySettingsKey } from '../../portal/WorkspaceAccount';
@@ -34,21 +34,22 @@ export function useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotific
   const routes = useQuery({ queryKey: ['operations', slug, 'routes'], queryFn: () => allOperations.routes(slug!), enabled: !!slug });
   return async (job: Job, driverId: string): Promise<{ updated?: Job } | null> => {
     const current = jobs.find(row => row.id === job.id) ?? job;
-    if (!orderAssignable(current)) { onNotification('Driver changes are unavailable after an order starts or closes.', 'warning'); return null; }
+    if (!orderAssignable(current)) { onNotification('Driver changes are unavailable after an order closes.', 'warning'); return null; }
     if (slug) {
       const record = orders.data?.find(row => row.id === job.id);
       if (!record) return null;
-      if (!['NEW', 'ASSIGNED'].includes(record.status)) { onNotification('Driver changes are unavailable after an order starts or closes.', 'warning'); return null; }
+      if (!['NEW', 'ASSIGNED', 'IN_PROGRESS'].includes(record.status)) { onNotification('Driver changes are unavailable after an order closes.', 'warning'); return null; }
       try {
         const selectedDriver = driverId === 'unassigned' ? undefined : drivers.find(row => row.id === driverId);
         if (driverId !== 'unassigned' && !selectedDriver?.currentVehicleId) throw new Error('The driver needs an attached vehicle.');
         const route = record.route_id ? routes.data?.find(row => row.id === record.route_id) : undefined;
-        if (route && (route.status !== 'PLANNED' || route.locked)) throw new Error('Only an unlocked planned route can be reassigned.');
+        const blocked = routeChangeBlocked(record, route);
+        if (blocked) throw new Error(blocked);
         if (driverId === 'unassigned' && !route) return null;
         if (route && driverId === route.driver_id) return null;
         if (route) {
           const affected = orders.data?.filter(row => row.route_id === route.id).length ?? 1;
-          if (!(await confirmDialog({ title: driverId === 'unassigned' ? 'Unassign driver?' : 'Change driver?', message: `${record.number} ${driverId === 'unassigned' ? 'goes back to Unassigned' : `moves to ${selectedDriver?.name ?? 'the new driver'}`}.${keptOnRoute(affected)}`, confirmLabel: driverId === 'unassigned' ? 'Unassign' : 'Change driver' }))) return null;
+          if (!(await confirmDialog({ title: driverId === 'unassigned' ? 'Unassign driver?' : 'Change driver?', message: `${record.number} ${driverId === 'unassigned' ? 'goes back to Unassigned' : `moves to ${selectedDriver?.name ?? 'the new driver'}`}.${keptOnRoute(affected)}${route.status === 'IN_PROGRESS' ? ' The route is underway, so its driver is asked to review it.' : ''}`, confirmLabel: driverId === 'unassigned' ? 'Unassign' : 'Change driver' }))) return null;
         }
         await changeAssignment(slug, record, driverId === 'unassigned' ? null : driverId, selectedDriver?.currentVehicleId ?? null, route);
         onNotification('Assignment saved.', 'success');
@@ -82,7 +83,7 @@ export const orderCancellable = (job: Job) => ['NEW', 'ASSIGNED', 'IN_PROGRESS']
 
 type Notifier = { slug: string | null | undefined; onUpdateJob?: (job: Job) => void; onNotification: Notify };
 type Closing = { allowed: (job: Job) => boolean; open: string[]; confirm: (job: Job, slug?: string | null) => ConfirmOptions | Promise<ConfirmOptions>; send: typeof operations.completeOrder;
-  local: Pick<Job, 'lifecycleStatus' | 'status' | 'statusLabel'>; verb: string; failure: string };
+  local: Pick<Job, 'lifecycleStatus' | 'status' | 'statusLabel' | 'outcome'>; verb: string; failure: string };
 
 const COMPLETE: Closing = { allowed: orderCompletable, open: ['ASSIGNED', 'IN_PROGRESS'], send: (slug, order) => operations.completeOrder(slug, order),
   confirm: async (job, slug) => {
@@ -92,6 +93,10 @@ const COMPLETE: Closing = { allowed: orderCompletable, open: ['ASSIGNED', 'IN_PR
     return withOpenIssues(options, issues.map(issue => issueSummary(issue.description)));
   },
   local: { lifecycleStatus: 'COMPLETED', status: 'completed', statusLabel: 'Completed' }, verb: 'completed', failure: 'Could not complete the order.' };
+const NOT_DELIVERED: Closing = { allowed: orderCompletable, open: ['ASSIGNED', 'IN_PROGRESS'], send: (slug, order) => operations.completeOrder(slug, order, 'NOT_DELIVERED'),
+  confirm: job => ({ title: `Close ${job.jobNumber} as not delivered?`, tone: 'danger', confirmLabel: 'Not delivered', cancelLabel: 'Keep open',
+    message: 'Use this when the delivery failed. The shipper is told, open reports stay open, and the cargo stays on the vehicle until you arrange re-delivery with Duplicate. This can’t be undone.' }),
+  local: { lifecycleStatus: 'COMPLETED', status: 'completed', statusLabel: 'Not delivered', outcome: 'NOT_DELIVERED' }, verb: 'closed as not delivered', failure: 'Could not close the order.' };
 const CANCEL: Closing = { allowed: orderCancellable, open: ['NEW', 'ASSIGNED', 'IN_PROGRESS'], send: (slug, order) => operations.cancelOrder(slug, order),
   confirm: job => ({ title: `Cancel order ${job.jobNumber}?`, tone: 'danger', confirmLabel: 'Cancel order', cancelLabel: 'Keep order',
     message: job.assignedDriverId ? `${job.jobNumber} will be cancelled and removed from its driver's route. The driver is notified.` : `${job.jobNumber} will be cancelled.` }),
@@ -125,3 +130,4 @@ function useOrderClosing(closing: Closing, { slug, onUpdateJob, onNotification }
 
 export const useOrderCompletion = (options: Notifier) => useOrderClosing(COMPLETE, options);
 export const useOrderCancellation = (options: Notifier) => useOrderClosing(CANCEL, options);
+export const useOrderNotDelivered = (options: Notifier) => useOrderClosing(NOT_DELIVERED, options);

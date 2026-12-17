@@ -3,7 +3,7 @@ import { formatWhen } from './OrderDossierSections';
 
 export type Tracking = components['schemas']['TrackingView'];
 export const STEPS = ['Booked', 'Driver assigned', 'Picked up', 'On the way', 'Delivered'];
-export const STEP_INDEX: Record<Tracking['stage'], number> = { BOOKED: 0, ASSIGNED: 1, TO_PICKUP: 1, IN_TRANSIT: 3, OUT_FOR_DELIVERY: 3, DELIVERED: 4, CANCELLED: -1 };
+export const STEP_INDEX: Record<Tracking['stage'], number> = { BOOKED: 0, ASSIGNED: 1, TO_PICKUP: 1, IN_TRANSIT: 3, OUT_FOR_DELIVERY: 3, DELIVERED: 4, NOT_DELIVERED: 3, CANCELLED: -1 };
 export { clockTime as time } from '../../lib/dateTimeFormat';
 export const ago = (iso: string, now: number) => { const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60_000)); return minutes < 1 ? 'just now' : `${minutes} min ago`; };
 
@@ -20,6 +20,7 @@ export function trackingHeadline(t: Tracking, timeZone: string): string {
     case 'IN_TRANSIT': return `Picked up · ${t.stops_before_next ?? 0} ${t.stops_before_next === 1 ? 'stop' : 'stops'} before your delivery`;
     case 'OUT_FOR_DELIVERY': return 'Out for delivery – your stop is next';
     case 'DELIVERED': { const last = [...t.stops].reverse().find(s => s.kind === 'DROPOFF'); return `Delivered${last?.completed_at ? ` ${formatWhen(last.completed_at, timeZone)}` : ''}`; }
+    case 'NOT_DELIVERED': return 'Not delivered – dispatch will arrange delivery';
     case 'CANCELLED': return 'Order cancelled';
   }
 }

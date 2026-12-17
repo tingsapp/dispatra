@@ -2319,6 +2319,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{slug}/email-intake/mailbox/sign-in/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Mailbox Sign In
+         * @description The Microsoft or Google sign-in page for the company mailbox; it returns through /api/v1/mailbox-oauth/callback.
+         */
+        post: operations["start_mailbox_sign_in_api_v1_companies__slug__email_intake_mailbox_sign_in__provider__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/email-intake/mailbox/sign-in/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish Mailbox Sign In
+         * @description Exchange the code, check IMAP and SMTP with the token, then save the mailbox and return to Settings → Mailbox.
+         */
+        get: operations["finish_mailbox_sign_in_api_v1_companies__slug__email_intake_mailbox_sign_in_finish_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{slug}/email-intake/mailbox/test": {
         parameters: {
             query?: never;
@@ -2347,6 +2387,27 @@ export interface paths {
         get: operations["messages_api_v1_companies__slug__email_intake_messages_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/email-intake/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Orders
+         * @description Queue an uploaded CSV/XLSX of a Shipper's orders for the Order agent, as if the Shipper had emailed it.
+         *     Needs no connected mailbox; results and drafts appear in the email intake list.
+         */
+        post: operations["import_orders_api_v1_companies__slug__email_intake_import_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2529,6 +2590,23 @@ export interface paths {
         put?: never;
         /** Submit Shipper Draft */
         post: operations["submit_shipper_draft_api_v1_companies__slug__email_intake_drafts__identity__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mailbox-oauth/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mailbox Sign In Callback */
+        get: operations["mailbox_sign_in_callback_api_v1_mailbox_oauth_callback_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6410,6 +6488,8 @@ export interface components {
             same_day: boolean;
             /** Load Size */
             load_size?: ("FTL" | "LTL" | "SMALL_PARCEL") | null;
+            /** Outcome */
+            outcome?: ("DELIVERED" | "NOT_DELIVERED") | null;
             shipper: components["schemas"]["DriverShipperContact"];
             /** Stops */
             stops: components["schemas"]["DriverOrderStop"][];
@@ -7002,6 +7082,12 @@ export interface components {
             order_id: string | null;
             /** Order Number */
             order_number?: string | null;
+            /** Reply To Order Id */
+            reply_to_order_id?: string | null;
+            /** Reply Order Number */
+            reply_order_number?: string | null;
+            /** Reply Intent */
+            reply_intent?: string | null;
             /** Error Code */
             error_code: string | null;
             /** Completion Requested At */
@@ -7021,6 +7107,21 @@ export interface components {
             extraction: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * IntakeImport
+         * @description A CSV or XLSX of orders uploaded by the dispatcher for one Shipper; at most 4 MB decoded.
+         */
+        IntakeImport: {
+            /**
+             * Shipper Id
+             * Format: uuid
+             */
+            shipper_id: string;
+            /** Filename */
+            filename: string;
+            /** Content Base64 */
+            content_base64: string;
         };
         /** IntakeOrder */
         IntakeOrder: {
@@ -7082,6 +7183,12 @@ export interface components {
             order_id: string | null;
             /** Order Number */
             order_number?: string | null;
+            /** Reply To Order Id */
+            reply_to_order_id?: string | null;
+            /** Reply Order Number */
+            reply_order_number?: string | null;
+            /** Reply Intent */
+            reply_intent?: string | null;
             /** Error Code */
             error_code: string | null;
             /** Completion Requested At */
@@ -7447,8 +7554,19 @@ export interface components {
             /** Version */
             version?: number | null;
         };
+        /** MailboxSignIn */
+        MailboxSignIn: {
+            /** Authorization Url */
+            authorization_url: string;
+        };
         /** MailboxView */
         MailboxView: {
+            /**
+             * Auth Kind
+             * @default PASSWORD
+             * @enum {string}
+             */
+            auth_kind: "PASSWORD" | "MICROSOFT" | "GOOGLE";
             /** Host */
             host: string;
             /** Port */
@@ -7803,6 +7921,20 @@ export interface components {
             order_id: string;
             /** Reasons */
             reasons: components["schemas"]["OrderAttentionReason"][];
+        };
+        /**
+         * OrderCompletion
+         * @description Dispatcher override: DELIVERED closes remaining visits as delivered, NOT_DELIVERED as failed with the cargo on the vehicle.
+         */
+        OrderCompletion: {
+            /** Version */
+            version: number;
+            /**
+             * Outcome
+             * @default DELIVERED
+             * @enum {string}
+             */
+            outcome: "DELIVERED" | "NOT_DELIVERED";
         };
         /** OrderUpdate */
         OrderUpdate: {
@@ -9318,6 +9450,12 @@ export interface components {
                 [key: string]: number;
             };
             /**
+             * Outcome
+             * @default DELIVERED
+             * @enum {string}
+             */
+            outcome: "DELIVERED" | "NOT_DELIVERED";
+            /**
              * Recipient Name
              * @default
              */
@@ -9870,7 +10008,7 @@ export interface components {
              * Stage
              * @enum {string}
              */
-            stage: "BOOKED" | "ASSIGNED" | "TO_PICKUP" | "IN_TRANSIT" | "OUT_FOR_DELIVERY" | "DELIVERED" | "CANCELLED";
+            stage: "BOOKED" | "ASSIGNED" | "TO_PICKUP" | "IN_TRANSIT" | "OUT_FOR_DELIVERY" | "DELIVERED" | "NOT_DELIVERED" | "CANCELLED";
             /** Dedicated */
             dedicated: boolean;
             driver: components["schemas"]["TrackingDriver"] | null;
@@ -17377,7 +17515,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["Version"];
+                "application/json": components["schemas"]["OrderCompletion"];
             };
         };
         responses: {
@@ -25668,6 +25806,197 @@ export interface operations {
             };
         };
     };
+    start_mailbox_sign_in_api_v1_companies__slug__email_intake_mailbox_sign_in__provider__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                provider: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailboxSignIn"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    finish_mailbox_sign_in_api_v1_companies__slug__email_intake_mailbox_sign_in_finish_get: {
+        parameters: {
+            query: {
+                state: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     test_mailbox_api_v1_companies__slug__email_intake_mailbox_test_post: {
         parameters: {
             query?: never;
@@ -25787,6 +26116,106 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntakeView"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    import_orders_api_v1_companies__slug__email_intake_import_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeImport"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeView"];
                 };
             };
             /** @description Bad Request */
@@ -26780,6 +27209,100 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ShipperDraftView"];
                 };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    mailbox_sign_in_callback_api_v1_mailbox_oauth_callback_get: {
+        parameters: {
+            query: {
+                state: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            307: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Bad Request */
             400: {

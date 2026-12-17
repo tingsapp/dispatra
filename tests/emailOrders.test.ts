@@ -123,3 +123,11 @@ test('the Order agent load size opens in the form and survives draft saves and s
   assert.equal(inputToDraftShipment(input, 'America/Vancouver').load_size, 'SMALL_PARCEL');
   assert.equal(inputToDraftBooking(draftToInput(draft)).load_size, null);
 });
+
+test('a Shipper reply about an existing order is a review row naming that order, not a booking', () => {
+  const intake = { id: 'intake-2', shipper_id: 'shipper-1', from_address: 'alice@example.com', draft: null, reply_intent: 'CANCEL', reply_order_number: 'DDO-2032',
+    summary: 'Asks to cancel DDO-2032: The customer closed today.' } as unknown as EmailIntake;
+  const row = emailDraftRow(intake, [{ id: 'shipper-1', name: 'Alice Shipper', phone: '' }] as Shipper[], []);
+  assert.deepEqual(row.reply, { intent: 'CANCEL', order: 'DDO-2032', summary: 'Asks to cancel DDO-2032: The customer closed today.' });
+  assert.equal(emailDraftRow({ ...intake, reply_intent: null } as unknown as EmailIntake, [], []).reply, null);
+});

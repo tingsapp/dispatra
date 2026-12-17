@@ -72,12 +72,13 @@ export function validateVehicle(v: VehicleAsset, all: VehicleAsset[]): string[] 
 }
 export const orderLifecycle = (o: Order): OrderLifecycle => normalizeLifecycle(o.lifecycleStatus) ?? (o.status === 'completed' ? 'COMPLETED' : o.assignedDriverId ? 'ASSIGNED' : 'NEW');
 export const orderClosed = (o: Order) => ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(orderLifecycle(o));
-export const orderAssignable = (o: Order) => ['NEW', 'ASSIGNED'].includes(orderLifecycle(o));
-/** Dispatchers edit at every stage except Cancelled, which stays as cancelled; a cancelled job is rebooked as a new Order. */
+/** In Progress too: an Order not yet picked up can leave a route that is underway (the API refuses once a stop is done). */
+export const orderAssignable = (o: Order) => ['NEW', 'ASSIGNED', 'IN_PROGRESS'].includes(orderLifecycle(o));
+/** Dispatchers edit at every stage except Cancelled, which stays as cancelled; any Order, cancelled included, can be duplicated as a new one. */
 export const orderEditable = (o: Order) => orderLifecycle(o) !== 'CANCELLED';
 /** Only open Orders are on the Monitor. */
 export const orderLocatable = (o: Order) => !['COMPLETED', 'CANCELLED'].includes(orderLifecycle(o));
-export const lifecycleLabel = (o: Order) => ORDER_LIFECYCLE_LABELS[orderLifecycle(o)];
+export const lifecycleLabel = (o: Order) => o.outcome === 'NOT_DELIVERED' ? 'Not delivered' : ORDER_LIFECYCLE_LABELS[orderLifecycle(o)];
 /** Exceptions overlaying the status; each clears itself when its cause goes away. */
 export const orderAttention = (o: Order): { flag: OrderAttentionFlag; label: string; detail?: string }[] => {
   const flags: { flag: OrderAttentionFlag; label: string; detail?: string }[] = [];

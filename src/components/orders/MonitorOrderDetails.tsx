@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { OrderDetailsDialog } from './OrderDetailsDialog';
-import { useCompanyPricingContext, useOrderAssignment, useOrderCancellation, useOrderCompletion } from './useOrderDetails';
+import { useCompanyPricingContext, useOrderAssignment, useOrderCancellation, useOrderCompletion, useOrderNotDelivered } from './useOrderDetails';
 import { companySlugForCurrentPath } from '../../lib/pageRoutes';
 import { loadPricingContext } from '../../lib/orderPricing';
 import { useEntityDialog } from '../entities/useEntityDialog';
@@ -18,6 +18,7 @@ export function MonitorOrderDetails({ job, jobs, drivers, onClose, onEdit, onUpd
   const reassign = useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotification });
   const complete = useOrderCompletion({ slug, onUpdateJob, onNotification });
   const cancel = useOrderCancellation({ slug, onUpdateJob, onNotification });
+  const notDelivered = useOrderNotDelivered({ slug, onUpdateJob, onNotification });
   const pricingCtx = slug ? ctx : localCtx;
   // Escape and focus trapping, as on the Orders page.
   useEntityDialog(!!pricingCtx, onClose);
@@ -27,5 +28,6 @@ export function MonitorOrderDetails({ job, jobs, drivers, onClose, onEdit, onUpd
   return <OrderDetailsDialog job={current} ctx={pricingCtx} drivers={drivers} jobs={jobs} onClose={onClose} onEdit={onEdit}
     onReassign={async (row, driverId) => { await reassign(row, driverId); }}
     onComplete={async row => { const result = await complete(row); if (result && !result.updated) onClose(); }}
+    onNotDelivered={async row => { const result = await notDelivered(row); if (result && !result.updated) onClose(); }}
     onCancel={async row => { const result = await cancel(row); if (result && !result.updated) onClose(); }} />;
 }

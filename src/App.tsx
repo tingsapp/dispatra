@@ -15,7 +15,7 @@ import { lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState } from 'rea
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { companySlugForCurrentPath, pathForPage } from './lib/pageRoutes';
 import { allOperations, operations } from './operations/api';
-import { changeAssignment, keptOnRoute } from './operations/assignment';
+import { changeAssignment, keptOnRoute, routeChangeBlocked } from './operations/assignment';
 import { driverMoves, driverToUi } from './operations/adapters';
 import { vehicleMapLocations } from './components/monitor/mapLocations';
 import { monitorTiming } from './operations/monitorTiming';
@@ -32,6 +32,7 @@ import { JobDetailPopover } from './components/JobDetailPopover';
 import { MapControls } from './components/MapControls';
 import { ConfirmDialogHost, confirmDialog } from './components/ui/ConfirmDialog';
 import { DispatchRecommendation } from './components/monitor/DispatchRecommendation';
+import { FleetPlanDialog } from './components/monitor/FleetPlanDialog';
 import { Sidebar } from './components/Sidebar';
 import { useOrdersAttentionCount } from './components/monitor/useOrdersAttentionCount';
 import { TopMetrics } from './components/TopMetrics';
@@ -131,6 +132,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
     reviewFailed: review.drafts.isError || review.imports.isError,
   };
   const [reviewOpen, setReviewOpen] = useState(false);
+  const [fleetPlanOpen, setFleetPlanOpen] = useState(false);
   const [recordOverlay, setRecordOverlay] = useState<{ kind: 'draft' | 'order' | 'driver' | 'vehicle' | 'shipper'; id?: string; key: number } | null>(null);
   const openRecordOverlay = (kind: NonNullable<typeof recordOverlay>['kind'], id: string) => {
     setReviewOpen(false); setDossierJob(null); setShowJobDetail(false); setShowDriverPopover(false);
@@ -421,8 +423,9 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
     if (!record || !driver) return;
     const route = routeQuery.data?.find(item => item.id === record.route_id);
     try {
-      if (!['NEW', 'ASSIGNED'].includes(record.status)) throw new Error('Driver changes are unavailable after an order starts or closes.');
-      if (route && (route.status !== 'PLANNED' || route.locked)) throw new Error('Only an unlocked planned route can be reassigned.');
+      if (!['NEW', 'ASSIGNED', 'IN_PROGRESS'].includes(record.status)) throw new Error('Driver changes are unavailable after an order closes.');
+      const blocked = routeChangeBlocked(record, route);
+      if (blocked) throw new Error(blocked);
       if (route) {
         const affected = orderQuery.data?.filter(order => order.route_id === route.id).length ?? 1;
         if (!(await confirmDialog({ title: 'Change driver?', message: `${job.jobNumber} moves to ${driver.name}.${keptOnRoute(affected)}`, confirmLabel: 'Change driver' }))) return;
@@ -643,6 +646,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
               loading={orderQuery.isPending || settingsQuery.isPending || monitorQuery.isPending}
               error={orderQuery.isError || settingsQuery.isError || monitorQuery.isError}
               onRetry={() => Promise.all([orderQuery.refetch(), settingsQuery.refetch(), monitorQuery.refetch()])}
+              onPlanAll={dispatchMode === 'MANUAL' ? () => setFleetPlanOpen(true) : undefined}
               onSelectOrder={handleOpenJobDossier} onLocateOrder={job => { handleOrderVisibilityChange(job.id, true); handleLocateJobOnMap(job.jobNumber); }} onAssignOrder={(job, anchor) => { setAssignmentAnchor(anchor); setSelectedJobId(job.jobNumber); setPlanAssignment(true); setShowJobDetail(true); setShowDriverPopover(false); setShowAiRecommendation(false); setShowAssignDriver(true); }} />
             {/* Driver marker flow */}
             <AnimatePresence>
@@ -757,6 +761,8 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         onEdit={job => { setDossierJob(null); if (activeTab === 'monitor') openRecordOverlay('order', job.id); else { setEditJobId(job.id); setActiveTab('jobs'); } }} onNotification={showToast} />}
 
 
+      {activeTab === 'monitor' && fleetPlanOpen && <FleetPlanDialog slug={slug} orderNumber={id => jobs.find(job => job.id === id)?.jobNumber ?? 'Order'} onClose={() => setFleetPlanOpen(false)}
+        onFinished={(assigned, failed) => { if (assigned || failed) showToast(failed ? `Assigned ${assigned}; ${failed} could not be assigned.` : `Assigned ${assigned} ${assigned === 1 ? 'order' : 'orders'}.`, failed ? 'error' : 'success'); return refreshDispatch(); }} />}
       {activeTab === 'monitor' && reviewOpen && <MonitorReviewDialog slug={slug} review={review} timeZone={settingsQuery.data?.data.time_zone}
         onClose={() => setReviewOpen(false)} onOpenDraft={id => openRecordOverlay('draft', id)} />}
       {activeTab === 'monitor' && recordOverlay && <div key={recordOverlay.key} className="contents">

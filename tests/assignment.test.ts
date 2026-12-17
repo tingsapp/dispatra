@@ -20,7 +20,7 @@ test('a vehicle attached to a different active route cannot be reused', () => {
   assert.throws(() => assignableRoute([route('PLANNED', 'driver-2')], 'driver-1', 'vehicle-1'), /another active route/);
 });
 
-test('closed and executing orders cannot be unassigned or request assignment', async () => {
+test('closed orders cannot be unassigned, and only unassigned ones request assignment', async () => {
   const { changeAssignment, assignToDriver } = await import('../src/operations/assignment');
   const { operations, allOperations } = await import('../src/operations/api');
   const originals = { unassign: operations.unassignOrder, assign: operations.assignOrder, routes: allOperations.routes };
@@ -29,12 +29,13 @@ test('closed and executing orders cannot be unassigned or request assignment', a
   operations.assignOrder = async () => { calls++; throw new Error('Unexpected assignment'); };
   allOperations.routes = async () => { calls++; return []; };
   try {
-    for (const status of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const) {
+    for (const status of ['COMPLETED', 'CANCELLED'] as const) {
       const order = { id: 'order-1', status } as components['schemas']['OrderView'];
       await assert.rejects(changeAssignment('acme', order, 'driver-2', 'vehicle-2', route('PLANNED')), /unavailable/);
       await assert.rejects(changeAssignment('acme', order, null, null, route('PLANNED')), /unavailable/);
-      await assert.rejects(assignToDriver('acme', order, 'driver-2', 'vehicle-2'), /Only unassigned/);
     }
+    for (const status of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const)
+      await assert.rejects(assignToDriver('acme', { id: 'order-1', status } as components['schemas']['OrderView'], 'driver-2', 'vehicle-2'), /Only unassigned/);
     assert.equal(calls, 0);
   } finally { operations.unassignOrder = originals.unassign; operations.assignOrder = originals.assign; allOperations.routes = originals.routes; }
 });
@@ -54,6 +55,22 @@ test('unassigning takes only this order off its planned route without requesting
     await assert.rejects(changeAssignment('acme', { ...order, status: 'NEW', route_id: null }, null, null), /already unassigned/);
     assert.deepEqual(calls, ['unassign:order-1']);
   } finally { operations.unassignOrder = originals.unassign; operations.assignOrder = originals.assign; }
+});
+
+test('an order not yet picked up leaves a route underway; a picked-up one is refused', async () => {
+  const { changeAssignment, PICKED_UP } = await import('../src/operations/assignment');
+  const { operations } = await import('../src/operations/api');
+  const original = operations.unassignOrder;
+  const calls: string[] = [];
+  operations.unassignOrder = (async (_slug: string, order: components['schemas']['OrderView']) => { calls.push(`unassign:${order.id}`); return {}; }) as typeof operations.unassignOrder;
+  try {
+    const order = { id: 'order-1', status: 'IN_PROGRESS', route_id: 'route-1', booking: {}, facts: { stops: [{ id: 'pickup' }, { id: 'drop' }] } } as unknown as components['schemas']['OrderView'];
+    const live = (status: string) => ({ ...route('IN_PROGRESS'), stops: [{ stop_id: 'other', status: 'COMPLETED' }, { stop_id: 'pickup', status }] } as unknown as Route);
+    await changeAssignment('acme', order, null, null, live('PENDING'));
+    assert.deepEqual(calls, ['unassign:order-1']);
+    await assert.rejects(changeAssignment('acme', order, null, null, live('COMPLETED')), new RegExp(PICKED_UP.slice(0, 30)));
+    assert.deepEqual(calls, ['unassign:order-1']);
+  } finally { operations.unassignOrder = original; }
 });
 
 test('the confirmation says how many orders stay on the driver’s route', async () => {

@@ -609,7 +609,7 @@ test('Monitor allows an on-route driver to be selected for server-validated live
   await user.click(screen.getByRole('button', { name: 'Assign' }));
   assert.equal(selected, 'alex');
 });
-test('Monitor Assign driver offers Unassign only for an assigned order that has not started', async()=>{
+test('Monitor Assign driver offers Unassign for an assigned or started order, never an unassigned one', async()=>{
   const { JobDetailPopover } = await import('../src/components/JobDetailPopover');
   const { INITIAL_JOBS } = await import('./fixtures/mockData');
   const driver = normalizeDriver({ ...INITIAL_DRIVERS[0], id: 'xia', driverNumber: 'DDD-2693', name: 'Xia', dutyStatus: 'ON_DUTY', status: 'available', accountStatus: 'ACTIVE', currentVehicleId: 'van' });
@@ -622,8 +622,9 @@ test('Monitor Assign driver offers Unassign only for an assigned order that has 
   view.rerender(React.createElement(JobDetailPopover, props('NEW')));
   assert.equal(screen.queryByRole('button', { name: 'Unassign' }), null, 'An unassigned order has nothing to unassign');
   view.rerender(React.createElement(JobDetailPopover, props('IN_PROGRESS', 'xia')));
-  const started = screen.queryByRole('button', { name: 'Unassign' }) as HTMLButtonElement | null;
-  assert.ok(!started || started.disabled, 'A started order cannot be unassigned');
+  // An order not yet picked up can leave a route underway; the API refuses one already picked up.
+  await user.click(screen.getByRole('button', { name: 'Unassign' }));
+  assert.equal(unassigned, 2);
 });
 test('dispatcher completes an assigned order from order details after confirming', async()=>{
   const {MonitorOrderDetails}=await import('../src/components/orders/MonitorOrderDetails');

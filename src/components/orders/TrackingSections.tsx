@@ -10,7 +10,7 @@ export function TrackingSummary({ tracking: t, timeZone, title, showDriver = tru
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div><h4 className="app-section-title">{title}</h4><p className="mt-1 text-base font-medium text-slate-900">{trackingHeadline(t, timeZone)}</p>
-        {showDriver && t.driver && t.stage !== 'DELIVERED' && <p className="text-xs text-slate-500">Driver {t.driver.first_name}{t.driver.vehicle_type ? ` · ${t.driver.vehicle_type}` : ''}</p>}</div>
+        {showDriver && t.driver && !['DELIVERED', 'NOT_DELIVERED'].includes(t.stage) && <p className="text-xs text-slate-500">Driver {t.driver.first_name}{t.driver.vehicle_type ? ` · ${t.driver.vehicle_type}` : ''}</p>}</div>
       {t.eta && trackingMoving(t) && <div className="text-right"><p className="text-xs text-slate-500">{target?.kind === 'PICKUP' ? 'Pickup ETA' : 'Delivery ETA'}</p><p className="text-lg font-semibold text-slate-900">{time(t.eta, timeZone)}</p>
         {t.late ? <p className="text-xs font-medium text-rose-700">Running late</p> : t.delay_minutes >= 10 ? <p className="text-xs text-amber-700">About {t.delay_minutes} min behind schedule</p> : null}</div>}
     </div>
@@ -26,7 +26,7 @@ export function TrackingSummary({ tracking: t, timeZone, title, showDriver = tru
 }
 
 export function TrackingDetails({ tracking: t, timeZone, now, showLocationStatus = true, showDriverContact = false, onMessageDriver }: { tracking: Tracking; timeZone: string; now: number; showLocationStatus?: boolean; showDriverContact?: boolean; onMessageDriver?: () => void }) {
-  const active = !['BOOKED', 'DELIVERED', 'CANCELLED'].includes(t.stage);
+  const active = !['BOOKED', 'DELIVERED', 'NOT_DELIVERED', 'CANCELLED'].includes(t.stage);
   return <div className="space-y-4">
     {showLocationStatus && active && <p className="text-xs text-slate-500">
       {t.location ? <>Live location updated {ago(t.location.captured_at, now)}.</> : t.location_stale ? 'Live location is temporarily unavailable.' : t.stage === 'ASSIGNED' ? 'Live location starts when the driver begins the route.' : 'Live location appears when the driver is heading to your stop.'}

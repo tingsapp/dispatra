@@ -98,6 +98,8 @@ export function emailDraftRow(intake: EmailIntake, shippers: Shipper[], catalog:
   const shipper = shippers.find(row => row.id === (draft.shipper_id ?? intake.shipper_id));
   return {
     id: intake.id, shipper: shipper?.name ?? '', phone: shipper?.phone ?? '', from: intake.from_address,
+    // A Shipper reply asking to cancel or change an existing Order: reviewed against that Order, never booked.
+    reply: intake.reply_intent && intake.reply_order_number ? { intent: intake.reply_intent, order: intake.reply_order_number, summary: intake.summary } : null,
     pickup: stops.find(stop => stop.kind === 'PICKUP')?.address?.text ?? '', dropoff: [...stops].reverse().find(stop => stop.kind === 'DROPOFF')?.address?.text ?? '',
     scheduledAt: draft.scheduled_at ?? '', stops: stops.length, service: catalog.find(row => row.id === draft.service_id)?.data.name ?? '', reference: draft.external_reference ?? '',
   };
@@ -140,13 +142,14 @@ export function orderToUi(order: Order, shippers: Shipper[], catalog: CatalogIte
   const status = validStatus(order.status);
   // Same-Day times are suggestions: the API never flags it late, and it is not called On Time either.
   const sameDay = service?.code === 'SAME_DAY';
+  const notDelivered = status === 'COMPLETED' && (order.booking as { outcome?: string } | undefined)?.outcome === 'NOT_DELIVERED';
   // A missed delivery outranks a missed pickup, which outranks a delivery only planned late; none changes the lifecycle.
   const late = attention?.find(row => row.kind === 'AT_RISK' && row.deadline) ?? attention?.find(row => row.kind === 'LATE_START') ?? attention?.find(row => row.kind === 'AT_RISK');
   const visualStatus = late ? late.kind === 'AT_RISK' ? 'at_risk' : 'late_start' : status === 'COMPLETED' ? 'completed' : status === 'NEW' ? 'no_driver' : 'on_time';
   return {
-    id: order.id, version: order.version, jobNumber: order.number, lifecycleStatus: status,
+    id: order.id, version: order.version, jobNumber: order.number, lifecycleStatus: status, outcome: notDelivered ? 'NOT_DELIVERED' : undefined,
     creationSource: order.source, externalReference: order.facts.external_reference,
-    status: visualStatus, statusLabel: late ? late.kind === 'LATE_START' ? 'Pickup Missed' : late.deadline ? 'Delivery Missed' : 'Delivery at Risk' : status === 'NEW' ? 'No Driver' : status === 'COMPLETED' ? 'Completed' : sameDay ? ORDER_LIFECYCLE_LABELS[status] : 'On Time',
+    status: visualStatus, statusLabel: late ? late.kind === 'LATE_START' ? 'Pickup Missed' : late.deadline ? 'Delivery Missed' : 'Delivery at Risk' : status === 'NEW' ? 'No Driver' : status === 'COMPLETED' ? notDelivered ? 'Not delivered' : 'Completed' : sameDay ? ORDER_LIFECYCLE_LABELS[status] : 'On Time',
     riskText: late?.description ?? order.pricing.review_reason ?? undefined, attention,
     customerName: shipper?.name ?? 'Unknown shipper', customerPhone: shipper?.phone ?? '', customerEmail: shipper?.email,
     pickupAddress: pickup?.address.text ?? '', dropoffAddress: drop?.address.text ?? '',
