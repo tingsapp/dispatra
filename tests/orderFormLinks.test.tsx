@@ -52,3 +52,13 @@ test('Power lift gate at pickup and at drop-off each select their own Liftgate A
  await user.click(charge(pickup));
  assert.deepEqual([box('Stop 1 power lift gate').checked,box('Stop 2 power lift gate').checked,selected(pickup).length,selected(drop).length],[false,true,0,1]);
 });
+
+test('Reference number is optional and sent trimmed as the order reference',async()=>{
+ const form=setup(), {user}=form, field=screen.getByLabelText(/^Reference number/) as HTMLInputElement;
+ assert.equal(field.value,'');
+ assert.equal(inputToDraftBooking(form.current,'','America/Vancouver').external_reference,'');
+ await user.type(field,' PO-4471 ');
+ assert.equal(inputToDraftBooking(form.current,'','America/Vancouver').external_reference,'PO-4471');
+ await user.clear(field);
+ assert.equal(form.current.externalReference,null);
+});

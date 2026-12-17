@@ -222,7 +222,7 @@ function serializeBooking(input: PricingOrderInput, notes: string, timeZone: str
     distance_km: input.routeKm, estimated_minutes: input.estimatedMinutes,
     adjustments: input.adjustments.map(a => ({ amount: a.amount, reason: a.reason, taxable: a.taxable })),
     internal_notes: notes, imported_total: input.importedPrice, imported_tax: input.importedTaxAmount,
-    external_reference: input.externalReference ?? '',
+    external_reference: input.externalReference?.trim() ?? '',
   };
 }
 

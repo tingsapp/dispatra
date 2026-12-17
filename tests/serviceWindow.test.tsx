@@ -47,7 +47,7 @@ test('only a service with no window books an untimed order as ready now',()=>{
 });
 
 test('Same-Day leaves the pickup time optional and sets a read-only delivery time; a windowed service too',async()=>{
- const optionalTimes=()=>screen.queryAllByText('(optional)').length;
+ const optionalTimes=()=>screen.queryAllByText('(optional)').filter(el=>!el.closest('label[for="order-reference-number"]')).length;
  setup('SAME_DAY');
  assert.equal(optionalTimes(),1);
  assert.equal(screen.queryByRole('button',{name:/Stop 2 deliver by date/}),null);

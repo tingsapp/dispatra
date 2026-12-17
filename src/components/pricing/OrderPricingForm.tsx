@@ -267,6 +267,10 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
             <label className={labelClass}>{loadSizes && fields.vehicle === 'optional' ? 'Vehicle type (optional)' : 'Vehicle type'}</label>
             <Select aria-label="Vehicle type" className="w-full" value={value.vehicleId ?? ''} onValueChange={(v) => patch({ vehicleId: v || null })} options={[...(loadSizes && fields.vehicle === 'optional' ? [{ value: '', label: 'Any vehicle type' }] : value.vehicleId ? [] : [{ value: '', label: 'Choose a vehicle type' }]), ...offeredVehicles.map((v) => ({ value: v.id, label: v.name })), ...(value.vehicleId && !offeredVehicles.some(v => v.id === value.vehicleId) ? [{ value: value.vehicleId, label: catalogue.vehicles.find(v => v.id === value.vehicleId)?.name ?? 'Previous vehicle type' }] : [])]} />
           </div>}
+          <div>
+            <label htmlFor="order-reference-number" className={labelClass}>Reference number<span className="font-normal text-slate-400"> (optional)</span></label>
+            <input id="order-reference-number" type="text" maxLength={160} value={value.externalReference ?? ''} onChange={(e) => patch({ externalReference: e.target.value || null })} placeholder="PO or job number" className={`${fieldClass} w-full`} />
+          </div>
           {serviceExtras}
         </div>
         {fullTruck && !self && <p className="mt-3 text-xs text-slate-500">The load fills the vehicle. Its weight and size come from the vehicle type; add Fragile or Dangerous goods under Accessorials.</p>}

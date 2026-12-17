@@ -1,3 +1,6 @@
+2026-12-17: Order form: optional "Reference number" field (PO or job number, up to 160 characters) in the first section, for dispatcher and Shipper orders; saved as the order's `external_reference`, trimmed when sent, kept on edit and prefilled from email references.
+Checks: lint ok; orderFormLinks (new reference test) and 13 related order-form/pricing/email suites passed (serviceWindow now counts only time "(optional)" labels); not checked in a browser (local demo sign-in refused).
+
 2026-12-17 Integrations show the vendors' official logos (`ProviderLogo`, assets in `public/integrations/`, taken from each vendor's own site) in the dispatcher Connectors tab, admin Integrations and the public `/docs/integrations` guide; the guide now states Dispatra is compatible with these TMS (statuses unchanged).
 Checks: tsc ok; integrationGuide, connectors, adminIntegrations 35/35; build ok; guide checked on screen at desktop and phone width; dispatcher portal not checked on screen (demo sign-in rejected).
 
