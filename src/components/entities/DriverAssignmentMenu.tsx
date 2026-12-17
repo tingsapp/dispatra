@@ -13,7 +13,7 @@ interface Props {
   /** The shipper's optional driver preference: listed first and labelled. */
   requestedId?: string | null;
   requiredId?: string | null;
-  /** Per-driver notes, such as a Direct order that holds the driver; shown under the name and searchable. */
+  /** Per-driver notes, such as a Direct order on the driver's Route; shown under the name and searchable. */
   notes?: Map<string, string>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
