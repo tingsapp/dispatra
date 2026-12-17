@@ -167,7 +167,7 @@ test('unavailable connector keeps Submit separate from contact help and its X di
 });
 const dispatcher={id:'dispatcher-1',role:'DISPATCHER',login_id:'dispatcher@example.com',display_name:'Dispatcher',tms_workspace:false,organization:{id:'company-1',slug:'acme',name:'Acme',active:true}} as Account;
 function savedSettings(checked:boolean):SettingsView {
- return {id:'settings-1',version:5,created_at:'2026-10-14T00:00:00Z',data:{company_name:'Acme',tms_workspace:checked,contact_name:'Dispatcher',email:'dispatcher@example.com',phone:'6045550188',address:'Saved company address',logo_url:'',currency:'CAD',time_zone:'America/Vancouver',weight_unit:'kg',dimension_unit:'cm',distance_unit:'km',tax_registration_number:'',gst_enabled:true,gst_percent:'5',provincial_enabled:false,provincial_percent:'0',fuel_enabled:true,fuel_percent:'28.5',extra_time_minutes:30,extra_time_amount:'50',stop_minutes_small_parcel:10,stop_minutes_ltl:20,stop_minutes_ftl:45,maximum_active_orders:3,quote_validity_days:14,dispatch_mode:'AUTO',default_service_id:null}};
+ return {id:'settings-1',version:5,created_at:'2026-10-14T00:00:00Z',data:{company_name:'Acme',tms_workspace:checked,contact_name:'Dispatcher',email:'dispatcher@example.com',phone:'6045550188',address:'Saved company address',logo_url:'',currency:'CAD',time_zone:'America/Vancouver',weight_unit:'kg',dimension_unit:'cm',distance_unit:'km',tax_registration_number:'',gst_enabled:true,gst_percent:'5',provincial_enabled:false,provincial_percent:'0',fuel_enabled:true,fuel_percent:'28.5',extra_time_minutes:30,extra_time_amount:'50',stop_minutes_small_parcel:10,stop_minutes_ltl:20,stop_minutes_ftl:45,maximum_active_orders:3,quote_validity_days:14,dispatch_mode:'AUTO',spread_work:false,default_service_id:null}};
 }
 function WorkspacePreferences(){
  const workspace=useWorkspaceAccount()!;
@@ -506,4 +506,17 @@ test('Tailwind Submit sends filled details, blocks duplicate Enter, and keeps fa
  assert.deepEqual(calls[0].body,{version:null,credentials:{base_url:'https://tms.example.test',api_key:'private-test-token'}});
  assert.equal(calls[0].key,calls[1].key);assert.equal(closed,1);assert.equal(token.value,'');
  assert.equal(localStorage.length,0);assert.ok(!JSON.stringify(cache.getQueryCache().getAll()).includes('private-test-token'));
+});
+test('Preferences Spread work switch saves the setting with the rest of the settings',async()=>{
+ const {PreferencesEditor}=await import('../src/portal/CompanySettingsEditors');
+ let server=savedSettings(false);api.companySettings=async()=>server;
+ const writes:Parameters<typeof api.saveCompanySettings>[1][]=[];
+ api.saveCompanySettings=async(_slug,body)=>{writes.push(body);server={...server,version:body.version+1,data:body.data as SettingsView['data']};return server;};
+ const user=mount(<WorkspaceAccount account={dispatcher}><PreferencesEditor /></WorkspaceAccount>);
+ const toggle=await screen.findByRole('switch',{name:'Spread work'});
+ assert.equal(toggle.getAttribute('aria-checked'),'false');
+ await user.click(toggle);assert.equal(toggle.getAttribute('aria-checked'),'true');
+ await user.click(screen.getByRole('button',{name:'Save preferences'}));
+ await waitFor(()=>assert.equal(writes.length,1));
+ assert.equal(writes[0].data.spread_work,true);assert.equal(writes[0].data.dispatch_mode,server.data.dispatch_mode);
 });

@@ -22,6 +22,9 @@ Checks: tsc ok; dialogDismissal, entities, shipperOrders 56/56. Not checked in a
 2026-12-17: Failed delivery. Order details have a "Not delivered" action (closes with outcome NOT_DELIVERED) beside Complete, and such orders are labelled "Not delivered". Tracking handles the NOT_DELIVERED stage. Schema regenerated.
 Checks: tsc ok; dialogDismissal (new test) 22/22, shipperOrders 15/15, entities 20/20; other related suites below. Not checked in a browser. Not released.
 
+2026-12-17: Settings → Preferences has a Dispatch section with a Spread work switch (`DispatchSettings`), saved with the other preferences; schema.d.ts regenerated.
+Checks: tsc ok; connectors 30/30 (1 new), settings 83/83. Checked in the local app at 375 px: switch shows under Dispatch, saves, and stays on after reload. Not released.
+
 2026-12-17: Order form: optional "Reference number" field (PO or job number, up to 160 characters) in the first section, for dispatcher and Shipper orders; saved as the order's `external_reference`, trimmed when sent, kept on edit and prefilled from email references.
 Checks: lint ok; orderFormLinks (new reference test) and 13 related order-form/pricing/email suites passed (serviceWindow now counts only time "(optional)" labels); not checked in a browser (local demo sign-in refused).
 

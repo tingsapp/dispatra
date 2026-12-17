@@ -6,6 +6,7 @@ import { HolidaySettings } from '../components/settings/HolidaySettings';
 import { ExtraTimeSettings, extraTimeError } from '../components/settings/ExtraTimeSettings';
 import { StopReasonSettings, stopReasonsError } from '../components/settings/StopReasonSettings';
 import { PlannedStopTimeSettings, stopMinutesInvalid } from '../components/settings/PlannedStopTimeSettings';
+import { DispatchSettings } from '../components/settings/DispatchSettings';
 import { INITIAL_BILLING_CONFIG } from '../lib/billingStorage';
 import { companySettingsBilling } from '../lib/serverCompanySettings';
 import type { BillingConfig } from '../types/billing';
@@ -62,6 +63,7 @@ export function PreferencesEditor() {
     <fieldset disabled={editor.pending} className="app-sections">
       <RegionalSettings editor={{ config, patch }} />
       <PlannedStopTimeSettings values={editor.data} onChange={editor.patch} />
+      <DispatchSettings spreadWork={!!editor.data.spread_work} onChange={spread_work => editor.patch({ spread_work })} />
       <div className="mt-8 max-w-2xl">
         <HolidaySettings holidays={editor.data.holidays ?? []} timeZone={timeZone} onChange={holidays => editor.patch({ holidays })} />
       </div>

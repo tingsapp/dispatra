@@ -4719,6 +4719,13 @@ export interface components {
              */
             late_minutes: number;
             /**
+             * Spread Tier
+             * @description 1 when the company's Spread work is on and the driver has open Orders; drivers with none rank first after zone fit
+             * @default 0
+             * @enum {integer}
+             */
+            spread_tier: 0 | 1;
+            /**
              * Direction
              * @default UNKNOWN
              */
@@ -9109,6 +9116,11 @@ export interface components {
              * @enum {string}
              */
             dispatch_mode: "AUTO" | "MANUAL";
+            /**
+             * Spread Work
+             * @default false
+             */
+            spread_work: boolean;
             /** Work Hours */
             work_hours?: components["schemas"]["WorkDay"][];
             /** Holidays */
@@ -9259,6 +9271,11 @@ export interface components {
              * @enum {string}
              */
             dispatch_mode: "AUTO" | "MANUAL";
+            /**
+             * Spread Work
+             * @default false
+             */
+            spread_work: boolean;
             /** Work Hours */
             work_hours?: components["schemas"]["WorkDay"][];
             /** Holidays */
