@@ -19,7 +19,7 @@ import { SourceEmailDialog } from './EmailDraftSection';
 import type { PricingContext } from '../../lib/pricingEngine';
 import type { Driver, Job } from '../../types';
 import { directHolds } from '../../domain/directHold';
-import { PrintMenu, printable } from './PrintMenu';
+import { PrintMenu } from './PrintMenu';
 
 /** The dispatcher's order details dialog, shared by the Orders list and the Monitor. */
 export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onReassign, onEdit, onLocate, onComplete, onNotDelivered, onCancel, onRebook }: {
@@ -67,7 +67,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
       <span>{job.jobNumber}</span>
       <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-700 border border-slate-200">{job.serviceLevel || job.jobType}</span>
       {job.pricing?.status === 'PRICED' && <span className="text-sm font-normal text-slate-600">${job.pricing.total.toFixed(2)} {job.pricing.currency}</span>}
-    </>} />
+    </>}><PrintMenu job={job} ctx={ctx} /></DialogHeader>
     {/* One bordered section per New Order form section; inner groups are borderless grey */}
     <DialogBody className="space-y-5">
       {late.length > 0 && <div role="alert" className="flex gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><div><p className="font-medium">{lateTitle}</p><p className="mt-0.5 text-rose-700">{cancellable ? 'Reschedule or cancel this order.' : 'Reschedule this order.'}</p></div></div>}
@@ -107,8 +107,7 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
           content: slug && job.assignedDriverId && <OrderChat key={`${job.id}:${job.assignedDriverId}`} slug={slug} orderId={job.id} initialKind="DISPATCH_DRIVER" expectedDriverId={job.assignedDriverId} timeZone={ctx.billing.general.timeZone} /> },
       ]} />
     </DialogBody>
-    {detailsTab === 'details' && (editable || completable || cancellable || locatable || rebookable || printable(job)) && <DialogFooter>
-      <PrintMenu job={job} ctx={ctx} />
+    {detailsTab === 'details' && (editable || completable || cancellable || locatable || rebookable) && <DialogFooter>
       {cancelled && <p className="text-sm text-slate-500 sm:mr-auto">Cancelled orders can’t be changed.</p>}
       {rebookable && <Button variant="outline" onClick={() => onRebook!(job)}>{cancelled ? <><RotateCcw /> Rebook as new order</> : <><Copy /> Duplicate</>}</Button>}
       {editable && <Button variant="outline" onClick={() => onEdit!(job)}>Edit</Button>}

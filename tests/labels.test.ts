@@ -69,7 +69,7 @@ test('Print offers labels and the bill of lading and saves each as a PDF; cancel
   const view = render(React.createElement(PrintMenu, { job, ctx, saveFile: (name: string, file: Blob) => { saved.push([name, file.type]); } }));
   const user = userEvent.setup();
   await user.click(screen.getByRole('button', { name: 'Print' }));
-  await user.click(await screen.findByRole('menuitem', { name: /Shipping labels \(4×6\) · 3 labels/ }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Shipping label' }));
   await user.click(screen.getByRole('button', { name: 'Print' }));
   await user.click(await screen.findByRole('menuitem', { name: 'Bill of lading' }));
   assert.deepEqual(saved, [['Labels-DDO-4297.pdf', 'application/pdf'], ['BOL-DDO-4297.pdf', 'application/pdf']]);

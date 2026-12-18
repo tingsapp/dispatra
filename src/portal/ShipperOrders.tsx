@@ -157,7 +157,7 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
         <span>{detail.jobNumber}</span>
         <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-app-accent-soft text-app-accent border border-app-accent/20">{detail.serviceLevel || detail.jobType}</span>
         {detail.pricing?.status === 'PRICED' && <span className="text-sm font-normal text-slate-600">${detail.pricing.total.toFixed(2)} {detail.pricing.currency}</span>}
-      </>} />
+      </>}><PrintMenu job={detail} ctx={ctx} /></DialogHeader>
       <DialogBody className="space-y-5">
         <Tabs key={detail.id} label="Order details tabs" onActiveChange={setDetailTab} items={[
           { id: 'details', label: 'Details', content: <>
@@ -173,7 +173,6 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
         ]} />
       </DialogBody>
       {detailTab === 'details' && <DialogFooter note={shipperEditable(detail) ? undefined : 'Orders can be edited until they are assigned to a driver.'}>
-        <PrintMenu job={detail} ctx={ctx} className={shipperEditable(detail) ? undefined : ''} />
         <Button variant="outline" asChild><a href={`/${slug}/shipper/tracking?order=${encodeURIComponent(detail.id)}`} onClick={event => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); setDetailId(null); onNavigate(event.currentTarget.getAttribute('href')!);

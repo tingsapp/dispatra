@@ -1,3 +1,6 @@
+2026-12-18: Print moved to the order details header (dispatcher and shipper portal), beside close, on every tab; its menu reads Shipping label · Bill of lading.
+Checks: tsc ok; labels 4/4, dialogDismissal, driverPortal, chatWorkspace, entityForms pass; seen in the browser on DDO-4297 (header button and menu). Not released.
+
 2026-12-18: Print in order details (dispatcher Orders/Monitor and shipper portal): Shipping labels, one 4×6 PDF page per piece with a Code 128 `{order number}-{item}-{piece}` barcode, and a Letter bill of lading (`lib/labels.ts`, `PrintMenu`; `PdfDocument` takes a page size and draws boxes). Hidden for cancelled orders. Proof of delivery shows "Labels scanned n/N" when the driver scanned.
 Checks: tsc ok; build ok; labels 4/4 (new), driverPortal 23/23, quotation, chat, chatWorkspace, dialogDismissal, entityForms all pass; sample label and BOL rendered with pdftoppm and looked over. Not checked in the browser (no dispatcher sign-in for the local demo). Not released.
 
