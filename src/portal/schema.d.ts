@@ -8754,7 +8754,7 @@ export interface components {
             /** Code */
             code: string;
             /** Base */
-            base?: ("ITEMS_NOT_READY" | "WAITING_FOR_STAFF" | "HANDLING_IN_PROGRESS" | "ACCESS_BLOCKED" | "RECIPIENT_UNAVAILABLE" | "WRONG_ADDRESS" | "MISSING_ITEMS" | "DAMAGED_ITEM" | "VEHICLE_PROBLEM" | "WRONG_EQUIPMENT" | "NEED_HELPER" | "TRAFFIC" | "UNSAFE" | "OTHER" | "NO_PROBLEM") | null;
+            base?: ("ITEMS_NOT_READY" | "WAITING_FOR_STAFF" | "HANDLING_IN_PROGRESS" | "ACCESS_BLOCKED" | "RECIPIENT_UNAVAILABLE" | "LOCATION_CLOSED" | "FAILED_ATTEMPT" | "WRONG_ADDRESS" | "MISSING_ITEMS" | "DAMAGED_ITEM" | "VEHICLE_PROBLEM" | "WRONG_EQUIPMENT" | "NEED_HELPER" | "TRAFFIC" | "UNSAFE" | "OTHER" | "NO_PROBLEM") | null;
             /** Label */
             label: string;
             /**
@@ -9093,6 +9093,11 @@ export interface components {
             /** Stop Reasons */
             stop_reasons?: components["schemas"]["ReasonPolicy"][];
             /**
+             * Stop Reasons Version
+             * @default 2
+             */
+            stop_reasons_version: number;
+            /**
              * Stop Minutes Small Parcel
              * @default 10
              */
@@ -9247,6 +9252,11 @@ export interface components {
             extra_time_amount: string;
             /** Stop Reasons */
             stop_reasons?: components["schemas"]["ReasonPolicy"][];
+            /**
+             * Stop Reasons Version
+             * @default 2
+             */
+            stop_reasons_version: number;
             /**
              * Stop Minutes Small Parcel
              * @default 10

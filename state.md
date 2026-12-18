@@ -1,3 +1,6 @@
+2026-12-18: Settings › Extra time lists two new built-in reasons from the API (Location closed, Failed attempt: no one on site); schema regenerated (`stop_reasons_version`).
+Checks: tsc ok; connectors, settings, settingsMailbox pass. Not released.
+
 2026-12-18: Print moved to the order details header (dispatcher and shipper portal), beside close, on every tab; its menu reads Shipping label · Bill of lading.
 Checks: tsc ok; labels 4/4, dialogDismissal, driverPortal, chatWorkspace, entityForms pass; seen in the browser on DDO-4297 (header button and menu). Not released.
 
