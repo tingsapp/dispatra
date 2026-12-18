@@ -19,6 +19,7 @@ import { SourceEmailDialog } from './EmailDraftSection';
 import type { PricingContext } from '../../lib/pricingEngine';
 import type { Driver, Job } from '../../types';
 import { directHolds } from '../../domain/directHold';
+import { PrintMenu, printable } from './PrintMenu';
 
 /** The dispatcher's order details dialog, shared by the Orders list and the Monitor. */
 export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onReassign, onEdit, onLocate, onComplete, onNotDelivered, onCancel, onRebook }: {
@@ -106,7 +107,8 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
           content: slug && job.assignedDriverId && <OrderChat key={`${job.id}:${job.assignedDriverId}`} slug={slug} orderId={job.id} initialKind="DISPATCH_DRIVER" expectedDriverId={job.assignedDriverId} timeZone={ctx.billing.general.timeZone} /> },
       ]} />
     </DialogBody>
-    {detailsTab === 'details' && (editable || completable || cancellable || locatable || rebookable) && <DialogFooter>
+    {detailsTab === 'details' && (editable || completable || cancellable || locatable || rebookable || printable(job)) && <DialogFooter>
+      <PrintMenu job={job} ctx={ctx} />
       {cancelled && <p className="text-sm text-slate-500 sm:mr-auto">Cancelled orders can’t be changed.</p>}
       {rebookable && <Button variant="outline" onClick={() => onRebook!(job)}>{cancelled ? <><RotateCcw /> Rebook as new order</> : <><Copy /> Duplicate</>}</Button>}
       {editable && <Button variant="outline" onClick={() => onEdit!(job)}>Edit</Button>}

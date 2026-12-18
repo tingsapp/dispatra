@@ -24,7 +24,8 @@ interface QuotationMenuProps {
   logoFor?: (dataUrl: string) => Promise<PdfJpeg | undefined>;
 }
 
-const defaultSave = (name: string, file: Blob) => {
+/** Saves a file through a temporary download link. */
+export const downloadFile = (name: string, file: Blob) => {
   const url = URL.createObjectURL(file);
   const a = Object.assign(document.createElement('a'), { href: url, download: name });
   document.body.appendChild(a); a.click(); a.remove();
@@ -47,7 +48,7 @@ const defaultLogo = (dataUrl: string): Promise<PdfJpeg | undefined> => new Promi
 const greeting = (q: Quotation) => `Hello${q.customer.contactName ? ` ${q.customer.contactName}` : ''},\n\nPlease find your delivery quotation attached (${quotationFileName(q)}). Reply to this email to confirm the booking.`;
 
 /** Send as quote: saves a PDF and opens the mail client, or downloads the PDF. */
-export const QuotationMenu: React.FC<QuotationMenuProps> = ({ buildQuotation, onNotification, triggerLabel = 'Send as quote', prominent = false, allowRecipientEntry = false, sendEmail, openMail = href => { window.location.href = href; }, saveFile = defaultSave, logoFor = defaultLogo }) => {
+export const QuotationMenu: React.FC<QuotationMenuProps> = ({ buildQuotation, onNotification, triggerLabel = 'Send as quote', prominent = false, allowRecipientEntry = false, sendEmail, openMail = href => { window.location.href = href; }, saveFile = downloadFile, logoFor = defaultLogo }) => {
   const [open, setOpen] = useState(false);
   const [quotation, setQuotation] = useState<Quotation | null>(null);
   const [busy, setBusy] = useState(false);

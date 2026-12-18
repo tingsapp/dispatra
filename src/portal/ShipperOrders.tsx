@@ -24,6 +24,7 @@ import { useEntityDialog } from '../components/entities/useEntityDialog';
 import type { Job } from '../types';
 import type { PricingOrderInput } from '../types/pricing';
 import { ShipperOrderDialog } from './ShipperOrderDialog';
+import { PrintMenu } from '../components/orders/PrintMenu';
 import { OrderChat } from '../components/chat/OrderChat';
 import { Tabs } from '../components/ui/Tabs';
 import { Notice } from './ui';
@@ -172,6 +173,7 @@ export function ShipperOrders({ slug, open, onClose, onNavigate, draftId }: { dr
         ]} />
       </DialogBody>
       {detailTab === 'details' && <DialogFooter note={shipperEditable(detail) ? undefined : 'Orders can be edited until they are assigned to a driver.'}>
+        <PrintMenu job={detail} ctx={ctx} className={shipperEditable(detail) ? undefined : ''} />
         <Button variant="outline" asChild><a href={`/${slug}/shipper/tracking?order=${encodeURIComponent(detail.id)}`} onClick={event => {
           if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
           event.preventDefault(); setDetailId(null); onNavigate(event.currentTarget.getAttribute('href')!);

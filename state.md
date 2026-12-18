@@ -1,3 +1,6 @@
+2026-12-18: Print in order details (dispatcher Orders/Monitor and shipper portal): Shipping labels, one 4×6 PDF page per piece with a Code 128 `{order number}-{item}-{piece}` barcode, and a Letter bill of lading (`lib/labels.ts`, `PrintMenu`; `PdfDocument` takes a page size and draws boxes). Hidden for cancelled orders. Proof of delivery shows "Labels scanned n/N" when the driver scanned.
+Checks: tsc ok; build ok; labels 4/4 (new), driverPortal 23/23, quotation, chat, chatWorkspace, dialogDismissal, entityForms all pass; sample label and BOL rendered with pdftoppm and looked over. Not checked in the browser (no dispatcher sign-in for the local demo). Not released.
+
 2026-12-17: Import orders: the dialog closes as soon as Import is clicked; the page uploads the file and the "Import orders" button spins as "Importing…" until the Order agent has read it (`useOrderImport`), then the result notice shows. An upload error is a notice.
 Checks: tsc ok; importOrders 3/3 (1 new), assignment 8/8, entityForms, listPages, orderVehicle, quotation, monitorReview 79/79. Not checked in a browser (pane not signed in). Not released.
 

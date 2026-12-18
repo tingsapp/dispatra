@@ -5890,6 +5890,13 @@ export interface components {
             completed_by_dispatcher: boolean;
             /** Evidence */
             evidence: components["schemas"]["ProofEvidence"][];
+            /** Labels Scanned */
+            labels_scanned?: number | null;
+            /**
+             * Labels
+             * @default 0
+             */
+            labels: number;
         };
         /** DiagnosticAccepted */
         DiagnosticAccepted: {
@@ -9489,6 +9496,8 @@ export interface components {
             safe_placement: boolean;
             /** Evidence Ids */
             evidence_ids?: string[];
+            /** Scanned */
+            scanned?: string[];
             /**
              * Captured At
              * Format: date-time

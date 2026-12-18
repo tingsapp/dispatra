@@ -240,13 +240,14 @@ test('driver profile edits name, phone and address with email and vehicle disabl
 
 test('proof of delivery shows the signature image, or that a dispatcher completed the order without proof', async () => {
   stub('deliveryProof', (_slug: unknown, id: unknown) => id === 'signed'
-    ? [{ stop_id: 's2', address: address('200 King St, Vancouver'), completed_at: '2026-10-02T18:00:00Z', recipient_name: 'Pat', unattended: false, completed_by_dispatcher: false, evidence: [{ id: 'e1', kind: 'SIGNATURE', captured_at: '2026-10-02T17:59:00Z' }] }]
+    ? [{ stop_id: 's2', address: address('200 King St, Vancouver'), completed_at: '2026-10-02T18:00:00Z', recipient_name: 'Pat', unattended: false, completed_by_dispatcher: false, labels_scanned: 4, labels: 5, evidence: [{ id: 'e1', kind: 'SIGNATURE', captured_at: '2026-10-02T17:59:00Z' }] }]
     : [{ stop_id: 's3', address: address('300 Oak St, Vancouver'), completed_at: '2026-10-02T18:00:00Z', recipient_name: '', unattended: false, completed_by_dispatcher: true, evidence: [] }]);
   const wrap = (orderId: string) => React.createElement(QueryClientProvider, { client: client() }, React.createElement(ProofOfDelivery, { slug: 'acme', orderId, timeZone: 'America/Vancouver' }));
   render(wrap('signed'));
   const image = await screen.findByRole('img', { name: /Signature for 200 King St/ });
   assert.equal(image.getAttribute('src'), '/api/v1/companies/acme/evidence/e1');
   assert.ok(screen.getByText('Received by Pat'));
+  assert.ok(screen.getByText('Labels scanned 4/5 · some labels were not scanned'));
   cleanup(); render(wrap('manual'));
   assert.ok(await screen.findByText('Completed by dispatcher – no proof of delivery'));
   assert.equal(screen.queryByRole('img'), null);
