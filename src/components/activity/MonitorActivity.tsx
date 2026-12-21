@@ -28,6 +28,16 @@ export function MonitorActivity({ slug, open, active, onOpenChange, onSelectRefe
 
   useEffect(() => { if (!active) onOpenChange(false); }, [active, onOpenChange]);
   useChatComposer(inputRef, chat.draft, open);
+  // Keep the composer ready to type: on opening, after each reply (the field is disabled while one loads, which drops focus) and after a
+  // confirmed change. Desktop pointers only, so a phone keyboard never covers the answer; never steal focus from a field elsewhere.
+  useEffect(() => {
+    const field = inputRef.current;
+    if (!open || !active || chat.pending || !field || !window.matchMedia?.('(pointer: fine)').matches) return;
+    const current = document.activeElement;
+    const panel = field.closest('.company-activity-panel');
+    if (current && current !== document.body && !panel?.contains(current)) return;
+    field.focus({ preventScroll: true });
+  }, [open, active, chat.pending, chat.messages.length]);
   const submit = (retry = false) => {
     if (!active || chat.pending || (!retry && !chat.draft.trim())) return;
     onOpenChange(true);
