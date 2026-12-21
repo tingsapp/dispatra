@@ -1,11 +1,32 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {mkdirSync, readFileSync, writeFileSync} from 'fs';
+import {defineConfig, type Plugin} from 'vite';
+import {PUBLIC_PAGES, renderPageHtml, sitemapXml} from './src/lib/pageMeta';
+
+/** Public pages get their own HTML file (served by Caddy as {path}.html) so crawlers and link previews see each page's title and description. */
+function publicPages(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'dispatra-public-pages',
+    apply: 'build',
+    configResolved(config) { outDir = path.resolve(config.root, config.build.outDir); },
+    closeBundle() {
+      const html = readFileSync(path.join(outDir, 'index.html'), 'utf8');
+      for (const page of PUBLIC_PAGES) {
+        const file = path.join(outDir, page.path === '/' ? 'index.html' : `${page.path.slice(1)}.html`);
+        mkdirSync(path.dirname(file), {recursive: true});
+        writeFileSync(file, renderPageHtml(html, page));
+      }
+      writeFileSync(path.join(outDir, 'sitemap.xml'), sitemapXml(new Date().toISOString().slice(0, 10)));
+    },
+  };
+}
 
 export default defineConfig(() => {
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), publicPages()],
     // Staged previews share node_modules; keep their optimized dependencies separate.
     cacheDir: path.resolve(__dirname, '.local/vite-cache'),
     resolve: {

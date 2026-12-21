@@ -1,5 +1,6 @@
-import React, { lazy, Suspense } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { PageLoading } from './components/ui/PageLoading';
+import { applyPageMeta } from './lib/pageMeta';
 import { usePublicNavigation } from './lib/usePublicNavigation';
 import { PublicHome } from './pages/PublicHome';
 const Signup = lazy(() => import('./pages/SignupPage'));
@@ -13,6 +14,7 @@ export default function Root() {
   const publicLocation = usePublicNavigation();
   const publicPath = publicLocation.pathname;
   const publicKey = publicPath + publicLocation.search;
+  useEffect(() => applyPageMeta(publicPath), [publicPath]);
   if (publicPath === '/signup/verify') return <Suspense fallback={<PageLoading>Loading verification…</PageLoading>}><VerifyEmail /></Suspense>;
   if (publicPath === '/terms' || publicPath === '/privacy') return <Suspense key={publicKey} fallback={<PageLoading>Loading policy…</PageLoading>}><Legal policy={publicPath === '/terms' ? 'terms' : 'privacy'} /></Suspense>;
   if (publicPath === '/signup') {

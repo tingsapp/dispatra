@@ -1,3 +1,6 @@
+2026-12-20: SEO: per-page titles/descriptions/canonicals (src/lib/pageMeta.ts), build writes {page}.html + sitemap.xml, public/robots.txt, og-image.jpg, JSON-LD, noscript fallback; workspaces/unknown URLs get noindex. Needs Caddy try_files {path} {path}.html /index.html.
+Checks: tsc ok; pageMeta 4/4, publicNavigation, integrationGuide pass; build + headless check of /, /help, /login, unknown URL. Released 2026-12-20 (seo_20261220).
+
 2026-12-18: Settings › Extra time lists two new built-in reasons from the API (Location closed, Failed attempt: no one on site); schema regenerated (`stop_reasons_version`).
 Checks: tsc ok; connectors, settings, settingsMailbox pass. Not released.
 
