@@ -60,13 +60,15 @@ function Portal() {
         throw error;
       }
     },
-    retry: false,
+    // A dropped connection is retried; a missing session (401) is settled above.
+    retry: (count, error) => !(error instanceof ApiError) && count < 3,
     refetchInterval: query => query.state.data ? 30000 : false,
   });
   const logout = useMutation({ mutationFn:api.logout, onSuccess: () => { client.clear(); location.assign(route?.portal === 'platform' ? '/admin' : '/login'); } });
   if (!route) return <main className="mx-auto max-w-lg px-6 py-24"><h1 className="text-3xl font-medium">Dispatra</h1><p className="mt-4 text-slate-600">Sign in to open your workspace.</p><a className="mt-6 inline-block text-slate-700 underline underline-offset-4" href="/login">Sign in →</a></main>;
   if (me.isPending) return <PageLoading>Loading your workspace…</PageLoading>;
-  if (me.error && !(me.error instanceof ApiError && me.error.status === 401)) return <main className="mx-auto max-w-lg space-y-4 p-10"><Notice error={me.error} /><Button onClick={() => me.refetch()}>Try again</Button></main>;
+  // A failed background check keeps the open workspace; only a first load with no answer stops here.
+  if (me.error && !me.data && !(me.error instanceof ApiError && me.error.status === 401)) return <main className="mx-auto max-w-lg space-y-4 p-10"><Notice error={me.error} /><Button onClick={() => me.refetch()}>Try again</Button></main>;
   // Use the authenticated response immediately instead of reloading the owner's login URL.
   if (!me.data) return <LoginPage portal={route.portal as LoginInput['portal']} onLogin={account => {
     const destination = loginDestination(account, location.pathname, location.search);
