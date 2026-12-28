@@ -4,7 +4,7 @@ const ICON_SRC = '/dispatra-icon-v3.svg';
 /** The full supplied logo already includes the Dispatra wordmark. */
 export function BrandLogo() {
   return <span className="app-brand-logo">
-    <img src={LOGO_SRC} alt="Dispatra" width={7632} height={2500}
+    <img src={LOGO_SRC} alt="Dispatra" width={7130} height={1774}
       draggable={false} className="app-brand-wordmark" />
     <img src={ICON_SRC} alt="Dispatra" width={370} height={278.8}
       draggable={false} className="app-brand-fallback" />

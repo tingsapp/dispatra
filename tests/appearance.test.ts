@@ -17,6 +17,7 @@ const { render, screen, cleanup, within } = await import('@testing-library/react
 const { default: userEvent } = await import('@testing-library/user-event');
 const { PageHeader } = await import('../src/components/layout/PageHeader');
 const { PortalShell } = await import('../src/portal/PortalShell');
+const { BrandLogo, BrandMark } = await import('../src/components/layout/AppBrand');
 const { Switch } = await import('../src/components/ui/Switch');
 const { Select } = await import('../src/components/ui/Select');
 const { FloatingPanel } = await import('../src/components/ui/FloatingPanel');
@@ -26,6 +27,16 @@ afterEach(() => { cleanup(); narrow = false; });
 const noop = () => {};
 const base = { company: 'Pacific Dispatch', login: 'dispatcher', primary: 'Shippers', icon: Users, settings: false,
   onHome: noop, onSettings: noop, onLogout: noop, loggingOut: false };
+
+test('shared brand uses the supplied wordmark and blinking SVG while preserving compact dimensions', () => {
+  const view = render(React.createElement(React.Fragment, null, React.createElement(BrandLogo), React.createElement(BrandMark, { size: 16 })));
+  const images = view.container.querySelectorAll('img');
+  assert.equal(images[0].getAttribute('src'), '/dispatra-logo-v3.svg');
+  assert.equal(images[1].getAttribute('src'), '/dispatra-icon-v3.svg');
+  assert.equal(images[2].getAttribute('src'), '/dispatra-icon-v3.svg');
+  assert.equal(images[2].getAttribute('width'), '16');
+  assert.equal(images[2].getAttribute('height'), '16');
+});
 
 test('page header keeps its title and page actions without a duplicate Monitor button', async () => {
   const user = userEvent.setup({ document }); let created = 0;
