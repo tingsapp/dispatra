@@ -20,7 +20,6 @@ const PAGES: Record<string, [string, string]> = {
   profile: ['Profile', 'Your name, phone and password.'],
   settings: ['Settings', 'Company, rates and documents.'],
   billing: ['Billing', 'Dispatra dispatch invoices and your card.'],
-  integration: ['Integration', 'ELD, mailbox, load boards and factoring.'],
   help: ['Help', 'How offers and payments work.'],
 };
 
@@ -32,8 +31,8 @@ export function CarrierPortal() {
   const nav = (label: string, slug: string, icon: typeof Home, badge?: number) => ({ label, href: `${BASE}/${slug}`, icon, current: page === slug, badge });
   return <PortalShell map={page === ''} homeOnExpand company="Lakeshore Haulage" login="sam@lakeshorehaulage.ca" primary={title} description={description} icon={Home} settings={false}
     reading={['profile', 'settings', 'help'].includes(page)} chat={page === 'chat'}
-    account={{ name: 'Sam', role: 'Carrier', profileCurrent: page === 'profile', activeTab: page === 'settings' ? 'rate-cards' : page === 'billing' ? 'subscription' : page === 'integration' ? 'integrations' : page,
-      onSettings: () => go(`${BASE}/settings`), onSubscription: () => go(`${BASE}/billing`), subscriptionLabel: 'Billing', onIntegration: () => go(`${BASE}/integration`), onHelp: () => go(`${BASE}/help`) }}
+    account={{ name: 'Sam', role: 'Carrier', profileCurrent: page === 'profile', activeTab: page === 'settings' ? 'rate-cards' : page === 'billing' ? 'subscription' : page,
+      onSettings: () => go(`${BASE}/settings`), onSubscription: () => go(`${BASE}/billing`), subscriptionLabel: 'Billing', onHelp: () => go(`${BASE}/help`) }}
     navigation={[nav('Offers', 'offers', Send, answer ? 0 : 1), nav('Loads', 'loads', Truck), nav('Trucks', 'trucks', Truck), nav('Drivers', 'drivers', Users), nav('Chat', 'chat', Users, 1), nav('Earnings', 'earnings', BarChart2)]}
     onNavigate={go} onHome={() => go(BASE)} onSettings={() => go(`${BASE}/profile`)} onLogout={() => go('/freight')} loggingOut={false}
     headerActions={page === '' ? <SampleNote /> : undefined}
@@ -106,12 +105,6 @@ export function CarrierPages({ page, answer, onAnswer }: { page: string; answer:
       <Card title="Dispatch invoices"><Table label="Dispatch invoices" head={['Week', 'Loads', 'Gross', 'Fee', 'Status']} rows={[
         ['Dec 21–27', 4, money(6480), money(583.2), <Chip tone="amber">Due Mon</Chip>], ['Dec 14–20', 5, money(7120), money(640.8), <Chip tone="green">Paid</Chip>], ['Dec 7–13', 3, money(4310), '$0 · trial', <Chip>Trial</Chip>]]} /></Card>
     </>}
-    {page === 'integration' && <div className="grid gap-4 md:grid-cols-2">
-      <Card title="ELD" description="Live truck positions for the map and for broker tracking."><Row label="Provider">Samsara</Row><Row label="Status"><Chip tone="green">Connected</Chip></Row></Card>
-      <Card title="Load boards" description="Give Dispatra a seat on your own account. Never share your password."><Row label="Loadlink">Seat for Dispatra · active</Row><Row label="DAT">Not added</Row></Card>
-      <Card title="Factoring" description="Broker invoices go here when a load is delivered."><Row label="Company">Apex Capital</Row><Row label="Status"><Chip tone="green">Set</Chip></Row></Card>
-      <Card title="Mailbox" description="Rate cons and PODs are copied here."><Row label="Address">dispatch@lakeshorehaulage.ca</Row></Card>
-    </div>}
     {page === 'help' && <Card title="How it works"><ol className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
       <li>Set your rates and documents once under Settings.</li>
       <li>Dispatra finds loads that fit your trucks and calls the broker for you. Offers come to Offers and your phone.</li>

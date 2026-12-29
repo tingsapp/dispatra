@@ -136,6 +136,10 @@ export const operations = {
   deleteCarrierDocument: async (slug: string, document: { id: string; version: number }) => unwrap(await client.DELETE('/api/v1/companies/{slug}/carrier-documents/{identity}', { body: { version: document.version }, params: { path: entity(slug, document.id), header: mutation() } })),
   /** Same-origin link; the session cookie authorizes it, and the browser shows PDFs and images inline. */
   carrierDocumentUrl: (slug: string, id: string) => `/api/v1/companies/${slug}/carrier-documents/${id}/file`,
+  ownCarrierDocuments: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shipper/documents', { params: { path: { slug } } })),
+  uploadOwnCarrierDocument: async (slug: string, body: CarrierDocumentInput) => unwrap(await client.POST('/api/v1/companies/{slug}/shipper/documents', { body, params: { path: { slug }, header: mutation() } })),
+  ownCarrierDocumentUrl: (slug: string, id: string) => `/api/v1/companies/${slug}/shipper/documents/${id}/file`,
+  ownFeeInvoices: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shipper/fee-invoices', { params: { path: { slug } } })),
   feeInvoices: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/fee-invoices', { params: { path: { slug } } })),
   sendFeeInvoice: async (slug: string, carrierId: string, weekStart: string) => unwrap(await client.POST('/api/v1/companies/{slug}/fee-invoices', { body: { carrier_id: carrierId, week_start: weekStart }, params: { path: { slug }, header: mutation() } })),
   markFeeInvoicePaid: async (slug: string, invoice: { id: string; version: number }, paid: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/fee-invoices/{identity}/paid', { body: { version: invoice.version, paid }, params: { path: entity(slug, invoice.id), header: mutation() } })),

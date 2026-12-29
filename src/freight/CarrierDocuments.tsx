@@ -47,6 +47,8 @@ export function documentSummary(files: CarrierDocument[]) {
 }
 
 const documentsQuery = (slug: string, carrierId: string) => ({ queryKey: ['operations', slug, 'carrier-documents', carrierId], queryFn: () => operations.carrierDocuments(slug, carrierId) });
+/** The signed-in carrier's own papers (carrier portal). */
+export const useOwnCarrierDocuments = (slug: string) => useQuery({ queryKey: ['carrier-own-documents', slug], queryFn: () => operations.ownCarrierDocuments(slug) });
 export const useCarrierDocuments = (slug: string, carrierId: string) => useQuery(documentsQuery(slug, carrierId));
 
 /** Carriers whose papers need attention, for the menu badge: urgent when any is missing or expired. */
@@ -64,7 +66,7 @@ const readBase64 = (file: File) => new Promise<string>((resolve, reject) => {
   reader.readAsDataURL(file);
 });
 
-function UploadDialog({ slug, carrierId, kind, replacing, onClose, onDone }: { slug: string; carrierId: string; kind: Kind; replacing?: CarrierDocument; onClose: () => void; onDone: () => void }) {
+function UploadDialog({ slug, carrierId, own = false, kind, replacing, onClose, onDone }: { slug: string; carrierId: string; own?: boolean; kind: Kind; replacing?: CarrierDocument; onClose: () => void; onDone: () => void }) {
   const meta = DOCUMENT_KINDS.find(row => row.kind === kind);
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -80,7 +82,8 @@ function UploadDialog({ slug, carrierId, kind, replacing, onClose, onDone }: { s
     if (meta?.expires && !expires) { setError(`Enter the date this ${name.toLowerCase()} expires.`); return; }
     setSaving(true); setError('');
     try {
-      await operations.uploadCarrierDocument(slug, carrierId, { kind, file_name: file.name.slice(0, 200), media_type: media, content_base64: await readBase64(file), expires_on: expires || null });
+      const body = { kind, file_name: file.name.slice(0, 200), media_type: media, content_base64: await readBase64(file), expires_on: expires || null };
+      await (own ? operations.uploadOwnCarrierDocument(slug, body) : operations.uploadCarrierDocument(slug, carrierId, body));
       onDone();
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Could not upload the file.'); }
     finally { setSaving(false); }
@@ -100,18 +103,21 @@ function UploadDialog({ slug, carrierId, kind, replacing, onClose, onDone }: { s
 }
 
 /** The carrier's paperwork: status for each packet document, View opens the file, Upload or Replace adds it. */
-export function CarrierDocumentsTab({ slug, carrierId }: { slug: string; carrierId: string }) {
+/** The carrier file's papers. `own`: the carrier portal, where a carrier views and uploads its own papers but never deletes them. */
+export function CarrierDocumentsTab({ slug, carrierId, own = false }: { slug: string; carrierId: string; own?: boolean }) {
   const cache = useQueryClient();
-  const query = useCarrierDocuments(slug, carrierId);
+  const desk = useQuery({ ...documentsQuery(slug, carrierId), enabled: !own });
+  const mine = useQuery({ queryKey: ['carrier-own-documents', slug], queryFn: () => operations.ownCarrierDocuments(slug), enabled: own });
+  const query = own ? mine : desk;
   const [uploading, setUploading] = useState<{ kind: Kind; replacing?: CarrierDocument } | null>(null);
   const files = query.data ?? [];
-  const refresh = () => cache.invalidateQueries({ queryKey: ['operations', slug, 'carrier-documents', carrierId] });
+  const refresh = () => cache.invalidateQueries({ queryKey: own ? ['carrier-own-documents', slug] : ['operations', slug, 'carrier-documents', carrierId] });
   const remove = async (file: CarrierDocument) => {
     if (!(await confirmDialog({ title: `Delete ${file.file_name}?`, message: 'The file is removed from this carrier. This cannot be undone.', confirmLabel: 'Delete file', tone: 'danger' }))) return;
     await operations.deleteCarrierDocument(slug, file);
     await refresh();
   };
-  const view = (file: CarrierDocument) => <a href={operations.carrierDocumentUrl(slug, file.id)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100" aria-label={`View ${file.file_name}`}><Eye className="h-3.5 w-3.5" aria-hidden="true" />View</a>;
+  const view = (file: CarrierDocument) => <a href={own ? operations.ownCarrierDocumentUrl(slug, file.id) : operations.carrierDocumentUrl(slug, file.id)} target="_blank" rel="noopener" className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100" aria-label={`View ${file.file_name}`}><Eye className="h-3.5 w-3.5" aria-hidden="true" />View</a>;
   const fileLine = (file: CarrierDocument) => <div className="mt-0.5 text-xs text-slate-500">{file.file_name} · uploaded {shortDay(file.created_at)}{file.expires_on ? ` · expires ${shortDay(file.expires_on)}` : ''}</div>;
   if (query.isPending) return <p role="status" className="text-sm text-slate-500">Loading documents…</p>;
   if (query.isError) return <p role="alert" className="text-sm text-rose-700">Could not load documents. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>;
@@ -131,7 +137,7 @@ export function CarrierDocumentsTab({ slug, carrierId }: { slug: string; carrier
             <td className="px-4 py-3"><div className="flex items-center justify-end gap-1">
               {file && view(file)}
               <Button type="button" size="sm" variant="outline" aria-label={`${file ? 'Replace' : 'Upload'} ${kind.name}`} onClick={() => setUploading({ kind: kind.kind, replacing: file })}>{file ? 'Replace' : 'Upload'}</Button>
-              {file && <button type="button" aria-label={`Delete ${file.file_name}`} className="rounded-lg p-1.5 text-rose-700 hover:bg-rose-50" onClick={() => void remove(file)}><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button>}
+              {file && !own && <button type="button" aria-label={`Delete ${file.file_name}`} className="rounded-lg p-1.5 text-rose-700 hover:bg-rose-50" onClick={() => void remove(file)}><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button>}
             </div></td>
           </tr>;
         })}
@@ -139,10 +145,10 @@ export function CarrierDocumentsTab({ slug, carrierId }: { slug: string; carrier
           <td className="px-4 py-3"><div className="font-medium">Other document</div>{fileLine(file)}</td>
           <td className="px-4 py-3 whitespace-nowrap"><Chip tone={TONES[documentState({ kind: 'OTHER', name: '', help: '', required: false, expires: false }, file).state]}>{documentState({ kind: 'OTHER', name: '', help: '', required: false, expires: false }, file).label}</Chip></td>
           <td className="px-4 py-3"><div className="flex items-center justify-end gap-1">{view(file)}
-            <button type="button" aria-label={`Delete ${file.file_name}`} className="rounded-lg p-1.5 text-rose-700 hover:bg-rose-50" onClick={() => void remove(file)}><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button></div></td>
+            {!own && <button type="button" aria-label={`Delete ${file.file_name}`} className="rounded-lg p-1.5 text-rose-700 hover:bg-rose-50" onClick={() => void remove(file)}><Trash2 className="h-3.5 w-3.5" aria-hidden="true" /></button>}</div></td>
         </tr>)}
       </tbody>
     </table></div>
-    {uploading && <UploadDialog slug={slug} carrierId={carrierId} kind={uploading.kind} replacing={uploading.replacing} onClose={() => setUploading(null)} onDone={() => { setUploading(null); void refresh(); }} />}
+    {uploading && <UploadDialog slug={slug} carrierId={carrierId} own={own} kind={uploading.kind} replacing={uploading.replacing} onClose={() => setUploading(null)} onDone={() => { setUploading(null); void refresh(); }} />}
   </section>;
 }

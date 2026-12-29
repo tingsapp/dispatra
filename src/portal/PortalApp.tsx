@@ -33,7 +33,7 @@ export function parsePortal(path: string): PortalRoute | null {
   if (!slug) return null;
   if (pageForPath(path)) return { slug, portal:'dispatch', workspace:true };
   if (new RegExp(`^/${slug}/driver(?:/(?:dashboard|orders|profile|messages))?/?$`).test(path)) return { slug, portal:'driver' };
-  if (new RegExp(`^/${slug}/shipper(?:/(?:profile|tracking|messages|orders|offers|trucks|drivers|earnings|settings|billing|integration|help))?/?$`).test(path)) return { slug, portal:'customer' };
+  if (new RegExp(`^/${slug}/shipper(?:/(?:profile|tracking|messages|orders|offers|trucks|drivers|earnings|settings|billing|help))?/?$`).test(path)) return { slug, portal:'customer' };
   return null;
 }
 const ROLE = { platform:'ADMIN', dispatch:'DISPATCHER', customer:'SHIPPER', driver:'DRIVER' } as const;

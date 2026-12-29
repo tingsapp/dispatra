@@ -7,6 +7,7 @@ import { TrackingSummary, TrackingDetails } from '../components/orders/TrackingS
 import { ShipperTrackingMap } from '../components/orders/ShipperTrackingMap';
 import { ChatDialog } from '../components/chat/OrderChat';
 import { Button, Notice } from './ui';
+import { CarrierLoadFacts, CarrierNewLoads, plannedTimes, type CarrierOrder } from '../freight/CarrierLoads';
 
 /** The same authorized Shipper orders feed powers selection and order details. */
 export function ShipperTracking({ slug, orderId, onSelect, logoutError }: { slug: string; orderId: string | null; onSelect: (id: string) => void; logoutError?: unknown }) {
@@ -19,6 +20,7 @@ export function ShipperTracking({ slug, orderId, onSelect, logoutError }: { slug
   const timeZone = preferences.data?.time_zone ?? 'America/Vancouver';
   const error = orders.error || preferences.error;
   const pending = orders.isPending || preferences.isPending;
+  const freightLoad = selected && (selected as unknown as CarrierOrder).facts?.broker ? selected as unknown as CarrierOrder : undefined;
   const [chatOrder, setChatOrder] = useState<{ id: string; number: string } | null>(null);
   return <>
     <ShipperTrackingMap slug={slug} tracking={tracking.error ? undefined : tracking.data} orders={rows} selectedOrderId={selected?.id} onSelect={onSelect} warehouse={profile.data?.warehouse ?? undefined} timeZone={timeZone} locationReady={!profile.isPending} viewReady={!pending && (!selected || !tracking.isPending)} />
@@ -30,17 +32,19 @@ export function ShipperTracking({ slug, orderId, onSelect, logoutError }: { slug
         : pending ? <p role="status" className="text-sm text-app-muted">Loading tracking…</p>
         : !rows.length ? <div className="py-4 text-center">
           <MapPin className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-          <h2 className="app-section-title">No orders to track</h2>
-          <p className="mt-1 text-sm text-app-muted">Your orders will appear here after booking.</p>
+          <h2 className="app-section-title">No loads yet</h2>
+          <p className="mt-1 text-sm text-app-muted">Loads your dispatcher books for you appear here.</p>
         </div> : <>
+      <CarrierNewLoads orders={rows as unknown as CarrierOrder[]} selectedId={selected?.id} timeZone={timeZone} onSelect={onSelect} />
       {!selected ? <Notice error={new Error('This order is unavailable. Search for one of your orders to track.')} />
         : tracking.isPending ? <p role="status" className="text-sm text-app-muted">Loading tracking…</p>
         : tracking.error ? <><Notice error={tracking.error} /><Button variant="outline" onClick={() => tracking.refetch()}>Retry tracking</Button></>
         : tracking.data && <>
           <TrackingSummary tracking={tracking.data} timeZone={timeZone} title={selected.number} showDriver={false} />
+          {freightLoad && <div className="mt-4"><CarrierLoadFacts order={freightLoad} feePercent={preferences.data?.dispatch_fee_percent} /></div>}
           <section className="mt-5" aria-label="Stops and timeline">
             <TrackingDetails tracking={tracking.data} timeZone={timeZone} now={now} showLocationStatus={false} showDriverContact
-              onMessageDriver={() => setChatOrder({ id: selected.id, number: selected.number })} />
+              onMessageDriver={() => setChatOrder({ id: selected.id, number: selected.number })} plannedTimes={freightLoad ? plannedTimes(freightLoad, timeZone) : undefined} />
           </section>
         </>}
       </>}

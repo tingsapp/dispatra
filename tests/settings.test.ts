@@ -749,7 +749,7 @@ test('account menu offers direct Profile and Settings destinations and dismisses
   assert.equal(document.activeElement, trigger);
 });
 
-test('Integration lists the load boards with a link to each and no live connection yet', async () => {
+test('Integration lists the load boards and ELDs with a link to each and no live connection yet', async () => {
   const { LoadBoardsPage } = await import('../src/freight/LoadBoardsPage');
   render(React.createElement(LoadBoardsPage));
   const boards = within(screen.getByRole('region', { name: 'Load boards' }));
@@ -757,6 +757,9 @@ test('Integration lists the load boards with a link to each and no live connecti
   const dat = boards.getByRole('link', { name: /Open DAT One/ });
   assert.equal(dat.getAttribute('href'), 'https://one.dat.com'); assert.equal(dat.getAttribute('target'), '_blank'); assert.match(dat.getAttribute('rel')!, /noopener/);
   assert.equal(boards.getAllByText('Not connected').length, 4);
+  const elds = within(screen.getByRole('region', { name: 'ELD' }));
+  assert.deepEqual(elds.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent), ['Samsara', 'Motive', 'Geotab']);
+  assert.equal(elds.getByRole('link', { name: /Open Motive/ }).getAttribute('href'), 'https://gomotive.com');
 });
 
 test('Vehicle Types tab adds, edits and deletes types with payload, pallets and cargo size in company units', async () => {
