@@ -199,7 +199,7 @@ export const billOfLadingPdf = (doc: ShippingDocument, issuedAt = new Date()): U
   if (y > 650) { pdf.newPage(); }
   const sigTop = 676, sigW = (W - 40) / 3;
   pdf.text(L, sigTop - 22, 'Received in apparent good order, except as noted. Piece counts are as listed above.', 8.5, 'regular', MUTED);
-  ['Shipper', 'Carrier / driver', 'Consignee'].forEach((who, i) => {
+  ['Carrier', 'Carrier / driver', 'Consignee'].forEach((who, i) => {
     const x = L + i * (sigW + 20);
     pdf.rule(x, sigTop + 26, x + sigW, 0, 0.75);
     pdf.text(x, sigTop + 38, `${who} signature`, 8, 'regular', MUTED);

@@ -21,7 +21,7 @@ export const SUPPORT_TOPIC_OPTIONS = [
   { value: 'Dispatch & route optimization', label: 'Dispatch & route optimization' },
   { value: 'Driver app & GPS connectivity', label: 'Driver app & GPS connectivity' },
   { value: 'Pricing, rate cards & accessorials', label: 'Pricing, rate cards & accessorials' },
-  { value: 'Shipper portal & tracking', label: 'Shipper portal & tracking' },
+  { value: 'Carrier portal & tracking', label: 'Carrier portal & tracking' },
   { value: 'Integrations, mailbox & API', label: 'Integrations, mailbox & API' },
   { value: 'Account & billing', label: 'Account & billing' },
 ] as const;
@@ -59,11 +59,11 @@ export const HELP_GUIDES: HelpGuide[] = [
   },
   {
     id: 'faq-4',
-    question: 'How do shippers track orders, and what can they see?',
+    question: 'How do carriers track orders, and what can they see?',
     category: 'tracking',
     categoryLabel: 'Tracking & privacy',
     answer:
-      'Shippers sign in to their company portal and open Tracking below Orders, or select Track in order details. The map displays their active orders with progress, ETA, stops and timeline. On a dedicated route, live vehicle position can appear throughout the route; on a shared route, it appears only when heading to that order’s stop. Other shippers’ stops and internal notes are never exposed.',
+      'Carriers sign in to their company portal and open Tracking below Orders, or select Track in order details. The map displays their active orders with progress, ETA, stops and timeline. On a dedicated route, live vehicle position can appear throughout the route; on a shared route, it appears only when heading to that order’s stop. Other carriers’ stops and internal notes are never exposed.',
   },
   {
     id: 'faq-5',

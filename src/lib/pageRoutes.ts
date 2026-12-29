@@ -4,8 +4,10 @@ export const PAGE_PATHS: Record<string, string> = {
   jobs: '/orders',
   messages: '/chat',
   drivers: '/drivers',
-  vehicles: '/vehicles',
-  customers: '/shippers',
+  vehicles: '/trucks',
+  customers: '/carriers',
+  brokers: '/brokers',
+  invoices: '/invoices',
   reports: '/analytics',
   'rate-cards': '/settings',
   integrations: '/integrations',
@@ -34,6 +36,10 @@ export function pageForPath(pathname: string): string | undefined {
   const suffix = path.slice(prefix.length) || '/';
   if (suffix === '/settings/company') return 'profile';
   if (suffix === '/settings/pricing' || suffix === '/pricing') return 'rate-cards';
+  // Paths from before the freight desk.
+  if (suffix === '/shippers') return 'customers';
+  if (suffix === '/vehicles') return 'vehicles';
+  if (suffix === '/statements') return 'invoices';
   return Object.keys(PAGE_PATHS).find(page => PAGE_PATHS[page] === suffix);
 }
 

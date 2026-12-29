@@ -91,7 +91,7 @@ test('self mode shows a blank package and no shipper, rate card or vehicle choic
   const ctx = shipperPricingContext(preferences, options, shipper);
   const value = createBookingInput(ctx);
   render(React.createElement(OrderPricingForm, { value, ctx, snapshot: priceOrder(value, ctx), onChange: () => {}, customerMode: 'self', showVehicleSelection: false, showStopAddresses: true }));
-  assert.equal(screen.queryByLabelText('Shipper'), null);
+  assert.equal(screen.queryByLabelText('Carrier'), null);
   assert.equal(screen.queryByLabelText('Rate Card'), null);
   assert.equal(screen.queryByLabelText('Vehicle'), null);
   assert.ok(screen.getByLabelText('Service'));
@@ -107,14 +107,14 @@ test('shipper sidebar uses the dispatcher account card with Profile and Logout',
   const user = userEvent.setup({ document }); let profile = 0, logout = 0;
   render(React.createElement(PortalShell, { company: 'Demo', login: 'shipper@example.com', primary: 'Orders', icon: ClipboardList, settings: false,
     navigation: [{ label: 'Orders', href: '/demo/shipper', icon: ClipboardList, current: true }],
-    account: { name: 'Demo Shipper', role: 'Shipper', profileCurrent: false },
+    account: { name: 'Demo Shipper', role: 'Carrier', profileCurrent: false },
     onHome: () => {}, onSettings: () => { profile += 1; }, onLogout: () => { logout += 1; }, loggingOut: false, children: null }));
   assert.equal(screen.queryByRole('button', { name: 'Sign out' }), null);
-  await user.click(screen.getByRole('button', { name: 'Shipper account' }));
+  await user.click(screen.getByRole('button', { name: 'Carrier account' }));
   assert.deepEqual(screen.getAllByRole('menuitem').map(item => item.textContent), ['Profile', 'Logout']);
   await user.click(screen.getByRole('menuitem', { name: 'Profile' }));
   assert.equal(profile, 1);
-  await user.click(screen.getByRole('button', { name: 'Shipper account' }));
+  await user.click(screen.getByRole('button', { name: 'Carrier account' }));
   await user.click(screen.getByRole('menuitem', { name: 'Logout' }));
   assert.equal(logout, 1);
 });

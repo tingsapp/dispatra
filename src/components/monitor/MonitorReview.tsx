@@ -34,7 +34,7 @@ export function MonitorReviewNotice({ review, onOpen }: { review: Review; onOpen
     <div role="status" aria-live="polite" aria-atomic="true" className="flex items-start gap-2">
       <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="text-sm font-semibold">{count ? `${count}${capped ? '+' : ''} ${count === 1 ? 'order needs' : 'orders need'} review` : failed ? 'Review queue unavailable' : 'Checking incoming orders…'}</p>
+        <p className="text-sm font-semibold">{count ? `${count}${capped ? '+' : ''} ${count === 1 ? 'load needs' : 'loads need'} review` : failed ? 'Review queue unavailable' : 'Checking incoming orders…'}</p>
         <p className="mt-1 text-xs">{count ? 'Incomplete requests are waiting for dispatch review.' : failed ? 'Open the queue to try again.' : 'Checking for incomplete requests.'}</p>
         {!!count && (failed || pending) && <p className="mt-1 text-xs">Some sources are {failed ? 'unavailable' : 'still loading'}.</p>}
       </div>
@@ -60,8 +60,8 @@ export function MonitorReviewDialog({ slug, review, timeZone, onClose, onOpenDra
           <button type="button" aria-haspopup="dialog" onClick={() => onOpenDraft(row.id)} className="w-full rounded-xl border border-app-border p-3 text-left hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-app-accent">
             <span className="flex items-center justify-between gap-3"><span className="font-medium">{row.shipper_name || row.from_name || row.from_address}</span><ChevronRight className="size-4 shrink-0" /></span>
             <span className="mt-1 block text-xs text-app-muted">Email · {dateTime(row.received_at, timeZone)} · {row.subject || 'No subject'}</span>
-            <span className="mt-2 block text-xs text-amber-800">{row.status === 'UNKNOWN_SENDER' ? 'Shipper needs confirmation. ' : ''}{reviewMessages(row.missing, row.shipper_id).join(' · ') || row.summary || 'Details need review.'}</span>
-            {row.completion_requested_at && <span className="mt-1 block text-xs text-app-muted">{row.completion_submitted_at ? 'Shipper supplied details — ready for review' : 'Waiting for shipper details'}</span>}
+            <span className="mt-2 block text-xs text-amber-800">{row.status === 'UNKNOWN_SENDER' ? 'Carrier needs confirmation. ' : ''}{reviewMessages(row.missing, row.shipper_id).join(' · ') || row.summary || 'Details need review.'}</span>
+            {row.completion_requested_at && <span className="mt-1 block text-xs text-app-muted">{row.completion_submitted_at ? 'Carrier supplied details — ready for review' : 'Waiting for carrier details'}</span>}
           </button>
         </li>)}</ul>
       </section>}

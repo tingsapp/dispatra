@@ -86,7 +86,7 @@ export function DriverStopActions({ row, route, fix, busy, running, error, onCha
   const proofReady = podReady(route, visit);
   return <>
     <div className="driver-stop-actions">
-      <Button type="button" size="xs" variant="outline" className="driver-stop-action" aria-label={`Message shipper for ${name} ${row.order.number}`} onClick={onChat}><MessageSquare aria-hidden="true" />Message</Button>
+      <Button type="button" size="xs" variant="outline" className="driver-stop-action" aria-label={`Message carrier for ${name} ${row.order.number}`} onClick={onChat}><MessageSquare aria-hidden="true" />Message</Button>
       {row.stop.kind === 'DROPOFF' && (completed ? <span className="driver-stop-action-note">POD submitted</span>
         : <Button type="button" size="xs" variant="outline" className="driver-stop-action" aria-label={`Upload POD for ${name} ${row.order.number}`}
           disabled={!proofReady || busy} title={proofReady ? undefined : podHint} onClick={onProof}><Camera aria-hidden="true" />Upload POD</Button>)}

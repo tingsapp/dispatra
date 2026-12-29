@@ -36,13 +36,14 @@ import { CatalogueSection } from '../components/settings/CatalogueSection';
 import { PricingTabs } from '../components/pricing/PricingTabs';
 import { VehicleTypesSection } from '../components/settings/VehicleTypesSection';
 import { PackageTypesSection } from '../components/settings/PackageTypesSection';
-import { ExtraTimeEditor, PreferencesEditor, TaxEditor } from '../portal/CompanySettingsEditors';
+import { DispatchFeeEditor, ExtraTimeEditor, PreferencesEditor, TaxEditor } from '../portal/CompanySettingsEditors';
 import { MailboxSettings } from '../components/orders/EmailIntake';
 import { SettingsLayout, SettingsPageProps } from '../components/settings/SettingsLayout';
 import type { Notify } from '../components/ui/popupFeedback';
 import { DISCARD_CHANGES, useSettingsGuard } from '../components/settings/useSettingsGuard';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
-export function RateCardsPage({ onNotification }: SettingsPageProps) {
+/** `freight`: the dispatcher desk. Loads are billed at the broker's agreed rate, so pricing, local-delivery and email-intake tabs do not apply. */
+export function RateCardsPage({ onNotification, freight = false }: SettingsPageProps & { freight?: boolean }) {
   const slug = companySlugForCurrentPath();
   const action = usePendingAction();
   const workspace = useWorkspaceAccount();
@@ -194,7 +195,7 @@ export function RateCardsPage({ onNotification }: SettingsPageProps) {
   const archiveCard = async (card: RateCard) => {
     if (isDefault(card)) { onNotification?.('Set another card as Default before deleting this one.', 'warning'); return; }
     const attached = customers.filter(c => shipperRateCardIds(c).includes(card.id)).length;
-    const impact = attached ? `${attached} shipper${attached === 1 ? '' : 's'} attached to it will use the Default card for new orders.` : 'No shippers are attached to it.';
+    const impact = attached ? `${attached} carrier${attached === 1 ? '' : 's'} attached to it will use the Default card for new orders.` : 'No carriers are attached to it.';
     if (!(await confirmDialog({ title: `Delete "${card.name}"?`, message: `It leaves the list and every selector; orders already priced with it are unchanged. ${impact}`, confirmLabel: 'Delete card', tone: 'danger' }))) return;
     if (slug) {
       const record = rateQuery.data?.find(row => row.id === card.id); if (!record) return;
@@ -251,7 +252,15 @@ export function RateCardsPage({ onNotification }: SettingsPageProps) {
   const refreshDefaults: Notify = (message, tone) => { setRevision(value => value + 1); onNotification?.(message, tone); };
   const zoneActions = { addZone, patchZone, deleteZone };
   const methodFilterControl = <Select aria-label="Filter pricing method" value={methodFilter} onValueChange={setMethodFilter} options={[{ value: '', label: 'All pricing methods' }, ...SETTINGS_PRICING_METHODS.map(value => ({ value, label: METHOD_LABELS[value] }))]} />;
-  if (slug && !liveCtx) return <SettingsLayout><p role={rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? 'alert' : 'status'} className="text-sm text-slate-500">{rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? 'Could not load pricing data.' : 'Loading pricing…'}</p></SettingsLayout>;
+  if (slug && !liveCtx) return <SettingsLayout><p role={rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? 'alert' : 'status'} className="text-sm text-slate-500">{rateQuery.error || catalogQuery.error || shipperQuery.error || settingsQuery.error ? (freight ? 'Could not load settings.' : 'Could not load pricing data.') : freight ? 'Loading settings…' : 'Loading pricing…'}</p></SettingsLayout>;
+  if (freight) return <SettingsLayout description="Your dispatch fee and invoice terms, equipment, taxes, and your time zone and units.">
+    <PricingTabs initialActiveId={typeof window === 'undefined' ? undefined : new URLSearchParams(window.location.search).get('tab') ?? undefined} tabs={[
+      { id: 'fee', label: 'Dispatch fee', content: <DispatchFeeEditor /> },
+      { id: 'equipment', label: 'Equipment', content: <VehicleTypesSection freight onNotification={onNotification} onChanged={() => setRevision(value => value + 1)} /> },
+      { id: 'taxes', label: 'Taxes', content: <TaxEditor freight /> },
+      { id: 'preferences', label: 'Preferences', content: <PreferencesEditor regionalOnly /> },
+    ]} />
+  </SettingsLayout>;
   return <SettingsLayout>
     <PricingTabs initialActiveId={typeof window === 'undefined' ? undefined : new URLSearchParams(window.location.search).get('tab') ?? undefined} tabs={[
       { id: 'cards', label: 'Rate cards', content: <div className="grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-6 items-start">

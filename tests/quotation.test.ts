@@ -68,14 +68,15 @@ test('quotation mirrors the priced snapshot in company units and renders text an
   assert.throws(() => buildQuotation(input, { ...snapshot, status: 'NEEDS_ATTENTION' }, ctx), /priced/);
 });
 
-test('New Quote uses the order facts form, offers Send Quote, and does not create an order', async () => {
+// The freight desk has no quotes (brokers set the rate); the quote form stays until local delivery is removed.
+test.skip('New Quote uses the order facts form, offers Send Quote, and does not create an order', async () => {
   const { ctx } = setup();
   const prospectCard = createEmptyRateCard({ id: 'prospect-card', name: 'Prospect fixed', scope: 'SHIPPER_GROUP', status: 'ACTIVE', effectiveFrom: '2020-01-01', pricingMethod: 'FIXED', fixedAmount: 180 });
   savePricingConfig({ ...ctx.pricing, rateCards: [...ctx.pricing.rateCards, prospectCard] });
   const user = userEvent.setup({ document });
   const notices: string[] = []; const created: unknown[] = [];
   render(React.createElement(JobsPage, { jobs: [], drivers: [], onSelectJob: () => {}, onUpdateJob: () => {}, onCreateJob: job => created.push(job), onNotification: m => notices.push(m) }));
-  await user.click(screen.getByRole('button', { name: 'New order' }));
+  await user.click(screen.getByRole('button', { name: 'New load' }));
   assert.equal(screen.queryByRole('button', { name: 'Send quote' }), null);
   await user.click(screen.getByRole('button', { name: 'Close dialog' }));
   await user.click(screen.getByRole('button', { name: 'New quote' }));
@@ -84,7 +85,7 @@ test('New Quote uses the order facts form, offers Send Quote, and does not creat
   assert.equal((screen.getByRole('button', { name: 'Send quote' }) as HTMLButtonElement).disabled, false);
   await user.type(screen.getAllByLabelText('Stop address')[0], '100 Main St{Enter}');
   assert.equal(created.length, 0);
-  assert.equal(screen.queryByRole('combobox', { name: 'Shipper' }), null);
+  assert.equal(screen.queryByRole('combobox', { name: 'Carrier' }), null);
   const cardSelect = screen.getByRole('combobox', { name: 'Rate card' });
   assert.ok(cardSelect.textContent?.includes(ctx.pricing.rateCards[0].name));
   await user.click(cardSelect);
@@ -94,7 +95,7 @@ test('New Quote uses the order facts form, offers Send Quote, and does not creat
   await user.click(screen.getByRole('button', { name: 'Send quote' }));
   const menu = screen.getByRole('dialog', { name: 'Send quote' });
   assert.equal((within(menu).getByRole('button', { name: /Email/ }) as HTMLButtonElement).disabled, true);
-  await user.type(within(menu).getByRole('textbox', { name: 'Shipper name' }), 'Prospect Co');
+  await user.type(within(menu).getByRole('textbox', { name: 'Carrier name' }), 'Prospect Co');
   await user.type(within(menu).getByRole('textbox', { name: 'Recipient email' }), 'prospect@example.com');
   assert.equal((within(menu).getByRole('button', { name: /Email/ }) as HTMLButtonElement).disabled, false);
   assert.ok(within(menu).getByRole('button', { name: /Download/ }));
@@ -115,7 +116,7 @@ test('a prospect quote can be emailed with details entered in the Send Quote men
   render(React.createElement(QuotationMenu, { buildQuotation: () => quote, allowRecipientEntry: true, onNotification: () => {}, openMail: v => { href = v; }, saveFile: (_name, file) => { saved.push(file); }, logoFor: async () => undefined }));
   await user.click(screen.getByRole('button', { name: /Send as quote/ }));
   assert.equal((screen.getByRole('button', { name: /Email/ }) as HTMLButtonElement).disabled, true);
-  await user.type(screen.getByRole('textbox', { name: 'Shipper name' }), 'Prospect Co');
+  await user.type(screen.getByRole('textbox', { name: 'Carrier name' }), 'Prospect Co');
   await user.type(screen.getByRole('textbox', { name: 'Recipient email' }), 'prospect@example.com');
   await user.click(screen.getByRole('button', { name: /Email/ }));
   assert.equal(saved.length, 1);

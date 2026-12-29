@@ -33,10 +33,10 @@ test('late orders carry missed pickup and delivery chips under the order number;
     pricingInput: { ...input, scheduledAt: '2026-11-27T18:00:00Z', stops } };
   const fine = { ...INITIAL_JOBS[1], id: 'fine-order', jobNumber: '#9802', status: 'no_driver' as const, lifecycleStatus: 'NEW' as const, assignedDriverId: undefined, pricingInput: undefined, stopsCount: 4 };
   render(React.createElement(JobsPage, { jobs: [late, fine], drivers: INITIAL_DRIVERS, onSelectJob: noop, onUpdateJob: noop, onCreateJob: noop, onNotification: noop }));
-  const rows = Array.from(screen.getByRole('table', { name: 'Orders' }).querySelectorAll('tbody tr')) as HTMLElement[];
+  const rows = Array.from(screen.getByRole('table', { name: 'Loads' }).querySelectorAll('tbody tr')) as HTMLElement[];
   const [lateRow, fineRow] = ['#9801', '#9802'].map(number => rows.find(row => row.textContent?.includes(number))!);
   const cells = lateRow.querySelectorAll('td');
-  const status = cells[0] as HTMLElement, schedule = cells[3] as HTMLElement;
+  const status = cells[0] as HTMLElement, schedule = cells[1] as HTMLElement;
   assert.deepEqual(['Pickup missed', 'Delivery missed'].map(label => within(status).getByText(label).getAttribute('title')), ['Pickup window ended Nov 27, 12:00 PM MST; no pickup recorded.', 'Delivery deadline Nov 27, 4:00 PM MST passed; not delivered.']);
   assert.ok(within(status).getByText('No driver'));
   assert.equal(within(status).queryByText('Operational risk'), null, 'The missed chips already say what the operational alerts report');
@@ -48,7 +48,7 @@ test('late orders carry missed pickup and delivery chips under the order number;
   assert.equal(within(schedule).getByTitle('Pickup').textContent, full('2026-11-27T18:00:00Z'));
   assert.equal(within(schedule).getByTitle('Delivery').textContent, `by ${full('2026-11-27T23:00:00Z')}`, 'Delivery shows its date and time like the pickup');
   assert.equal(document.body.textContent?.includes('stops on manifest'), false);
-  assert.ok(within(fineRow.querySelectorAll('td')[2] as HTMLElement).getByText('+2 more stops'));
+  assert.ok(within(fineRow.querySelectorAll('td')[1] as HTMLElement).getByText('+2 more stops'));
   assert.equal(within(fineRow.querySelectorAll('td')[0] as HTMLElement).queryByText(/missed/), null);
 });
 
@@ -57,19 +57,19 @@ test('order details dismiss through the header X without redundant Close or comp
   const done = { ...INITIAL_JOBS[0], id: 'completed-order', jobNumber: '#9901', priority: 'URGENT' as const, status: 'completed' as const, lifecycleStatus: 'COMPLETED' as const };
   const open = { ...INITIAL_JOBS[1], id: 'open-order', jobNumber: '#9902', status: 'no_driver' as const, lifecycleStatus: 'NEW' as const, assignedDriverId: undefined };
   render(React.createElement(JobsPage, { jobs: [done, open], drivers: INITIAL_DRIVERS, onSelectJob: noop, onUpdateJob: noop, onCreateJob: noop, onNotification: noop }));
-  const table = screen.getByRole('table', { name: 'Orders' });
+  const table = screen.getByRole('table', { name: 'Loads' });
   const rows = table.querySelectorAll('tbody tr');
   const completed = Array.from(rows).find(row => row.textContent?.includes('#9901'))!;
   const pending = Array.from(rows).find(row => row.textContent?.includes('#9902'))!;
   assert.equal(within(completed as HTMLElement).queryByTitle('Locate on Monitor'), null);
   assert.ok(within(pending as HTMLElement).getByTitle('Locate on Monitor'));
-  await user.click(within(completed as HTMLElement).getByTitle('View full dossier'));
+  await user.click(within(completed as HTMLElement).getByTitle('Open load'));
   const dialog = within(document.querySelector('[data-entity-dialog]') as HTMLElement);
   assert.equal(dialog.queryByText('Priority'), null);
   assert.equal(dialog.queryByRole('button', { name: 'Locate on Monitor' }), null);
   assert.equal(dialog.queryByRole('button', { name: /^Close$/ }), null);
   await user.click(dialog.getByRole('button', { name: 'Close dialog' }));
-  await user.click(within(pending as HTMLElement).getByTitle('View full dossier'));
+  await user.click(within(pending as HTMLElement).getByTitle('Open load'));
   assert.ok(within(document.querySelector('[data-entity-dialog]') as HTMLElement).getByRole('button', { name: 'Locate on Monitor' }));
   assert.equal(within(document.querySelector('[data-entity-dialog]') as HTMLElement).queryByRole('button', { name: /^Close$/ }), null);
 });
@@ -83,19 +83,20 @@ test('vehicle list first column displays public ID with only year underneath', (
   assert.deepEqual(Array.from(cells[1].children).map(child => child.textContent), ['DDV-V14', '-']);
 });
 const scenarios = [
-  { name: 'Orders', view: () => React.createElement(JobsPage, { jobs: INITIAL_JOBS, drivers: INITIAL_DRIVERS, onSelectJob: noop, onUpdateJob: noop, onCreateJob: noop, onNotification: noop }), total: () => INITIAL_JOBS.length },
+  { name: 'Loads', view: () => React.createElement(JobsPage, { jobs: INITIAL_JOBS, drivers: INITIAL_DRIVERS, onSelectJob: noop, onUpdateJob: noop, onCreateJob: noop, onNotification: noop }), total: () => INITIAL_JOBS.length },
   { name: 'Drivers', view: () => React.createElement(DriversPage, { jobs: INITIAL_JOBS, drivers: INITIAL_DRIVERS, onSelectDriver: noop, onCreateDriver: noop, onUpdateDriver: noop, onNotification: noop }), total: () => INITIAL_DRIVERS.length },
-  { name: 'Shippers', view: () => React.createElement(CustomersPage, { jobs: INITIAL_JOBS }), total: () => loadCustomers().length },
+  { name: 'Carriers', view: () => React.createElement(CustomersPage, { jobs: INITIAL_JOBS }), total: () => loadCustomers().length },
   { name: 'Vehicles', view: () => React.createElement(VehiclesPage, { drivers: INITIAL_DRIVERS, onNotification: noop }), total: () => loadVehicles().length },
 ];
 for (const scenario of scenarios) test(`${scenario.name} summary stays accurate while search filters and restores the table`, async () => {
   const user = userEvent.setup({ document });
   const total = scenario.total();
   render(scenario.view());
-  if (scenario.name === 'Orders') assert.ok(screen.getByRole('columnheader', { name: 'Pickup → delivery' }));
+  if (scenario.name === 'Loads') assert.ok(screen.getByRole('columnheader', { name: 'Pickup → delivery' }));
   const summary = screen.getByLabelText(`${scenario.name} summary`);
   assert.equal(summary.tagName, 'DL');
-  assert.equal(within(summary).getByText('Total').closest('dt')!.nextElementSibling!.textContent, total.toLocaleString());
+  if (scenario.name === 'Loads') assert.ok(screen.getByRole('button', { name: `All (${total})` }));
+  else assert.equal(within(summary).getByText('Total').closest('dt')!.nextElementSibling!.textContent, total.toLocaleString());
   const totals = summary.textContent;
   const rowCount = screen.getByRole('table', { name: scenario.name }).querySelectorAll('tbody tr').length;
   assert.ok(rowCount > 0);
@@ -134,9 +135,9 @@ test('Analytics replaces export and order table with a date-filtered activity ch
   assert.equal(document.querySelectorAll('section[aria-label]').length, 3);
   assert.ok(screen.getByRole('region', { name: 'Order sources' }));
   assert.equal(screen.queryByText(/billing|revenue|surcharge/i), null);
-  const activity = screen.getByRole('region', { name: 'Orders, drivers & shippers' });
+  const activity = screen.getByRole('region', { name: 'Orders, drivers & carriers' });
   assert.ok(within(activity).getByText('Drivers'));
-  assert.ok(within(activity).getByText('Shippers'));
+  assert.ok(within(activity).getByText('Carriers'));
   assert.equal(screen.queryByRole('button', { name: 'Export CSV' }), null);
   assert.equal(screen.queryByRole('table', { name: 'Analytics orders' }), null);
   assert.equal(screen.queryByRole('searchbox'), null);
@@ -174,25 +175,24 @@ test('Orders date menu filters scheduled rows and resets with other filters', as
   render(React.createElement(JobsPage, { jobs, drivers: INITIAL_DRIVERS, onSelectJob: noop, onUpdateJob: noop, onCreateJob: noop, onNotification: noop }));
   const trigger = screen.getByRole('button', { name: /^Filter orders by date:/ });
   assert.ok(document.querySelector('.app-list-filters')?.contains(trigger));
-  assert.equal(screen.getByRole('banner').querySelectorAll('button').length, 2);
-  assert.ok(screen.getByRole('button', { name: 'New quote' }));
+  assert.equal(screen.getByRole('banner').querySelectorAll('button').length, 1);
+  assert.ok(screen.getByRole('button', { name: 'New load' }));
+  assert.equal(screen.queryByRole('button', { name: 'New quote' }), null);
   assert.equal(screen.queryByRole('button', { name: 'Unassigned' }), null);
-  await user.click(screen.getByRole('combobox', { name: 'Filter by order status' }));
-  assert.ok(screen.getByRole('option', { name: 'New' }));
-  await user.keyboard('{Escape}');
+  assert.deepEqual(within(screen.getByRole('group', { name: 'Load stage' })).getAllByRole('button').map(node => node.textContent), ['All (3)', 'Not dispatched', 'Dispatched', 'On the road', 'Delivered', 'Attention']);
   assert.equal(screen.queryByRole('button', { name: 'Export Manifest' }), null);
-  assert.equal(screen.getByRole('table', { name: 'Orders' }).querySelectorAll('tbody tr').length, 3);
+  assert.equal(screen.getByRole('table', { name: 'Loads' }).querySelectorAll('tbody tr').length, 3);
   await user.click(trigger);
   await user.click(screen.getByRole('button', { name: 'Today' }));
-  assert.equal(screen.getByRole('table', { name: 'Orders' }).querySelectorAll('tbody tr').length, 1);
+  assert.equal(screen.getByRole('table', { name: 'Loads' }).querySelectorAll('tbody tr').length, 1);
   assert.ok(screen.getByText('#9101'));
   await user.click(trigger);
   await user.click(screen.getByRole('button', { name: 'Tomorrow' }));
-  assert.equal(screen.getByRole('table', { name: 'Orders' }).querySelectorAll('tbody tr').length, 1);
+  assert.equal(screen.getByRole('table', { name: 'Loads' }).querySelectorAll('tbody tr').length, 1);
   assert.ok(screen.getByText('#9102'));
   await user.click(trigger);
   await user.click(screen.getByRole('button', { name: 'All dates' }));
-  assert.equal(screen.getByRole('table', { name: 'Orders' }).querySelectorAll('tbody tr').length, 3);
+  assert.equal(screen.getByRole('table', { name: 'Loads' }).querySelectorAll('tbody tr').length, 3);
 });
 
 test('drivers without photos show a first-letter avatar in the list and details', async () => {
@@ -228,7 +228,7 @@ test('shipper details retains contact links, linked orders, notes and Details-on
   assert.ok(within(dialog).getByRole('button', { name: 'Edit' }));
   await user.click(within(dialog).getByRole('tab', { name: 'Orders' }));
   assert.equal(within(dialog).queryByRole('button', { name: 'Edit' }), null);
-  const summary = within(dialog).getByLabelText('Shipper order summary');
+  const summary = within(dialog).getByLabelText('Carrier order summary');
   assert.match(summary.textContent ?? '', /Total volume\s*2/);
   assert.match(summary.textContent ?? '', /Active on road\s*1/);
   const history = within(dialog).getByRole('region', { name: 'Order history' });
@@ -238,8 +238,8 @@ test('shipper details retains contact links, linked orders, notes and Details-on
   assert.deepEqual(selected, ['#SHIP-1']);
   await user.click(within(dialog).getByRole('tab', { name: 'Details' }));
   await user.click(within(dialog).getByRole('button', { name: 'Edit' }));
-  assert.ok(screen.getByRole('heading', { name: 'Edit shipper' }));
-  assert.equal((screen.getByLabelText('Shipper name') as HTMLInputElement).value, shipper.name);
+  assert.ok(screen.getByRole('heading', { name: 'Edit carrier' }));
+  assert.equal((screen.getByLabelText('Carrier name') as HTMLInputElement).value, shipper.name);
 });
 
 test('shipper details keeps on-hold status explicit, handles empty history and closes with Escape', async () => {
@@ -272,13 +272,14 @@ test('shipper list supports keyboard details, status filtering and named edit ac
   assert.equal(document.activeElement, name);
   await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
   await user.click(screen.getByRole('option', { name: 'On hold' }));
-  const table = screen.getByRole('table', { name: 'Shippers' });
+  const table = screen.getByRole('table', { name: 'Carriers' });
   assert.equal(table.querySelectorAll('tbody tr').length, 1);
   assert.equal(within(table).queryByRole('button', { name: active.name }), null);
-  assert.ok(within(table).getByRole('button', { name: `Delete ${held.name}` }));
-  await user.click(within(table).getByRole('button', { name: `Edit ${held.name}` }));
-  assert.ok(screen.getByRole('dialog', { name: 'Edit shipper' }));
-  assert.equal((screen.getByLabelText('Shipper name') as HTMLInputElement).value, held.name);
+  assert.equal(within(table).queryByRole('button', { name: `Delete ${held.name}` }), null);
+  await user.click(within(table).getByRole('button', { name: `Open ${held.name} details` }));
+  await user.click(screen.getByRole('button', { name: 'Edit' }));
+  assert.ok(screen.getByRole('dialog', { name: 'Edit carrier' }));
+  assert.equal((screen.getByLabelText('Carrier name') as HTMLInputElement).value, held.name);
 });
 
 test('Locate on Monitor lives in Vehicle details (for active vehicles) and not in Driver details', async () => {

@@ -28,7 +28,7 @@ try {
   await result(await post(owner, '/api/v1/platform/organizations', { name: 'Duplicate email', slug: `other-${slug}`, admin_login: email, password }), 409);
   for (const [role, apiRole, accountPassword, suffix] of [
     ['Dispatcher', 'DISPATCHER', password, '/'],
-    ['Shipper', 'SHIPPER', shipper.initial_password, '/shipper'],
+    ['Carrier', 'SHIPPER', shipper.initial_password, '/shipper'],
     ['Driver', 'DRIVER', driver.initial_password, '/driver'],
   ]) {
     const context = await browser.newContext();

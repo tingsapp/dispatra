@@ -17,7 +17,7 @@ import type { Notify } from '../ui/popupFeedback';
 
 const typeCode = (name: string) => `${name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40) || 'VEHICLE'}_${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
-export function VehicleTypesSection({ onNotification, onChanged }: { onNotification?: Notify; onChanged?: () => void }) {
+export function VehicleTypesSection({ onNotification, onChanged, freight = false }: { onNotification?: Notify; onChanged?: () => void; freight?: boolean }) {
   const slug = companySlugForCurrentPath();
   const queryClient = useQueryClient();
   const catalogQuery = useQuery({ queryKey: ['operations', slug, 'catalog'], queryFn: () => allOperations.catalog(slug!), enabled: !!slug });
@@ -53,11 +53,11 @@ export function VehicleTypesSection({ onNotification, onChanged }: { onNotificat
     } catch (error) { onNotification?.(error instanceof Error ? error.message : `Could not delete ${type.name}.`, 'error'); }
   };
   const dimension = (cm?: number) => cm == null ? '-' : Number(toDisplayDimension(cm, units).toFixed(1)).toString();
-  return <section aria-label="Vehicle types" className="space-y-4">
+  return <section aria-label={freight ? 'Equipment' : 'Vehicle types'} className="space-y-4">
     {slug && catalogQuery.isPending && <p role="status" className="text-sm text-slate-500">Loading vehicle types…</p>}
     {slug && catalogQuery.error && <p role="alert" className="text-sm text-rose-700">{catalogQuery.error.message}</p>}
-    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="app-section-title text-slate-900">Vehicle types</h2><p className="text-xs text-slate-500 mt-1">Offered when registering or editing a vehicle.</p></div>
-      <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0"><Plus className="w-3.5 h-3.5" />Add vehicle type</button></div>
+    <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="app-section-title text-slate-900">{freight ? 'Equipment' : 'Vehicle types'}</h2><p className="text-xs text-slate-500 mt-1">{freight ? 'Trailer and truck types offered for your carriers’ trucks and on each load.' : 'Offered when registering or editing a vehicle.'}</p></div>
+      <button type="button" onClick={() => setEditing(null)} className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white shrink-0"><Plus className="w-3.5 h-3.5" />{freight ? 'Add equipment' : 'Add vehicle type'}</button></div>
     <div className="app-table-shell overflow-x-auto rounded-xl border border-slate-200 bg-white"><table className="app-table w-full min-w-[700px] text-left text-xs"><thead className="bg-slate-50 text-slate-500"><tr>
       <th className="px-4 py-3 font-medium">Name</th><th className="px-4 py-3 font-medium">Load sizes</th><th className="px-4 py-3 font-medium">Max payload ({units.weightUnit})</th><th className="px-4 py-3 font-medium">Pallet capacity</th>
       <th className="px-4 py-3 font-medium">Cargo L × W × H ({units.dimensionUnit})</th><th className="px-4 py-3 font-medium">Surcharge</th><th className="px-4 py-3 font-medium">Action</th>

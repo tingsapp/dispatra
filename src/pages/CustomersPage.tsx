@@ -17,9 +17,9 @@ Package,
 CirclePause,
 Building2,
 Edit2,
+Ellipsis,
 ExternalLink,
-Plus,
-Trash2
+Plus
 } from 'lucide-react';
 import React,{ useEffect,useMemo,useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -42,6 +42,9 @@ import { ContactInput } from '../components/ui/ContactInput';
 import { formatPhone, phoneHref } from '../lib/phone';
 import { loadDrivers } from '../lib/driverStorage';
 import { DirectoryPasswordForm } from '../components/entities/DirectoryPasswordForm';
+import { CarrierForm } from '../freight/CarrierForm';
+import { api } from '../portal/api';
+import { companySettingsKey } from '../portal/WorkspaceAccount';
 import type { Notify } from '../components/ui/popupFeedback';
 
 interface CustomersPageProps {
@@ -53,6 +56,10 @@ interface CustomersPageProps {
   openCustomerId?: string;
   onOpenHandled?: () => void;
   onSelectJob?: (jobNumber: string) => void;
+  /** Freight desk: a row opens the carrier file instead of the details dialog. */
+  onOpenCarrier?: (carrier: Customer) => void;
+  /** Freight desk: open this carrier's edit form once the list has loaded. */
+  editCustomerId?: string | null;
 }
 
 export const CustomersPage: React.FC<CustomersPageProps> = ({
@@ -60,13 +67,20 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   jobs = [],
   onNotification,
   onSelectJob,
-  openCustomerId, onOpenHandled
+  openCustomerId, onOpenHandled, onOpenCarrier, editCustomerId
 }) => {
   const slug = companySlugForCurrentPath();
   const queryClient = useQueryClient();
   const shipperQuery = useQuery({ queryKey: ['operations', slug, 'shippers'], queryFn: () => allOperations.shippers(slug!), enabled: !!slug });
+  const companyQuery = useQuery({ queryKey: companySettingsKey(slug ?? ''), queryFn: () => api.companySettings(slug!), enabled: !!slug });
   const ratesQuery = useQuery({ queryKey: ['operations', slug, 'rates'], queryFn: () => allOperations.rates(slug!), enabled: !!slug });
   const driverQuery = useQuery({ queryKey: ['operations', slug, 'drivers'], queryFn: () => allOperations.drivers(slug!), enabled: !!slug });
+  const vehicleQuery = useQuery({ queryKey: ['operations', slug, 'vehicles'], queryFn: () => allOperations.vehicles(slug!), enabled: !!slug });
+  // Freight: every carrier owns its drivers and trucks.
+  const fleetOf = (carrierId: string) => ({
+    drivers: (driverQuery.data ?? []).filter(row => row.carrier_id === carrierId && !row.archived_at).map(row => row.name),
+    trucks: (vehicleQuery.data ?? []).filter(row => row.carrier_id === carrierId && !row.archived_at).map(row => String(row.data.unit_number || row.number)),
+  });
   const [localDrivers] = useState(() => slug ? [] : loadDrivers([]));
   const driverOptions = slug ? (driverQuery.data ?? []).filter(d => d.active && !d.archived_at).map(d => ({ value: d.id, label: `${d.name} (${d.number})` }))
     : localDrivers.filter(d => d.accountStatus !== 'INACTIVE').map(d => ({ value: d.id, label: `${d.name} (${d.driverNumber ?? d.id})` }));
@@ -101,6 +115,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
     const record = customers.find(row => row.id === openCustomerId);
     if (record) { setSelectedCustomerForView(record); onOpenHandled?.(); }
   }, [openCustomerId, customers, onOpenHandled]);
+  const view = (customer: Customer) => onOpenCarrier ? onOpenCarrier(customer) : setSelectedCustomerForView(customer);
 
   // Form state
   const [formData, setFormData] = useState<Partial<Customer>>({
@@ -146,7 +161,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   }, [customers, searchQuery, statusFilter]);
 
   const activeOrderCount = (id: string) => jobs.filter(j => j.customerId === id && j.status !== 'completed').length;
-  const persistCustomers = (next: Customer[]) => { try { const normalized = next.map(normalizeCustomer); saveCustomers(normalized); setCustomers(normalized); return true; } catch { onNotification?.('Shipper changes could not be saved in this browser.', 'error'); return false; } };
+  const persistCustomers = (next: Customer[]) => { try { const normalized = next.map(normalizeCustomer); saveCustomers(normalized); setCustomers(normalized); return true; } catch { onNotification?.('Carrier changes could not be saved in this browser.', 'error'); return false; } };
 
   // Statistics
   const stats = useMemo(() => {
@@ -191,7 +206,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
     return handleSaveCustomerAction.run(async () => {
     e.preventDefault();
     if (!formData.name?.trim()) {
-      onNotification?.('Shipper name is required.');
+      onNotification?.('Carrier name is required.');
       return;
     }
 
@@ -207,8 +222,8 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
         await queryClient.invalidateQueries({ queryKey: ['operations', slug, 'shippers'] });
         setIsModalOpen(false);
         if (saved.initial_password) setInitialCredential({ name: saved.name, email: saved.email, password: saved.initial_password });
-        else onNotification?.(`Saved shipper "${saved.name}".`, 'success');
-      } catch (error) { onNotification?.(error instanceof Error ? error.message : 'Could not save shipper.', 'error'); }
+        else onNotification?.(`Saved carrier "${saved.name}".`, 'success');
+      } catch (error) { onNotification?.(error instanceof Error ? error.message : 'Could not save carrier.', 'error'); }
       return;
     }
 
@@ -217,7 +232,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
     const contactName = formData.customerType === 'INDIVIDUAL' ? formData.name.trim()
       : editingCustomer?.contactName && editingCustomer.contactName !== editingCustomer.name ? editingCustomer.contactName : formData.name.trim();
     const errors = validateCustomer({ ...formData, code }, customers, editingCustomer?.id);
-    if (errors.length) { onNotification?.(errors.join(" ").replace(/Customer/g, "Shipper"), 'warning'); return; }
+    if (errors.length) { onNotification?.(errors.join(" ").replace(/Customer/g, "Carrier"), 'warning'); return; }
     if (editingCustomer) {
       // Update
       const updated = customers.map((c) =>
@@ -234,7 +249,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
           : c
       );
       if (!persistCustomers(updated)) return;
-      onNotification?.(`Updated shipper "${formData.name}".`);
+      onNotification?.(`Updated carrier "${formData.name}".`);
     } else {
       // Add
       const newCustomer: Customer = {
@@ -265,7 +280,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
       };
       const updated = [newCustomer, ...customers];
       if (!persistCustomers(updated)) return;
-      onNotification?.(`Added shipper "${newCustomer.name}".`);
+      onNotification?.(`Added carrier "${newCustomer.name}".`);
     }
 
     setIsModalOpen(false);
@@ -275,12 +290,12 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
 
   const handleDeleteCustomer = async (id: string, name: string) => {
     const linked = jobs.filter(j => j.customerId === id).length;
-    if (!(await confirmDialog({ title: `Delete shipper "${name}"?`, message: linked ? `${linked} order${linked === 1 ? '' : 's'} reference this shipper; they keep their saved details but lose the link. This cannot be undone.` : 'This removes the shipper account and its saved details. This cannot be undone.', confirmLabel: 'Delete shipper', tone: 'danger' }))) return;
+    if (!(await confirmDialog({ title: `Delete carrier "${name}"?`, message: linked ? `${linked} order${linked === 1 ? '' : 's'} reference this carrier; they keep their saved details but lose the link. This cannot be undone.` : 'This removes the carrier account and its saved details. This cannot be undone.', confirmLabel: 'Delete carrier', tone: 'danger' }))) return;
     if (slug) {
       const record = shipperQuery.data?.find(row => row.id === id);
       if (!record) return;
-      try { await operations.archiveShipper(slug, record); await queryClient.invalidateQueries({ queryKey: ['operations', slug, 'shippers'] }); setSelectedCustomerForView(null); onNotification?.(`Removed shipper "${name}".`, 'success'); }
-      catch (error) { onNotification?.(error instanceof Error ? error.message : 'Could not remove shipper.', 'error'); }
+      try { await operations.archiveShipper(slug, record); await queryClient.invalidateQueries({ queryKey: ['operations', slug, 'shippers'] }); setSelectedCustomerForView(null); onNotification?.(`Removed carrier "${name}".`, 'success'); }
+      catch (error) { onNotification?.(error instanceof Error ? error.message : 'Could not remove carrier.', 'error'); }
       return;
     }
     const updated = customers.filter((c) => c.id !== id);
@@ -288,34 +303,43 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
     if (selectedCustomerForView?.id === id) {
       setSelectedCustomerForView(null);
     }
-    onNotification?.(`Removed shipper "${name}".`, 'success');
+    onNotification?.(`Removed carrier "${name}".`, 'success');
   };
 
-  useEntityDialog(!!selectedCustomerForView || isModalOpen, () => { setSelectedCustomerForView(null); setIsModalOpen(false); });
+  const editedOnce = React.useRef<string | null>(null);
+  useEffect(() => {
+    if (!editCustomerId || editedOnce.current === editCustomerId) return;
+    const record = customers.find(row => row.id === editCustomerId);
+    if (record) { editedOnce.current = editCustomerId; handleOpenEditModal(record); }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editCustomerId, customers]);
+  // One hook per dialog: Edit opened from Details swaps panels, and the new panel needs its own dialog role and focus trap.
+  useEntityDialog(!!selectedCustomerForView && !isModalOpen, () => setSelectedCustomerForView(null));
+  useEntityDialog(isModalOpen, () => setIsModalOpen(false));
 
   return (
     <div className={dialogsOnly ? "contents" : "app-page app-list-page h-full w-full flex flex-col overflow-hidden font-sans"}>
       {/* HEADER BAR */}
       {dialogsOnly && <RecordDialogBoundary open={!!selectedCustomerForView || isModalOpen || !!initialCredential} pending={!!slug && shipperQuery.isPending} error={shipperQuery.error} onRetry={() => shipperQuery.refetch()} onClose={() => onDialogsClose?.()} />}
       {!dialogsOnly && <>
-      <PageHeader title="Shippers" description="Shipper accounts, contacts and the rate card each one is priced on." actions={<>
+      <PageHeader title="Carriers" description="Carriers you dispatch for. Each one signs in with its own carrier account." actions={<>
           <Button
             type="button"
             onClick={handleOpenAddModal}
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>New shipper</span>
+            <span>New carrier</span>
           </Button>
       </>} />
 
       {/* BODY CONTENT */}
       <div className="page-content flex-1 overflow-y-auto py-6 space-y-6">
-        {slug && shipperQuery.isPending && <p role="status" className="text-sm text-slate-500">Loading shippers…</p>}
+        {slug && shipperQuery.isPending && <p role="status" className="text-sm text-slate-500">Loading carriers…</p>}
         {slug && shipperQuery.error && <p role="alert" className="text-sm text-rose-700">{shipperQuery.error.message}</p>}
-        <ListSummary label="Shippers summary" items={[
+        <ListSummary label="Carriers summary" items={[
           { label: 'Total', value: stats.total, icon: Building2 },
-          { label: 'With active orders', value: stats.activeWithJobs, icon: Truck },
-          { label: 'Active orders', value: stats.totalActiveJobs, icon: Package },
+          { label: 'With active loads', value: stats.activeWithJobs, icon: Truck },
+          { label: 'Active loads', value: stats.totalActiveJobs, icon: Package },
           { label: 'On hold', value: stats.onHold, icon: CirclePause },
         ]} />
 
@@ -324,7 +348,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
           <SearchInput className="app-list-search"
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search shippers by name, contact, address, or email..."
+            placeholder="Search carriers by name, contact, address, or email..."
           />
 
           <div className="app-list-filters">
@@ -345,16 +369,16 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
         {/* SHIPPERS TABLE */}
         <div className="app-table-shell overflow-hidden">
           <div className="overflow-x-auto">
-            <table aria-label="Shippers" className="app-table w-full text-left">
+            <table aria-label="Carriers" className="app-table w-full text-left">
               <thead>
                 <tr>
-                  <th scope="col">Shipper</th>
+                  <th scope="col">Carrier</th>
                   <th scope="col">Contact</th>
                   <th scope="col">Address</th>
-                  <th scope="col">Rate cards</th>
-                  <th scope="col" className="text-center">Active orders</th>
+                  <th scope="col">Drivers and trucks</th>
+                  <th scope="col" className="text-center">Active loads</th>
                   <th scope="col" className="text-center">Status</th>
-                  <th scope="col" className="text-right">Actions</th>
+                  <th scope="col" className="text-right">Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -362,7 +386,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                   <tr>
                     <td colSpan={7} className="py-12 text-center text-slate-400">
                       <Building2 className="w-8 h-8 mx-auto mb-2 text-slate-300" />
-                      <p className="font-medium">No shippers found matching your criteria</p>
+                      <p className="font-medium">No carriers found matching your criteria</p>
                       <p className="text-xs mt-1 text-slate-400">Try adjusting your search query or filters</p>
                     </td>
                   </tr>
@@ -371,7 +395,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                     <tr
                       key={customer.id}
                       className="cursor-pointer"
-                      onClick={() => setSelectedCustomerForView(customer)}
+                      onClick={() => view(customer)}
                     >
                       {/* Customer Name & Code */}
                       <td>
@@ -380,7 +404,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                             {customer.name.substring(0, 2).toUpperCase()}
                           </div>
                           <div>
-                            <button type="button" className="text-left font-medium text-slate-900 hover:underline" onClick={event => { event.stopPropagation(); setSelectedCustomerForView(customer); }}>
+                            <button type="button" className="text-left font-medium text-slate-900 hover:underline" onClick={event => { event.stopPropagation(); view(customer); }}>
                               {customer.name}
                             </button>
                             <div className="text-xs text-slate-500">
@@ -401,10 +425,11 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                         <span className="block max-w-xs truncate" title={customer.address}>{customer.address}</span>
                       </td>
 
-                      {/* Rate card */}
-                      <td>
-                        {cardNames(customer) ?? `${defaultCardName} (Default)`}
-                      </td>
+                      {/* Carrier fleet */}
+                      <td>{(() => { const fleet = fleetOf(customer.id); return fleet.drivers.length || fleet.trucks.length ? <>
+                        <div className="font-medium text-slate-900">{fleet.drivers.length} {fleet.drivers.length === 1 ? 'driver' : 'drivers'} · {fleet.trucks.length} {fleet.trucks.length === 1 ? 'truck' : 'trucks'}</div>
+                        <div className="max-w-xs truncate text-xs text-slate-500" title={[...fleet.drivers, ...fleet.trucks].join(', ')}>{[...fleet.drivers, ...fleet.trucks.map(unit => `Truck ${unit}`)].join(' · ')}</div>
+                      </> : <span className="text-slate-400">No drivers yet</span>; })()}</td>
 
                       {/* Active Orders */}
                       <td className="text-center tabular-nums">
@@ -428,28 +453,9 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                         </span>
                       </td>
 
-                      {/* Actions */}
+                      {/* Details */}
                       <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <div className="flex items-center justify-end gap-1">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditModal(customer)}
-                            className="app-icon-button"
-                            title="Edit shipper account"
-                            aria-label={`Edit ${customer.name}`}
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <ActionButton
-                            type="button"
-                            onClick={() => handleDeleteCustomer(customer.id, customer.name)}
-                            className="app-icon-button"
-                            title="Delete shipper account"
-                            aria-label={`Delete ${customer.name}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </ActionButton>
-                        </div>
+                        <button type="button" onClick={() => view(customer)} className="app-icon-button" title="Open details" aria-label={`Open ${customer.name} details`}><Ellipsis className="w-4 h-4" /></button>
                       </td>
                     </tr>
                   ))
@@ -470,7 +476,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             leading={<div className="w-10 h-10 rounded-full bg-slate-100 text-slate-700 font-medium text-sm flex items-center justify-center shrink-0">{selectedCustomerForView.name.substring(0, 2).toUpperCase()}</div>}
             title={selectedCustomerForView.name} description={<span className="font-mono">{selectedCustomerForView.code}</span>} />
           <DialogBody className="app-sections">
-            <Tabs key={selectedCustomerForView.id} label="Shipper information" onActiveChange={setDetailsTab} items={[
+            <Tabs key={selectedCustomerForView.id} label="Carrier information" onActiveChange={setDetailsTab} items={[
               { id: 'details', label: 'Details', content: <>
             <div className="flex flex-wrap items-center gap-2">
               <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium border ${
@@ -521,7 +527,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
 
               </> },
               { id: 'orders', label: 'Orders', content: <>
-            <p aria-label="Shipper order summary" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+            <p aria-label="Carrier order summary" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
               <span>Total volume <strong className="ml-1 font-semibold text-slate-800">{jobs.filter(j => j.customerId === selectedCustomerForView.id).length}</strong></span>
               <span>Active on road <strong className="ml-1 font-semibold text-slate-800">{activeOrderCount(selectedCustomerForView.id)}</strong></span>
             </p>
@@ -554,29 +560,38 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
         </Dialog>
       )}
 
-      {initialCredential && <Dialog size="md" onClose={() => setInitialCredential(null)}><DialogHeader title="Shipper account created" onClose={() => setInitialCredential(null)} /><DialogBody className="space-y-3 text-sm"><p>Give these login details to {initialCredential.name}. The password is shown only once.</p><p><strong>Email:</strong> {initialCredential.email}</p><p><strong>Initial password:</strong> <code>{initialCredential.password}</code></p></DialogBody></Dialog>}
+      {initialCredential && <Dialog size="md" onClose={() => setInitialCredential(null)}><DialogHeader title="Carrier account created" onClose={() => setInitialCredential(null)} /><DialogBody className="space-y-3 text-sm"><p>Give these login details to {initialCredential.name}. The password is shown only once.</p><p><strong>Email:</strong> {initialCredential.email}</p><p><strong>Initial password:</strong> <code>{initialCredential.password}</code></p></DialogBody></Dialog>}
 
       {/* ADD / EDIT SHIPPER MODAL */}
-      {isModalOpen && (
+      {/* Company workspace: the freight carrier form. The browser store keeps the older shipper form. */}
+      {isModalOpen && slug && (!editingCustomer || shipperQuery.data?.some(row => row.id === editingCustomer.id)) && <CarrierForm key={editingCustomer?.id ?? 'new'} slug={slug} carrier={editingCustomer ? shipperQuery.data!.find(row => row.id === editingCustomer.id)! : null}
+        standardFee={companyQuery.data?.data.dispatch_fee_percent ?? null} unit={companyQuery.data?.data.distance_unit === 'mi' ? 'mi' : 'km'}
+        onClose={() => setIsModalOpen(false)} onSaved={(saved, created) => {
+          setIsModalOpen(false);
+          void queryClient.invalidateQueries({ queryKey: ['operations', slug, 'shippers'] });
+          if (created && saved.initial_password) setInitialCredential({ name: saved.name, email: saved.email, password: saved.initial_password });
+          else onNotification?.(`Saved carrier "${saved.name}".`, 'success');
+        }} />}
+      {isModalOpen && !slug && (
         <Dialog size="form" onClose={() => setIsModalOpen(false)}>
-          <DialogHeader onClose={() => setIsModalOpen(false)} title={editingCustomer ? 'Edit shipper' : 'New shipper'} />
+          <DialogHeader onClose={() => setIsModalOpen(false)} title={editingCustomer ? 'Edit carrier' : 'New carrier'} />
           <DialogBody className="space-y-5">
             <form id="shipper-form" onSubmit={handleSaveCustomer} className="space-y-5">
-              <FormSection title="Shipper" description="The email is the portal login and receives quotes and updates.">
-                <label className="block"><span className="app-label">Shipper name</span><input type="text" required placeholder="e.g. Alex Morgan" value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="app-input w-full" /></label>
-                <div><span className="app-label">Shipper type</span><Select aria-label="Shipper type" className="w-full" value={formData.customerType ?? 'BUSINESS'} onValueChange={(v) => setFormData({ ...formData, customerType: v as Customer['customerType'] })} options={[{ value: 'BUSINESS', label: 'Business' }, { value: 'INDIVIDUAL', label: 'Individual' }]} /></div>
+              <FormSection title="Carrier" description="The email is the portal login and receives quotes and updates.">
+                <label className="block"><span className="app-label">Carrier name</span><input type="text" required placeholder="e.g. Alex Morgan" value={formData.name || ''} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="app-input w-full" /></label>
+                <div><span className="app-label">Carrier type</span><Select aria-label="Carrier type" className="w-full" value={formData.customerType ?? 'BUSINESS'} onValueChange={(v) => setFormData({ ...formData, customerType: v as Customer['customerType'] })} options={[{ value: 'BUSINESS', label: 'Business' }, { value: 'INDIVIDUAL', label: 'Individual' }]} /></div>
                 {formData.customerType !== 'INDIVIDUAL' && <label className="block sm:col-span-2"><span className="app-label">Company name</span><input type="text" required placeholder="e.g. Pacific Fresh Logistics" value={formData.legalName || ''} onChange={(e) => setFormData({ ...formData, legalName: e.target.value })} className="app-input w-full" /></label>}
                 <label className="block"><span className="app-label">Phone</span><ContactInput type="tel" placeholder="(604) 555-0100" value={formData.phone || ''} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} className="app-input w-full" /></label>
                 <label className="block"><span className="app-label">Email</span><ContactInput type="email" placeholder="logistics@company.ca" value={formData.email || ''} onChange={(e) => setFormData({ ...formData, email: e.target.value })} className="app-input w-full" required /></label>
-                {editingCustomer && <div><span className="app-label">Status</span><Select aria-label="Shipper status" className="w-full" value={formData.status || 'Active'} onValueChange={(v) => setFormData({ ...formData, status: v as Customer['status'] })} options={[{ value: 'Active', label: 'Active' }, { value: 'On Hold', label: 'On hold' }, { value: 'Inactive', label: 'Inactive' }]} /></div>}
+                {editingCustomer && <div><span className="app-label">Status</span><Select aria-label="Carrier status" className="w-full" value={formData.status || 'Active'} onValueChange={(v) => setFormData({ ...formData, status: v as Customer['status'] })} options={[{ value: 'Active', label: 'Active' }, { value: 'On Hold', label: 'On hold' }, { value: 'Inactive', label: 'Inactive' }]} /></div>}
               </FormSection>
 
-              <FormSection title="Location" description="Default pickup address for this shipper’s orders.">
+              <FormSection title="Location" description="Default pickup address for this carrier’s orders.">
                 <div className="sm:col-span-2"><label htmlFor="shipper-warehouse-address" className="app-label">Warehouse address</label><AddressAutocomplete id="shipper-warehouse-address" aria-label="Warehouse address" placeholder="e.g. 1420 Derwent Way, Delta, BC V3M 6M7" value={formData.address || ''} includeCoordinates onChange={(address, selected) => { setFormData(current => ({ ...current, address })); setWarehouseCoordinates(selected); }} className="app-input w-full" /></div>
               </FormSection>
 
               <FormSection title="Billing" description={chosenCardIds.length > 1 ? 'One rate card per load size. The default prices any other size and can be changed per order.' : 'One rate card per load size. Set a card’s size in Settings → Rate cards.'}>
-                <div className="sm:col-span-2"><span className="app-label">Rate cards</span><MultiSelect aria-label="Shipper rate cards" className="w-full" value={chosenCardIds} onValueChange={(picked) => { const ids = withDefaultCard(pickCards(picked), chosenCardIds[0]); setFormData({ ...formData, rateCardIds: ids, rateCardId: ids[0] ?? null }); }} options={cardGroups} /></div>
+                <div className="sm:col-span-2"><span className="app-label">Rate cards</span><MultiSelect aria-label="Carrier rate cards" className="w-full" value={chosenCardIds} onValueChange={(picked) => { const ids = withDefaultCard(pickCards(picked), chosenCardIds[0]); setFormData({ ...formData, rateCardIds: ids, rateCardId: ids[0] ?? null }); }} options={cardGroups} /></div>
                 {chosenCardIds.length > 1 && <div className="sm:col-span-2"><span className="app-label">Default rate card</span><Select aria-label="Default rate card" className="w-full" value={chosenCardIds[0]} onValueChange={(id) => { const ids = withDefaultCard(chosenCardIds, id); setFormData({ ...formData, rateCardIds: ids, rateCardId: ids[0] ?? null }); }} options={chosenCardIds.map(id => ({ value: id, label: `${cardName(id) ?? defaultCardName} (${cardSize(id)})` }))} /></div>}
               </FormSection>
 
@@ -604,7 +619,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             </form>
             {slug && editingCustomer && <DirectoryPasswordForm key={editingCustomer.id} slug={slug} kind="shipper" record={shipperQuery.data?.find(row => row.id === editingCustomer.id)} />}
           </DialogBody>
-          <DialogFooter><Button loading={handleSaveCustomerAction.pending} type="submit" form="shipper-form">{editingCustomer ? 'Save changes' : 'Create shipper'}</Button></DialogFooter>
+          <DialogFooter><Button loading={handleSaveCustomerAction.pending} type="submit" form="shipper-form">{editingCustomer ? 'Save changes' : 'Create carrier'}</Button></DialogFooter>
         </Dialog>
       )}
     </div>

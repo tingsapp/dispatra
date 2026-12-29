@@ -22,13 +22,13 @@ export function NewChat({ slug, shipperId, onSelect, onClose }: { slug: string; 
       .map(order => ({ id: order.id, name: order.number, description: `Driver · ${order.status.replaceAll('_', ' ').toLowerCase()}`, target: { orderId: order.id, kind: 'DRIVER_SHIPPER' } }))
     : [{ id: 'admin', name: 'Dispatra', description: 'Platform administration', target: { admin: true } },
       ...(drivers.data ?? []).map(row => ({ id: row.id, name: row.name, description: 'Driver', target: { driverId: row.id } })),
-      ...(shippers.data ?? []).map(row => ({ id: row.id, name: row.company_name || row.name, description: 'Shipper', target: { shipperId: row.id } }))];
+      ...(shippers.data ?? []).map(row => ({ id: row.id, name: row.company_name || row.name, description: 'Carrier', target: { shipperId: row.id } }))];
   const filtered = admin ? rows : rows.filter(row => `${row.name} ${row.description}`.toLowerCase().includes(search.toLowerCase()));
   const error = admin ? dispatchers.error : shipperId ? orders.error : drivers.error || shippers.error;
   const pending = admin ? dispatchers.isPending : shipperId ? orders.isPending : drivers.isPending || shippers.isPending;
   return <section className="flex h-full min-h-0 flex-col gap-4 p-5" aria-label={shipperId ? 'New driver chat' : 'New chat'}>
     <div className="flex items-center justify-between gap-2"><h2 className="app-section-title">{shipperId ? 'New driver chat' : 'New chat'}</h2><Button variant="ghost" onClick={onClose}>Back</Button></div>
-    <SearchInput value={search} onChange={setSearch} aria-label="Find a contact" placeholder={admin ? 'Find a dispatcher or company…' : shipperId ? 'Find an order…' : 'Find a driver or shipper…'} className="shrink-0 grow-0" />
+    <SearchInput value={search} onChange={setSearch} aria-label="Find a contact" placeholder={admin ? 'Find a dispatcher or company…' : shipperId ? 'Find an order…' : 'Find a driver or carrier…'} className="shrink-0 grow-0" />
     {pending && <p role="status">{shipperId ? 'Loading orders…' : 'Loading contacts…'}</p>}
     {error && <p role="alert">{shipperId ? 'Orders' : 'Contacts'} could not be loaded. <ActionButton className="underline" onClick={() => admin ? dispatchers.refetch() : shipperId ? orders.refetch() : Promise.all([drivers.refetch(), shippers.refetch()])}>Try again</ActionButton></p>}
     <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto">{filtered.map(row => <li key={row.id}><button type="button" className="w-full rounded-lg p-3 text-left hover:bg-app-hover" onClick={() => onSelect(row.target)}>

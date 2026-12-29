@@ -274,16 +274,16 @@ const AllJobsRosterView: React.FC<OrderMapVisibilityProps & {
 
   return (
     <>
-      <DialogHeader title="Active orders" description={filtered.length === jobs.length ? `${jobs.length} ${jobs.length === 1 ? 'order' : 'orders'}` : `${filtered.length} of ${jobs.length} orders`} onClose={onClose} />
+      <DialogHeader title="Active loads" description={filtered.length === jobs.length ? `${jobs.length} ${jobs.length === 1 ? 'load' : 'loads'}` : `${filtered.length} of ${jobs.length} loads`} onClose={onClose} />
 
       <div className="px-6 pb-3 flex flex-col sm:flex-row items-center gap-2.5 shrink-0">
-        <SearchInput className="flex-1 w-full" value={searchQuery} onChange={setSearchQuery} placeholder="Search orders, shippers or addresses..." />
+        <SearchInput className="flex-1 w-full" value={searchQuery} onChange={setSearchQuery} placeholder="Search loads, carriers or addresses..." />
         <div className="flex items-center gap-1.5 shrink-0 self-start sm:self-auto text-xs">
           {tab('all', `All (${jobs.length})`)}{tab('at_risk', 'At risk')}{tab('on_time', 'On time')}
         </div>
       </div>
 
-      <ul aria-label="Active orders" className="app-dialog-body divide-y divide-slate-100">
+      <ul aria-label="Active loads" className="app-dialog-body divide-y divide-slate-100">
         {filtered.length === 0 && <li className="py-10 text-center text-sm text-slate-500">{jobs.length ? 'No orders match your search or filter.' : 'No active orders.'}</li>}
         {filtered.map((j) => {
           const driver = drivers.find(d => d.id === j.assignedDriverId);

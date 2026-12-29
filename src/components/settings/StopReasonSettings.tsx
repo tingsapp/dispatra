@@ -7,7 +7,7 @@ import { cardClass, fieldClass } from './BillingFields';
 export type ReasonPolicy = components['schemas']['ReasonPolicy'];
 
 const STOPS = [{ value: 'BOTH', label: 'Pickup and drop-off' }, { value: 'PICKUP', label: 'Pickup only' }, { value: 'DROPOFF', label: 'Drop-off only' }];
-const SIDES = [{ value: 'SHIPPER', label: 'Shipper' }, { value: 'CARRIER', label: 'Carrier (us)' }, { value: 'UNDECIDED', label: 'Decide per order' }];
+const SIDES = [{ value: 'SHIPPER', label: 'Carrier' }, { value: 'CARRIER', label: 'Carrier (us)' }, { value: 'UNDECIDED', label: 'Decide per order' }];
 const CHARGES = [{ value: 'AUTO', label: 'Charge automatically' }, { value: 'REVIEW', label: 'Review first' }, { value: 'NEVER', label: 'Don’t charge' }];
 // A new custom reason files as a plain delay; one saved on another base keeps it.
 const CUSTOM_BASE = 'WAITING_FOR_STAFF';

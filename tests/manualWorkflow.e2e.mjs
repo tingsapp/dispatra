@@ -49,7 +49,7 @@ async function select(page, label, option) {
 async function book(page, dispatcher) {
   await page.getByRole('button', {name:/^New order$/i}).click();
   const dialog = page.getByRole('dialog', {name:'New order',exact:true});
-  if (dispatcher) await select(page, 'Shipper', 'Demo Shipper');
+  if (dispatcher) await select(page, 'Carrier', 'Demo Shipper');
   for (let i=0;i<2;i++) {
     const text=address(i?200:100);
     await dialog.getByLabel('Stop address',{exact:true}).nth(i).fill(text);

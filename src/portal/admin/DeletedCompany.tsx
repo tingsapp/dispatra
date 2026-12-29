@@ -43,7 +43,7 @@ function RecoverDialog({ company, onClose }: { company: CompanyDetail; onClose: 
     <form className="flex min-h-0 flex-1 flex-col" onSubmit={event => { event.preventDefault(); recover.mutate({ version: company.version, login_id: login.trim() }); }}>
       <DialogHeader title={`Recover ${company.name}?`} onClose={onClose} closeDisabled={busy} />
       <DialogBody className="space-y-4">
-        <p className="text-sm text-slate-700">The workspace opens again. The dispatcher, shippers and drivers sign in with their old passwords. API keys stay revoked, and a cancelled subscription has to be resumed in Subscriptions.</p>
+        <p className="text-sm text-slate-700">The workspace opens again. The dispatcher, carriers and drivers sign in with their old passwords. API keys stay revoked, and a cancelled subscription has to be resumed in Subscriptions.</p>
         <Field label="Dispatcher email" type="email" required maxLength={254} autoComplete="off" disabled={busy} value={login}
           onChange={event => { setLogin(event.target.value.toLowerCase()); recover.reset(); }} />
         <p className="text-xs text-app-muted">Change it if someone registered this email after the deletion.</p>

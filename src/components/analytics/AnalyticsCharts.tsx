@@ -60,8 +60,8 @@ export function AnalyticsCharts({ data, filter, timeZone }: { data: Analytics; f
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-3xl font-medium tabular-nums tracking-tight text-slate-900">{data.completed_orders.toLocaleString()}</span><span className="mt-1 text-xs text-slate-400">completed</span></div>
       </div>
     </Panel>
-    <Panel className="lg:col-span-8" title="Orders, drivers & shippers" empty={!data.orders}
-      footer={<Legend items={[["Orders", colors.total], ["Drivers", '#000000'], ["Shippers", '#8b5cf6']]} />}>
+    <Panel className="lg:col-span-8" title="Orders, drivers & carriers" empty={!data.orders}
+      footer={<Legend items={[["Orders", colors.total], ["Drivers", '#000000'], ["Carriers", '#8b5cf6']]} />}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <LineChart data={activity} margin={{ top: 8, right: 16, left: -25, bottom: 0 }} accessibilityLayer>
           <CartesianGrid vertical={false} stroke="#f1f5f9" />
@@ -70,7 +70,7 @@ export function AnalyticsCharts({ data, filter, timeZone }: { data: Analytics; f
           <Tooltip content={ChartTooltip} />
           <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="orders" name="Orders" stroke={colors.total} strokeWidth={2.5} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
           <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="drivers" name="Drivers" stroke="#000000" strokeWidth={2} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
-          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="shippers" name="Shippers" stroke="#8b5cf6" strokeWidth={2} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
+          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="shippers" name="Carriers" stroke="#8b5cf6" strokeWidth={2} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
     </Panel>

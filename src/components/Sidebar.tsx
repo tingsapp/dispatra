@@ -3,13 +3,13 @@ import {
   Building2,
   ClipboardList,
   HelpCircle,
+  Handshake,
   MessageSquare,
   Truck,
-  User,
-  Users
+  ReceiptText,
+  User
 } from 'lucide-react';
 import React from 'react';
-import { Switch } from './ui/Switch';
 import { AccountMenu } from './layout/AccountMenu';
 import { SidebarHeader } from './layout/SidebarHeader';
 import { WorkspaceIcon } from './layout/WorkspaceIcon';
@@ -23,6 +23,7 @@ interface SidebarProps {
   unreadMessages?: number;
   ordersAttentionCount?: number;
   ordersAttentionCapped?: boolean;
+  carrierPaperAlerts?: { count: number; urgent: boolean };
   chatEnabled?: boolean;
   loggingOut?: boolean;
   logoutError?: unknown;
@@ -48,6 +49,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   unreadMessages = 0,
   ordersAttentionCount = 0,
   ordersAttentionCapped = false,
+  carrierPaperAlerts = { count: 0, urgent: false },
   chatEnabled = false,
   loggingOut = false,
   logoutError,
@@ -88,10 +90,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
     ...(chatEnabled ? [{ id: 'messages', label: 'Chat', icon: MessageSquare }] : []),
     { id: 'help', label: 'Help', icon: HelpCircle },
   ] : [
-    { id: 'jobs', label: 'Orders', icon: ClipboardList },
-    { id: 'drivers', label: 'Drivers', icon: Users },
-    { id: 'vehicles', label: 'Vehicles', icon: Truck },
-    { id: 'customers', label: 'Shippers', icon: Building2 },
+    { id: 'jobs', label: 'Loads', icon: ClipboardList },
+    { id: 'vehicles', label: 'Trucks', icon: Truck },
+    { id: 'customers', label: 'Carriers', icon: Building2 },
+    { id: 'brokers', label: 'Brokers', icon: Handshake },
+    { id: 'invoices', label: 'Invoices', icon: ReceiptText },
     ...(chatEnabled ? [{ id: 'messages', label: 'Chat', icon: MessageSquare }] : []),
     { id: 'reports', label: 'Analytics', icon: BarChart2 },
   ];
@@ -136,13 +139,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onActionNotification(`Navigated to ${item.label}`);
                   }}
                   aria-current={isActive ? 'page' : undefined}
-                  aria-label={item.id === 'jobs' && ordersAttentionCount ? `Orders, ${ordersAttentionCount}${ordersAttentionCapped ? '+' : ''} need attention` : item.id === 'messages' && unreadMessages ? `Chat, ${unreadMessages} unread` : item.label}
+                  aria-label={item.id === 'jobs' && ordersAttentionCount ? `Loads, ${ordersAttentionCount}${ordersAttentionCapped ? '+' : ''} need attention` : item.id === 'messages' && unreadMessages ? `Chat, ${unreadMessages} unread` : item.id === 'customers' && carrierPaperAlerts.count ? `Carriers, ${carrierPaperAlerts.count} with papers to fix` : item.label}
                   title={collapsed ? item.label : undefined}
                   className="app-nav-item relative"
                 >
                   <WorkspaceIcon label={item.label} fallback={Icon} />
                   <span className={collapsed ? 'sr-only' : undefined}>{item.label}</span>
                   {item.id === 'jobs' && ordersAttentionCount > 0 && <span aria-hidden className={collapsed ? 'absolute right-1 top-1 size-2 rounded-full bg-rose-500' : 'ml-auto rounded-full bg-rose-100 px-1.5 text-xs text-rose-700'}>{!collapsed && `${ordersAttentionCount}${ordersAttentionCapped ? '+' : ''}`}</span>}
+                  {item.id === 'customers' && carrierPaperAlerts.count > 0 && <span aria-hidden title={`${carrierPaperAlerts.count} carrier${carrierPaperAlerts.count === 1 ? '' : 's'} with missing, expired or expiring papers`} className={collapsed ? `absolute right-1 top-1 size-2 rounded-full ${carrierPaperAlerts.urgent ? 'bg-rose-500' : 'bg-amber-500'}` : `ml-auto rounded-full px-1.5 text-xs ${carrierPaperAlerts.urgent ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'}`}>{!collapsed && carrierPaperAlerts.count}</span>}
                   {item.id === 'messages' && unreadMessages > 0 && <span aria-hidden className={collapsed ? 'absolute right-1 top-1 size-2 rounded-full bg-rose-500' : 'ml-auto rounded-full bg-rose-100 px-1.5 text-xs text-rose-700'}>{!collapsed && unreadMessages}</span>}
                 </button>
               );
@@ -158,8 +162,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
             activeTab={activeTab}
             onProfile={() => { setActiveTab('profile'); onOpenProfile?.(); }}
             onPricing={tmsWorkspace ? undefined : () => { if (onOpenPricing) onOpenPricing(); else setActiveTab('rate-cards'); }}
-            onSubscription={() => setActiveTab('subscription')}
-            onIntegration={() => setActiveTab('integrations')}
             onHelp={() => { setActiveTab('help'); onOpenHelp?.(); }}
             onLogout={logout}
             trigger={
@@ -193,19 +195,6 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
 
           <Notice error={logoutError} />
-          <div className={`mt-1 flex items-center py-3 ${collapsed ? 'justify-center' : 'justify-between px-3'}`} title={collapsed ? `Auto dispatch: ${dispatchMode === 'AUTO' ? 'on' : 'off'}` : undefined}>
-            <span className={collapsed ? 'sr-only' : 'text-sm font-normal text-slate-700'}>Auto dispatch</span>
-            <Switch
-              checked={dispatchMode === 'AUTO'}
-              aria-disabled={dispatchModePending}
-              aria-busy={dispatchModePending}
-              aria-label="Auto dispatch"
-              onCheckedChange={checked => {
-                if (dispatchModePending) return;
-                onDispatchModeChange(checked ? 'AUTO' : 'MANUAL');
-              }}
-            />
-          </div>
         </div>
       </aside>
     </div>

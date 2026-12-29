@@ -158,7 +158,7 @@ export function orderToUi(order: Order, shippers: Shipper[], catalog: CatalogIte
     creationSource: order.source, externalReference: order.facts.external_reference,
     status: visualStatus, statusLabel: late ? late.kind === 'LATE_START' ? 'Pickup Missed' : late.deadline ? 'Delivery Missed' : 'Delivery at Risk' : status === 'NEW' ? 'No Driver' : status === 'COMPLETED' ? notDelivered ? 'Not delivered' : 'Completed' : sameDay ? ORDER_LIFECYCLE_LABELS[status] : 'On Time',
     riskText: late?.description ?? order.pricing.review_reason ?? undefined, attention,
-    customerName: shipper?.name ?? 'Unknown shipper', customerPhone: shipper?.phone ?? '', customerEmail: shipper?.email,
+    customerName: shipper?.name ?? 'Unknown carrier', customerPhone: shipper?.phone ?? '', customerEmail: shipper?.email,
     pickupAddress: pickup?.address.text ?? '', dropoffAddress: drop?.address.text ?? '',
     scheduledTime: order.scheduled_at, jobType: service?.data.name ?? (loadSizeLabel(order.facts.load_size) || 'Delivery'), serviceLevel: service?.data.name, sameDay,
     assignedDriverId: assignment?.driver_id, serviceId: order.service_id ?? undefined, customerId: order.shipper_id,
@@ -168,6 +168,7 @@ export function orderToUi(order: Order, shippers: Shipper[], catalog: CatalogIte
     lat: drop?.address.latitude ?? NaN, lng: drop?.address.longitude ?? NaN,
     pricingInput: orderToInput(order), pricing: priceToUi(order.pricing, order.facts, order.created_at, rates.find(rate => rate.id === order.pricing.rate_card_id)),
     createdAt: order.created_at, completedAt: order.completed_at ?? undefined,
+    broker: order.facts.broker ?? null, papers: order.facts.papers, bookingFacts: order.facts,
   };
 }
 

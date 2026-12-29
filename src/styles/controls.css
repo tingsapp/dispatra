@@ -687,8 +687,8 @@ button.app-account-card { border-radius: var(--app-radius-menu-item) !important;
   border-radius: 8px !important;
 }
 
-/* Active orders filters retain their original compact tab corners. */
-[aria-label="Active orders"] [role="tab"] {
+/* Active loads filters retain their original compact tab corners. */
+[aria-label="Active loads"] [role="tab"] {
   border-radius: 8px !important;
 }
 

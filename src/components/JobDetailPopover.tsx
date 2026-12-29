@@ -96,7 +96,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
     id: driver.id, code: driver.driverNumber ?? driver.id.slice(0, 8), name: driver.name,
     avatar: driver.avatar, distance: driver.distance || '-', eta: driver.eta,
     status: driver.status === 'on_route' ? 'on_route' as const : driver.status === 'assigned' ? 'assigned' as const : 'available' as const,
-    unavailableReason: job.pricingInput?.requiredDriverId && driver.id !== job.pricingInput.requiredDriverId ? 'Requires shipper’s assigned driver' : driver.accountStatus === 'INACTIVE' ? 'Inactive account'
+    unavailableReason: job.pricingInput?.requiredDriverId && driver.id !== job.pricingInput.requiredDriverId ? 'Requires carrier’s assigned driver' : driver.accountStatus === 'INACTIVE' ? 'Inactive account'
       : [driver.dutyStatus !== 'ON_DUTY' ? 'Off duty' : '', !driver.currentVehicleId ? 'No vehicle attached' : ''].filter(Boolean).join(' ') || undefined,
   }));
 
@@ -218,10 +218,10 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                 <dt className="text-slate-500">Pickup</dt><dd className="min-w-0" title={pickup?.label ?? job.pickupAddress}><div className="text-slate-800">{when(pickup?.windowStart ?? job.pricingInput?.scheduledAt ?? job.scheduledTime)}</div><div className="text-slate-500 truncate">{street(pickup?.label ?? job.pickupAddress)}</div></dd>
                 <dt className="text-slate-500">Deliver by</dt><dd className="min-w-0" title={drop?.label ?? job.dropoffAddress}>{drop?.windowEnd && <div className="text-slate-800">{when(drop.windowEnd)}</div>}<div className="text-slate-500 truncate">{street(drop?.label ?? job.dropoffAddress)}{dropCount > 1 ? ` +${dropCount - 1}` : ''}</div></dd>
               </dl>
-              <ContactCard label="Shipper" name={job.customerName} phone={job.customerPhone} email={job.customerEmail} onMessage={onMessage && (() => onMessage('DISPATCH_SHIPPER'))} />
+              <ContactCard label="Carrier" name={job.customerName} phone={job.customerPhone} email={job.customerEmail} onMessage={onMessage && (() => onMessage('DISPATCH_SHIPPER'))} />
               {driver
                 ? <ContactCard label="Driver" name={`${driver.name}${driver.driverNumber ? ` · ${driver.driverNumber}` : ''}`} phone={driver.phone} email={driver.email} onMessage={onMessage && (() => onMessage('DISPATCH_DRIVER'))} />
-                : <div className="rounded-xl border border-slate-100 bg-slate-50 p-2.5"><div className="text-slate-500">Driver</div><div className="font-medium text-amber-700">Unassigned</div>{job.pricingInput?.requiredDriverId ? <div className="text-slate-500 mt-0.5">Assigned shipper driver: {job.pricingInput.requiredDriverName ?? drivers.find(d => d.id === job.pricingInput?.requiredDriverId)?.name ?? 'Unavailable'}</div> : requested && <div className="text-slate-500 mt-0.5">Shipper requested {requested.name}</div>}</div>}
+                : <div className="rounded-xl border border-slate-100 bg-slate-50 p-2.5"><div className="text-slate-500">Driver</div><div className="font-medium text-amber-700">Unassigned</div>{job.pricingInput?.requiredDriverId ? <div className="text-slate-500 mt-0.5">Assigned carrier driver: {job.pricingInput.requiredDriverName ?? drivers.find(d => d.id === job.pricingInput?.requiredDriverId)?.name ?? 'Unavailable'}</div> : requested && <div className="text-slate-500 mt-0.5">Carrier requested {requested.name}</div>}</div>}
               {attention.map(item => <p key={item.flag} className="flex items-start gap-1.5 text-amber-800"><AlertTriangle className="w-3.5 h-3.5 shrink-0 mt-px" />{item.detail}</p>)}
 
             </div>

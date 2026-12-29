@@ -40,21 +40,21 @@ test('shipper can upload, save, reload, replace and remove their image through t
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const view = () => <QueryClientProvider client={client}><CustomerProfile slug="acme" /></QueryClientProvider>;
   const mounted = render(view());
-  await screen.findByRole('button', { name: 'Upload shipper avatar or logo' });
-  await user.upload(screen.getByLabelText('Choose shipper avatar or logo'), image);
-  await screen.findByRole('img', { name: 'Shipper avatar or logo' });
+  await screen.findByRole('button', { name: 'Upload carrier avatar or logo' });
+  await user.upload(screen.getByLabelText('Choose carrier avatar or logo'), image);
+  await screen.findByRole('img', { name: 'Carrier avatar or logo' });
   assert.equal(saved.logo_url, ''); // The preview remains a draft until Save.
   await user.click(screen.getByRole('button', { name: 'Save profile' }));
   await waitFor(() => assert.equal(saved.logo_url, logo));
   assert.equal((client.getQueryData(['shipper-profile', 'acme']) as Shipper).logo_url, logo);
   mounted.unmount();
   render(view());
-  assert.equal((await screen.findByRole('img', { name: 'Shipper avatar or logo' })).getAttribute('src'), logo);
-  await user.upload(screen.getByLabelText('Choose shipper avatar or logo'), new File(['jpeg'], 'new.jpg', { type: 'image/jpeg' }));
-  await waitFor(() => assert.match(screen.getByRole('img', { name: 'Shipper avatar or logo' }).getAttribute('src')!, /^data:image\/jpeg/));
+  assert.equal((await screen.findByRole('img', { name: 'Carrier avatar or logo' })).getAttribute('src'), logo);
+  await user.upload(screen.getByLabelText('Choose carrier avatar or logo'), new File(['jpeg'], 'new.jpg', { type: 'image/jpeg' }));
+  await waitFor(() => assert.match(screen.getByRole('img', { name: 'Carrier avatar or logo' }).getAttribute('src')!, /^data:image\/jpeg/));
   await user.click(screen.getByRole('button', { name: 'Save profile' }));
   await waitFor(() => assert.match(saved.logo_url, /^data:image\/jpeg/));
-  await user.click(screen.getByRole('button', { name: 'Remove shipper avatar or logo' }));
+  await user.click(screen.getByRole('button', { name: 'Remove carrier avatar or logo' }));
   await user.click(screen.getByRole('button', { name: 'Save profile' }));
   await waitFor(() => assert.equal(saved.logo_url, ''));
   client.clear();
@@ -77,12 +77,12 @@ test('failed profile save retains the image draft for retry', async () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   render(<QueryClientProvider client={client}><CustomerProfile slug="acme" /></QueryClientProvider>);
   const user = userEvent.setup({ document });
-  await screen.findByRole('button', { name: 'Upload shipper avatar or logo' });
-  await user.upload(screen.getByLabelText('Choose shipper avatar or logo'), image);
-  await screen.findByRole('img', { name: 'Shipper avatar or logo' });
+  await screen.findByRole('button', { name: 'Upload carrier avatar or logo' });
+  await user.upload(screen.getByLabelText('Choose carrier avatar or logo'), image);
+  await screen.findByRole('img', { name: 'Carrier avatar or logo' });
   await user.click(screen.getByRole('button', { name: 'Save profile' }));
   await screen.findByRole('alert');
-  assert.equal(screen.getByRole('img', { name: 'Shipper avatar or logo' }).getAttribute('src'), logo);
+  assert.equal(screen.getByRole('img', { name: 'Carrier avatar or logo' }).getAttribute('src'), logo);
   assert.equal((client.getQueryData(['shipper-profile', 'acme']) as Shipper).logo_url, '');
   client.clear();
 });
@@ -90,9 +90,9 @@ test('failed profile save retains the image draft for retry', async () => {
 test('shipper sidebar shows the saved image and falls back to initials after removal', () => {
   const shell = (logoUrl: string) => <PortalShell company="Acme" login="one@example.com" primary="Profile" icon={ClipboardList} settings={false}
     onHome={() => {}} onSettings={() => {}} onLogout={() => {}} loggingOut={false}
-    account={{ name: 'Shipper One', role: 'Shipper', profileCurrent: true, logoUrl }}>{null}</PortalShell>;
+    account={{ name: 'Shipper One', role: 'Carrier', profileCurrent: true, logoUrl }}>{null}</PortalShell>;
   const view = render(shell(logo));
-  const account = screen.getByRole('button', { name: 'Shipper account' });
+  const account = screen.getByRole('button', { name: 'Carrier account' });
   assert.equal(account.querySelector('img')?.getAttribute('src'), logo);
   view.rerender(shell(''));
   assert.equal(account.querySelector('img'), null);

@@ -18,7 +18,7 @@ const view = (portal: LoginInput['portal'], onLogin: (account: Account) => void 
   React.createElement(LoginPage, { portal, onLogin })));
 
 test('shared login shows role selection and credentials without company selection', () => {
-  for (const [portal, role] of [['dispatch', 'Dispatcher'], ['customer', 'Shipper'], ['driver', 'Driver']] as const) {
+  for (const [portal, role] of [['dispatch', 'Dispatcher'], ['customer', 'Carrier'], ['driver', 'Driver']] as const) {
     view(portal);
     assert.equal(screen.queryByLabelText('Workspace'), null);
     assert.equal(screen.queryByRole('link', { name: 'Change workspace' }), null);
@@ -37,7 +37,7 @@ test('changing roles submits the matching API portal and retains the entered ema
   };
   view('dispatch', account => signedIn.push(account));
   fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'User@Example.com' } });
-  for (const [index, [role, portal]] of ([['Dispatcher', 'dispatch'], ['Shipper', 'customer'], ['Driver', 'driver']] as const).entries()) {
+  for (const [index, [role, portal]] of ([['Dispatcher', 'dispatch'], ['Carrier', 'customer'], ['Driver', 'driver']] as const).entries()) {
     fireEvent.click(screen.getByRole('radio', { name: role }));
     assert.equal(window.location.pathname, '/acme/');
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Example-Password-99' } });
@@ -58,7 +58,7 @@ test('pending sign-in locks role and credential inputs and prevents duplicate re
   fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Example-Password-99' } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
   await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Signing in…' }) as HTMLButtonElement).disabled, true));
-  assert.equal(screen.getByRole('radio', { name: 'Shipper' }).closest('fieldset')?.disabled, true);
+  assert.equal(screen.getByRole('radio', { name: 'Carrier' }).closest('fieldset')?.disabled, true);
   assert.equal(screen.getByLabelText('Password').closest('fieldset')?.disabled, true);
   fireEvent.submit(screen.getByLabelText('Password').closest('form')!);
   assert.equal(calls, 1);

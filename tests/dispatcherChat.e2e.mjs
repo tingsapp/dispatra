@@ -46,11 +46,11 @@ try{for(const admin of [false,true]){
  await page.getByRole('heading',{name:'Conversations',exact:true}).waitFor();
  const checkFilters=async()=>{
   const filters=page.getByLabel('Filter conversations');
-  assert.deepEqual(await filters.locator('button').allTextContents(),admin?['All','Unread']:['All','Drivers','Shippers','D–S','Admin']);
+  assert.deepEqual(await filters.locator('button').allTextContents(),admin?['All','Unread']:['All','Drivers','Carriers','D–S','Admin']);
   const layout=await filters.evaluate(el=>({width:el.clientWidth,scrollWidth:el.scrollWidth,tops:[...el.querySelectorAll('button')].map(button=>button.getBoundingClientRect().top)}));
   assert.equal(new Set(layout.tops).size,1,`${mode} filters stay on one line`);
   assert.ok(layout.scrollWidth<=layout.width,`${mode} filters fit without horizontal scrolling`);
-  if(!admin)assert.equal(await filters.getByRole('button',{name:'Driver–Shipper',exact:true}).getAttribute('title'),'Driver–Shipper');
+  if(!admin)assert.equal(await filters.getByRole('button',{name:'Driver–Carrier',exact:true}).getAttribute('title'),'Driver–Carrier');
  };
  await checkFilters();
  await page.getByRole('button',{name:admin?'Jo Dispatch, 1 unread':'Dana Driver, 1 unread',exact:true}).click();
@@ -58,7 +58,7 @@ try{for(const admin of [false,true]){
  await assertCircularSend(page);
  await page.screenshot({path:`${output}/${mode}-desktop.png`,fullPage:true,animations:'disabled'});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- if(admin){assert.equal(await page.getByRole('button',{name:'Drivers',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Shippers',exact:true}).count(),0);}
+ if(admin){assert.equal(await page.getByRole('button',{name:'Drivers',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'Carriers',exact:true}).count(),0);}
  // Browser fetch is intercepted like every other API request.
  await page.evaluate(()=>fetch('/api/v1/test-new-message'));
  await page.getByRole('button',{name:/New message from.*Open conversation/}).click({timeout:12000});

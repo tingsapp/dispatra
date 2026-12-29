@@ -28,7 +28,7 @@ export function PortalShell({ company, login, primary, icon: Icon, settings, onH
   /** Conversations fill the page below its heading instead of scrolling with it. */
   chat?: boolean;
   /** Dispatcher-style account card with a Profile / Logout menu instead of the plain sign-out control. */
-  account?: { logoUrl?: string; name: string; role: string; profileCurrent: boolean; activeTab?: string; onSettings?: () => void; onSubscription?: () => void; onIntegration?: () => void };
+  account?: { logoUrl?: string; name: string; role: string; profileCurrent: boolean; activeTab?: string; onSettings?: () => void; onSubscription?: () => void; onIntegration?: () => void; onHelp?: () => void; subscriptionLabel?: string };
   navigation?: { label: string; href: string; icon: LucideIcon; current: boolean; badge?: number; badgeLabel?: string }[];
   company: string; login: string; primary: string; icon: LucideIcon; settings: boolean;
   onHome: () => void; onSettings: () => void; onLogout: () => void; loggingOut: boolean; children: ReactNode;
@@ -65,6 +65,7 @@ export function PortalShell({ company, login, primary, icon: Icon, settings, onH
           onPricing={account.onSettings ? () => navigate(account.onSettings!) : undefined}
           onSubscription={account.onSubscription ? () => navigate(account.onSubscription!) : undefined}
           onIntegration={account.onIntegration ? () => navigate(account.onIntegration!) : undefined}
+          onHelp={account.onHelp ? () => navigate(account.onHelp!) : undefined} subscriptionLabel={account.subscriptionLabel}
           onLogout={() => { if (!loggingOut) onLogout(); }}
           trigger={<button type="button" aria-expanded={menuOpen} aria-label={`${account.role} account`} title={`${account.role} account`} className="app-account-card group">
             <span className="overflow-hidden w-8 h-8 rounded-full bg-slate-200 text-slate-700 font-medium text-xs flex items-center justify-center shrink-0 uppercase">{account.logoUrl ? <img src={account.logoUrl} alt="" className="h-full w-full object-contain" /> : initials(account.name)}</span>

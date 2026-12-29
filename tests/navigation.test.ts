@@ -62,12 +62,12 @@ test('navigation updates the URL, avoids duplicate entries, restores Back/Forwar
   click('drivers'); await at('/acme/drivers', 'drivers');
   const length = window.history.length;
   click('drivers'); assert.equal(window.history.length, length);
-  click('vehicles'); await at('/acme/vehicles', 'vehicles');
+  click('vehicles'); await at('/acme/trucks', 'vehicles');
   window.history.back(); await at('/acme/drivers', 'drivers');
   window.history.back(); await at('/acme/orders', 'jobs');
   window.history.forward(); await at('/acme/drivers', 'drivers');
   view.unmount(); render(React.createElement(Navigation)); await at('/acme/drivers', 'drivers');
-  window.history.forward(); await at('/acme/vehicles', 'vehicles');
+  window.history.forward(); await at('/acme/trucks', 'vehicles');
 });
 
 test('sidebar navigation preserves draft and URL on cancel, then leaves on confirmation', async () => {

@@ -11,7 +11,7 @@ import { SearchInput } from '../ui/SearchInput';
 import { ChatThread } from './ChatThread';
 import { NewChat } from './NewChat';
 
-const dispatchLabels: Record<ChatKind, string> = { DISPATCH_DRIVER: 'Driver', DISPATCH_SHIPPER: 'Shipper', DRIVER_SHIPPER: 'Driver–Shipper · Read-only', ADMIN_DISPATCHER: 'Dispatra' };
+const dispatchLabels: Record<ChatKind, string> = { DISPATCH_DRIVER: 'Driver', DISPATCH_SHIPPER: 'Carrier', DRIVER_SHIPPER: 'Driver–Carrier · Read-only', ADMIN_DISPATCHER: 'Dispatra' };
 const shipperLabels: Record<ChatKind, string> = { ...dispatchLabels, DISPATCH_SHIPPER: 'Dispatch', DRIVER_SHIPPER: 'Driver' };
 const wide = () => typeof window.matchMedia === 'function' && window.matchMedia('(min-width: 768px)').matches;
 
@@ -37,7 +37,7 @@ export function ChatWorkspace({ slug, initialTarget, timeZone, onOpenOrder, ship
   const pinnedChannel = useQuery({ queryKey: ['chat', slug, 'pinned', pin?.kind], queryFn: () => resolveChatTarget(slug, pin!.target), enabled: !!pin });
   const filters = admin ? [['all', 'All'], ['unread', 'Unread']]
     : shipperId ? [['DISPATCH_SHIPPER', 'Dispatch'], ['DRIVER_SHIPPER', 'Drivers']]
-    : [['ADMIN_DISPATCHER', 'Dispatra'], ['DISPATCH_SHIPPER', 'Shipper'], ['DISPATCH_DRIVER', 'Driver']];
+    : [['ADMIN_DISPATCHER', 'Dispatra'], ['DISPATCH_SHIPPER', 'Carrier'], ['DISPATCH_DRIVER', 'Driver']];
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState(filters[0][0]);
@@ -67,7 +67,7 @@ export function ChatWorkspace({ slug, initialTarget, timeZone, onOpenOrder, ship
       <div className="space-y-3 border-b border-app-border p-4">
         <div className="flex items-center justify-between"><h2 className="app-section-title">Conversations</h2><Button variant="ghost" size="icon-sm" aria-label={shipperId ? 'New driver chat' : 'New chat'} title={shipperId ? 'New driver chat' : 'New chat'} onClick={() => setCreating(true)}><Plus className="size-4" /></Button></div>
         <SearchInput aria-label="Search conversations" value={search} onChange={setSearch} placeholder={admin ? 'Search dispatchers, companies, messages…' : shipperId ? 'Search drivers, orders, messages…' : 'Search people, orders, messages…'} />
-        <div className="flex flex-nowrap gap-1 overflow-x-auto" aria-label="Filter conversations">{filters.map(([value, label]) => <button key={value} type="button" className="app-tab shrink-0 whitespace-nowrap px-2 py-1 text-xs" aria-label={value === 'DRIVER_SHIPPER' && !shipperId ? 'Driver–Shipper' : undefined} title={value === 'DRIVER_SHIPPER' && !shipperId ? 'Driver–Shipper' : undefined} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>
+        <div className="flex flex-nowrap gap-1 overflow-x-auto" aria-label="Filter conversations">{filters.map(([value, label]) => <button key={value} type="button" className="app-tab shrink-0 whitespace-nowrap px-2 py-1 text-xs" aria-label={value === 'DRIVER_SHIPPER' && !shipperId ? 'Driver–Carrier' : undefined} title={value === 'DRIVER_SHIPPER' && !shipperId ? 'Driver–Carrier' : undefined} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}</div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {inbox.isPending && <p role="status" className="p-5 text-sm text-app-muted">Loading conversations…</p>}

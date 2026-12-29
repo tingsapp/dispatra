@@ -215,11 +215,11 @@ test('dispatcher order message tabs isolate recipients and preserve drafts on th
  chat.channels = async (_slug,id) => {assert.equal(id,'o1');return [row(),row('other',{kind:'DRIVER_SHIPPER',title:'Oversight',can_send:false})];};
  chat.messages = async () => ({messages:[],has_more:false});
  mount(<><OrderDetailsDialog job={job} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => closes++} onReassign={() => {}} /><DispatcherChatPopup slug="acme" /></>);
- assert.deepEqual(screen.getAllByRole('tab').map(tab=>tab.textContent), ['Details', 'Progress updates', 'Message shipper', 'Message driver']);
+ assert.deepEqual(screen.getAllByRole('tab').map(tab=>tab.textContent), ['Details', 'Progress updates', 'Message carrier', 'Message driver']);
  assert.equal(screen.queryByRole('button',{name:'Chat with shipper'}),null);
  assert.equal(screen.queryByRole('button',{name:'Chat with driver'}),null);
  assert.equal(screen.queryByRole('textbox',{name:'Message Fresh Foods'}),null);
- await user.click(screen.getByRole('tab',{name:'Message shipper'}));
+ await user.click(screen.getByRole('tab',{name:'Message carrier'}));
  await user.type(await screen.findByRole('textbox',{name:'Message Fresh Foods'}),'Shipper draft');
  assert.equal(screen.queryByRole('textbox',{name:'Message Dana'}),null);
  await user.click(screen.getByRole('tab',{name:'Message driver'}));
@@ -227,7 +227,7 @@ test('dispatcher order message tabs isolate recipients and preserve drafts on th
  assert.equal(screen.getAllByRole('tablist').length,1);
  assert.equal(screen.queryByRole('textbox',{name:'Message Fresh Foods'}),null);
  assert.equal(location.pathname,'/acme/orders');
- await user.click(screen.getByRole('tab',{name:'Message shipper'}));
+ await user.click(screen.getByRole('tab',{name:'Message carrier'}));
  assert.equal((await screen.findByRole('textbox',{name:'Message Fresh Foods'}) as HTMLTextAreaElement).value,'Shipper draft');
  await user.click(screen.getByRole('tab',{name:'Details'}));
  assert.equal(screen.queryByRole('textbox',{name:'Message Fresh Foods'}),null);
@@ -278,7 +278,7 @@ test('dispatcher tabs are Dispatra, Shipper and Driver, with the Dispatra chat p
  chat.detail=async()=>row(); chat.messages=async()=>({messages:[],has_more:false}); chat.read=async()=>({unread:0});
  mount(<ChatWorkspace slug="acme" />);
  const tabs=within(screen.getByLabelText('Filter conversations'));
- assert.deepEqual(tabs.getAllByRole('button').map(button=>button.textContent),['Dispatra','Shipper','Driver']);
+ assert.deepEqual(tabs.getAllByRole('button').map(button=>button.textContent),['Dispatra','Carrier','Driver']);
  assert.equal(tabs.getByRole('button',{name:'Dispatra'}).getAttribute('aria-pressed'),'true');
  await user.click(await screen.findByRole('button',{name:'Dispatra, always open'}));
  assert.ok(await screen.findByRole('textbox',{name:'Message Dispatra'}));

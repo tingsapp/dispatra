@@ -23,7 +23,7 @@ export function EmailDraftSection({ email, timeZone, actions, showMissing = true
         <h4 className="font-medium">Needed before this can become an order</h4>
         <ul className="mt-1 list-disc pl-5">{missing.map(item => <li key={item}>{item}</li>)}</ul>
       </div>}
-      {email.completion_submitted_at && <p className="text-xs text-slate-600">The shipper has submitted their details for your review.</p>}
+      {email.completion_submitted_at && <p className="text-xs text-slate-600">The carrier has submitted their details for your review.</p>}
       {actions && <div className="flex flex-wrap justify-end gap-2">{actions}</div>}
     </section>
   </div>;
@@ -47,7 +47,7 @@ function EmailMessage({ email, timeZone, className = '', bodyClassName = '' }: {
   if (file !== null) return <div className={`space-y-3 text-sm ${className}`}>
     <dl className="space-y-1 text-xs text-slate-600">
       <div><dt className="inline font-medium">File: </dt><dd className="inline break-words">{file}</dd></div>
-      <div><dt className="inline font-medium">Shipper: </dt><dd className="inline break-words">{email.from_name || email.from_address}</dd></div>
+      <div><dt className="inline font-medium">Carrier: </dt><dd className="inline break-words">{email.from_name || email.from_address}</dd></div>
       <div><dt className="inline font-medium">Uploaded: </dt><dd className="inline">{dateTime(email.received_at, timeZone)}</dd></div>
     </dl>
     <p className="text-slate-700">Uploaded from Orders with Import orders. Each row of the file is read as its own order; rows that need a fix are kept as drafts like this one.</p>

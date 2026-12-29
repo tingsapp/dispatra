@@ -3,7 +3,7 @@ import type { PricingOrderInput } from '../types/pricing';
 
 const SOURCE_LABELS: Record<PricingOrderInput['source'], string> = {
   DISPATCHER: 'Dispatcher created',
-  SHIPPER_PORTAL: 'Shipper created',
+  SHIPPER_PORTAL: 'Carrier created',
   EMAIL: 'Email',
   IMPORT: 'External TMS',
 };

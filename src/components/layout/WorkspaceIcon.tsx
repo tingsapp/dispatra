@@ -1,4 +1,4 @@
-import { createLucideIcon, type LucideIcon } from 'lucide-react';
+import { createLucideIcon, Handshake, type LucideIcon } from 'lucide-react';
 
 // Original, rounded navigation drawings. Keep the same visual weight in every role.
 const Orders = createLucideIcon('WorkspaceOrders', [
@@ -29,9 +29,16 @@ const Chat = createLucideIcon('WorkspaceChat', [
 const Analytics = createLucideIcon('WorkspaceAnalytics', [
   ['path', { d: 'M5 20v-7M12 20V4M19 20V9', key: 'bars' }],
 ]);
+const Invoices = createLucideIcon('WorkspaceInvoices', [
+  ['path', { d: 'M6 3h12a1 1 0 0 1 1 1v17l-3.5-2-3.5 2-3.5-2L5 21V4a1 1 0 0 1 1-1Z', key: 'receipt' }],
+  ['path', { d: 'M9 8h6M9 12h6M9 16h3', key: 'lines' }],
+]);
 
 const navigationIcons: Record<string, LucideIcon> = {
-  Orders, Drivers, Vehicles, Shippers, Companies, Chat, Analytics,
+  Orders, Drivers, Vehicles, Shippers, Companies, Chat, Analytics, Invoices,
+  Loads: Orders, Trucks: Vehicles, Carriers: Companies,
+  // A broker is the party a load is agreed with, so a handshake rather than the shipper parcel.
+  Brokers: Handshake,
 };
 
 export function WorkspaceIcon({ label, fallback: Fallback }: { label: string; fallback: LucideIcon }) {

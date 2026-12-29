@@ -338,14 +338,14 @@ test('shipper create and edit forms have no payment-term controls', async () => 
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   const user = userEvent.setup({ document });
   render(React.createElement(CustomersPage, {}));
-  await user.click(screen.getByRole('button', { name: 'New shipper' }));
+  await user.click(screen.getByRole('button', { name: 'New carrier' }));
   assert.equal(screen.queryByRole('combobox', { name: /payment terms/i }), null);
   assert.equal(screen.queryByText(/payment terms/i), null);
   await user.keyboard('{Escape}');
-  await user.click(screen.getAllByTitle('Edit shipper account')[0]);
+  await user.click(screen.getAllByTitle('Open details')[0]).then(()=>user.click(screen.getByRole('button',{name:'Edit'}))).then(()=>screen.findByRole('dialog',{name:'Edit carrier'}));
   assert.equal(screen.queryByRole('combobox', { name: /payment terms/i }), null);
   assert.equal(screen.queryByText(/payment terms/i), null);
-  assert.ok(screen.getByRole('textbox', { name: 'Shipper name' }));
+  assert.ok(screen.getByRole('textbox', { name: 'Carrier name' }));
 });
 
 test('Preferences save while preserving stored contact details and internal costs', async () => {
@@ -489,9 +489,9 @@ test('customer groups are absent from Pricing tabs and the customer form attache
   const { normalizeCustomer, DEFAULT_SHIPPERS } = await import('../src/lib/customerStorage');
   assert.equal(normalizeCustomer({ ...DEFAULT_SHIPPERS[0], customerGroupId: 'old-group' }).customerGroupId, undefined);
   render(React.createElement(CustomersPage, {}));
-  await user.click(screen.getByRole('button', { name: 'New shipper' }));
+  await user.click(screen.getByRole('button', { name: 'New carrier' }));
   assert.equal(screen.queryByRole('combobox', { name: 'Customer group' }), null);
-  await user.click(screen.getByRole('combobox', { name: 'Shipper rate cards' }));
+  await user.click(screen.getByRole('combobox', { name: 'Carrier rate cards' }));
   assert.deepEqual(screen.getAllByRole('option').map(o => o.textContent), ['No cards for this size yet', 'Contract A · Company default', 'No cards for this size yet']); assert.equal(screen.queryByRole('option', { name: /^Default \(/ }), null);
 });
 
@@ -596,7 +596,7 @@ test('rate cards show a Default badge, can be re-defaulted and deleted from the 
   const archive = screen.getByRole('button', { name: 'Delete' }); assert.ok(archive.compareDocumentPosition(screen.getByLabelText('Minimum charge')) & Node.DOCUMENT_POSITION_PRECEDING);
   let confirmText = ''; window.confirm = message => { confirmText = String(message); return true; };
   await user.click(archive);
-  assert.match(confirmText, /already priced.*unchanged.*No shippers are attached/);
+  assert.match(confirmText, /already priced.*unchanged.*No carriers are attached/);
   assert.equal(list.queryByRole('button', { name: 'Contract A' }), null); assert.equal(loadPricingConfig().rateCards[0].status, 'ARCHIVED');
   assert.equal((screen.getByLabelText('Rate card name') as HTMLInputElement).value, 'Contract B');
   assert.equal(screen.queryByRole('button', { name: 'Delete' }), null);
@@ -691,8 +691,8 @@ test('sidebar brand replaces Monitor navigation and supports logo, wordmark and 
     onActionNotification: noop, dispatchMode: 'AUTO' as const, onDispatchModeChange: noop };
   const view = render(React.createElement(Sidebar, props));
   const navigation = within(screen.getByRole('navigation'));
-  assert.deepEqual(navigation.getAllByRole('button').map(button => button.textContent), ['Orders', 'Drivers', 'Vehicles', 'Shippers', 'Analytics']);
-  await user.click(navigation.getByRole('button', { name: 'Shippers' }));
+  assert.deepEqual(navigation.getAllByRole('button').map(button => button.textContent), ['Orders', 'Drivers', 'Vehicles', 'Carriers', 'Analytics']);
+  await user.click(navigation.getByRole('button', { name: 'Carriers' }));
   await user.click(navigation.getByRole('button', { name: 'Analytics' }));
   assert.deepEqual(visited.splice(0), ['customers', 'reports']);
   const brand = screen.getByRole('button', { name: 'Dispatra, Monitor' });
@@ -737,7 +737,7 @@ test('account menu offers direct Profile and Settings destinations and dismisses
   const trigger = screen.getByTitle('Dispatcher account');
   await user.click(trigger);
   const menu = screen.getByRole('menu', { name: 'Account menu' });
-  assert.deepEqual(within(menu).getAllByRole('menuitem').map(item => item.textContent), ['Profile', 'Settings', 'Subscription', 'Integration', 'Help', 'Logout']);
+  assert.deepEqual(within(menu).getAllByRole('menuitem').map(item => item.textContent), ['Profile', 'Settings', 'Help', 'Logout']);
   await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
   assert.deepEqual(visited, ['rate-cards']);
   assert.equal(screen.queryByRole('menu'), null);
@@ -903,8 +903,8 @@ test('discount moves from every card to shipper creation and editing, and persis
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   const { loadCustomers } = await import('../src/lib/customerStorage');
   render(React.createElement(CustomersPage, {}));
-  await user.click(screen.getByRole('button', { name: 'New shipper' }));
-  await user.type(screen.getByRole('textbox', { name: 'Shipper name' }), 'Discount Shipper');
+  await user.click(screen.getByRole('button', { name: 'New carrier' }));
+  await user.type(screen.getByRole('textbox', { name: 'Carrier name' }), 'Discount Shipper');
   await user.type(screen.getByRole('textbox', { name: 'Company name' }), 'Discount Logistics');
   await user.type(screen.getByRole('textbox', { name: 'Email' }), 'discount@example.ca');
   assert.equal(screen.queryByRole('combobox', { name: 'Discount scope' }), null);
@@ -912,9 +912,9 @@ test('discount moves from every card to shipper creation and editing, and persis
   assert.deepEqual(screen.getAllByRole('option').map(o => o.textContent), ['No discount', 'Percentage', 'Fixed amount']);
   await user.click(screen.getByRole('option', { name: 'Percentage' }));
   await user.clear(screen.getByRole('spinbutton', { name: 'Percentage' })); await user.type(screen.getByRole('spinbutton', { name: 'Percentage' }), '12.5');
-  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create shipper' }));
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Create carrier' }));
   assert.deepEqual(loadCustomers().find(c => c.name === 'Discount Shipper')!.discount, { type: 'PERCENT', value: 12.5, scope: 'TRANSPORT_ONLY' });
-  await user.click(screen.getAllByTitle('Edit shipper account')[0]);
+  await user.click(screen.getAllByTitle('Open details')[0]).then(()=>user.click(screen.getByRole('button',{name:'Edit'}))).then(()=>screen.findByRole('dialog',{name:'Edit carrier'}));
   assert.equal((screen.getByRole('spinbutton', { name: 'Percentage' }) as HTMLInputElement).value, '12.5');
   await select(user, 'Discount type', 'Fixed amount');
   await user.clear(screen.getByRole('spinbutton', { name: 'Amount (excludes tax)' })); await user.type(screen.getByRole('spinbutton', { name: 'Amount (excludes tax)' }), '8');
@@ -1095,18 +1095,18 @@ test('customer create form is flat and minimal; status appears only on edit and 
   const { loadCustomers } = await import('../src/lib/customerStorage');
   const user = userEvent.setup({ document }); const notices: string[] = [];
   render(React.createElement(CustomersPage, { onNotification: (m: string) => notices.push(m) }));
-  await user.click(screen.getByRole('button', { name: 'New shipper' }));
+  await user.click(screen.getByRole('button', { name: 'New carrier' }));
   const dialog = screen.getByRole('dialog');
   assert.equal(dialog.querySelector('details'), null);
   for (const gone of ['Account / Code', 'Account Tier', 'Status', 'Default Accessorials / Requirements', 'Legal name', 'Saved locations & delivery defaults', 'Communication preferences']) assert.equal(within(dialog).queryByText(gone), null, gone);
-  assert.equal(within(dialog).queryByRole('checkbox', { name: /tax exemption/ }), null); assert.equal(within(dialog).queryByRole('combobox', { name: 'Shipper status' }), null);
-  assert.ok(within(dialog).getByRole('combobox', { name: 'Shipper type' })); assert.ok(within(dialog).getByRole('textbox', { name: 'Company name' })); assert.equal(within(dialog).queryByRole('textbox', { name: 'Contact name' }), null); assert.ok(within(dialog).getByText('Pickup & delivery notes'));
-  await user.type(within(dialog).getByRole('textbox', { name: 'Shipper name' }), 'Mo Lee'); await user.type(within(dialog).getByRole('textbox', { name: 'Company name' }), 'Harbour Bakery'); await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'mo@example.ca');
-  await user.click(within(dialog).getByRole('button', { name: 'Create shipper' }));
+  assert.equal(within(dialog).queryByRole('checkbox', { name: /tax exemption/ }), null); assert.equal(within(dialog).queryByRole('combobox', { name: 'Carrier status' }), null);
+  assert.ok(within(dialog).getByRole('combobox', { name: 'Carrier type' })); assert.ok(within(dialog).getByRole('textbox', { name: 'Company name' })); assert.equal(within(dialog).queryByRole('textbox', { name: 'Contact name' }), null); assert.ok(within(dialog).getByText('Pickup & delivery notes'));
+  await user.type(within(dialog).getByRole('textbox', { name: 'Carrier name' }), 'Mo Lee'); await user.type(within(dialog).getByRole('textbox', { name: 'Company name' }), 'Harbour Bakery'); await user.type(within(dialog).getByRole('textbox', { name: 'Email' }), 'mo@example.ca');
+  await user.click(within(dialog).getByRole('button', { name: 'Create carrier' }));
   const created = loadCustomers().find(c => c.name === 'Mo Lee')!;
   assert.match(created.code, /^CUST-\d{4}$/); assert.equal(created.name, 'Mo Lee'); assert.equal(created.legalName, 'Harbour Bakery'); assert.equal(created.contactName, 'Mo Lee'); assert.equal(created.customerType, 'BUSINESS'); assert.equal(created.status, 'Active');
-  await user.click(screen.getAllByTitle('Edit shipper account')[0]);
-  const edit = screen.getByRole('dialog'); assert.ok(within(edit).getByRole('combobox', { name: 'Shipper status' })); assert.equal((within(edit).getByRole('textbox', { name: 'Company name' }) as HTMLInputElement).value, 'Harbour Bakery'); assert.equal(within(edit).queryByRole('textbox', { name: 'Contact name' }), null); assert.equal(within(edit).queryByText('Account / Code'), null);
+  await user.click(screen.getAllByTitle('Open details')[0]).then(()=>user.click(screen.getByRole('button',{name:'Edit'}))).then(()=>screen.findByRole('dialog',{name:'Edit carrier'}));
+  const edit = screen.getByRole('dialog'); assert.ok(within(edit).getByRole('combobox', { name: 'Carrier status' })); assert.equal((within(edit).getByRole('textbox', { name: 'Company name' }) as HTMLInputElement).value, 'Harbour Bakery'); assert.equal(within(edit).queryByRole('textbox', { name: 'Contact name' }), null); assert.equal(within(edit).queryByText('Account / Code'), null);
 });
 
 test('custom confirm dialog replaces the browser confirm: delete, discard-changes guard, Escape and cancel', async () => {

@@ -232,8 +232,8 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
       {/* Shipper, service, vehicle */}
       <div className={sectionClass}>
         <div className="flex items-center justify-between mb-3">
-          <h4 className={sectionTitle}><Building2 className="w-3.5 h-3.5 text-slate-700" /><span>{loadSizes ? sectionName([customerMode === 'rateCard' ? 'Rate card' : customerMode === 'self' ? '' : 'Shipper', 'load', showService ? 'service' : '', showVehicle ? 'vehicle' : ''])
-            : customerMode === 'rateCard' ? 'Rate card & service' : customerMode === 'self' ? showVehicleSelection ? 'Service & vehicle' : 'Service' : showVehicleSelection ? 'Shipper, service & vehicle' : 'Shipper & service'}</span></h4>
+          <h4 className={sectionTitle}><Building2 className="w-3.5 h-3.5 text-slate-700" /><span>{loadSizes ? sectionName([customerMode === 'rateCard' ? 'Rate card' : customerMode === 'self' ? '' : 'Carrier', 'load', showService ? 'service' : '', showVehicle ? 'vehicle' : ''])
+            : customerMode === 'rateCard' ? 'Rate card & service' : customerMode === 'self' ? showVehicleSelection ? 'Service & vehicle' : 'Service' : showVehicleSelection ? 'Carrier, service & vehicle' : 'Carrier & service'}</span></h4>
         </div>
         <div className={`grid grid-cols-1 ${!loadSizes && showVehicleSelection && customerMode !== 'self' ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-3`}>
           {customerMode !== 'self' && <div>
@@ -242,8 +242,8 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
               <Select aria-label="Rate card" className="w-full" value={value.rateCardOverrideId ?? ''} onValueChange={(v) => patch({ customerId: null, rateCardOverrideId: v || null })}
                 options={[{ value: '', label: 'Choose a rate card…' }, ...pricing.rateCards.filter(c => c.status === 'ACTIVE').map(c => c.pricingMethod === 'IMPORTED' ? { value: c.id, label: `${c.name} (external price only)`, disabled: true } : { value: c.id, label: c.name })]} />
             </> : <>
-              <label className={labelClass}>Shipper</label>
-              <Select aria-label="Shipper" className="w-full" value={value.customerId ?? ''} onValueChange={(v) => {
+              <label className={labelClass}>Carrier</label>
+              <Select aria-label="Carrier" className="w-full" value={value.customerId ?? ''} onValueChange={(v) => {
               const chosen = customers.find(c => c.id === v);
               let next = value.source === 'EMAIL' ? { ...value, customerId: v || null, billingCustomerId: null, rateCardOverrideId: null } : applyCustomerDefaults(value, chosen, customer);
               // The shipper's usual load size fills an empty choice; a size the dispatcher picked stays.
@@ -251,7 +251,7 @@ export const OrderPricingForm: React.FC<OrderPricingFormProps> = ({ value, onCha
               if (size) next = withLoadSize(next, size);
               onChange(showStopAddresses ? { ...next, stops: next.stops.map(stop => ({ ...stop, zoneId: zoneForAddress(stop.label ?? '', pricing.zones) })) } : next);
             }}
-              options={[{ value: '', label: 'Choose a shipper…' }, ...customers.filter(c => c.status !== 'Inactive' && c.status !== 'On Hold').map((c) => ({ value: c.id, label: c.name }))]} />
+              options={[{ value: '', label: 'Choose a carrier…' }, ...customers.filter(c => c.status !== 'Inactive' && c.status !== 'On Hold').map((c) => ({ value: c.id, label: c.name }))]} />
             </>}
           </div>}
           {loadSizes && <div>

@@ -6,6 +6,8 @@ export interface AvailabilityPeriod { id: string; start: string; end: string; av
 export interface DriverOperations extends AuditFields {
   /** Optional driver limit; older records inherit the company dispatch default. */
   maxActiveOrders?: number;
+  /** Freight: the carrier this driver drives for; null for the desk's own drivers. */
+  carrierId?: string | null;
   driverNumber?: string; accountStatus?: 'ACTIVE' | 'INACTIVE'; dutyStatus?: 'ON_DUTY' | 'OFF_DUTY'; workStatus?: 'AVAILABLE' | 'BUSY' | 'ON_BREAK';
   /** EMPLOYEE drives a company vehicle; CONTRACTOR is an owner-operator driving their own (still a Vehicles record). Never affects shipper price. */
   employmentType?: 'EMPLOYEE' | 'CONTRACTOR' | 'TEMPORARY'; homeDepotId?: string; serviceAreaIds?: string[]; skills?: string[];

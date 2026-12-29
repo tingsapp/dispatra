@@ -44,6 +44,11 @@ import { useCompanyDay } from './components/monitor/useCompanyDay';
 import { isTodaysOrder } from './components/monitor/todaysPlanData';
 import { loadPricingContext } from './lib/orderPricing';
 import { usePageNavigation } from './lib/usePageNavigation';
+import { BrokersPage } from './freight/BrokersPage';
+import { useCarrierPaperAlerts } from './freight/CarrierDocuments';
+import { CarrierFile, DeskDrivers, DeskTrucks } from './freight/DeskPages';
+import { InvoicesPage } from './freight/InvoicesPage';
+import type { Customer } from './lib/customerStorage';
 import { useSync } from './portal/sync';
 import { CustomersPage } from './pages/CustomersPage';
 import { DriversPage } from './pages/DriversPage';
@@ -80,6 +85,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   const driverQuery = useQuery({ queryKey: ['operations', slug, 'drivers'], queryFn: () => allOperations.drivers(slug), refetchInterval: liveRefresh });
   const vehicleQuery = useQuery({ queryKey: ['operations', slug, 'vehicles'], queryFn: () => allOperations.vehicles(slug) });
   const shipperQuery = useQuery({ queryKey: ['operations', slug, 'shippers'], queryFn: () => allOperations.shippers(slug) });
+  const paperAlerts = useCarrierPaperAlerts(slug, (shipperQuery.data ?? []).filter(row => !row.archived_at).map(row => row.id));
   const catalogQuery = useQuery({ queryKey: ['operations', slug, 'catalog'], queryFn: () => allOperations.catalog(slug) });
   const rateQuery = useQuery({ queryKey: ['operations', slug, 'rates'], queryFn: () => allOperations.rates(slug) });
   const orderQuery = useQuery({ queryKey: ['operations', slug, 'orders'], queryFn: () => allOperations.orders(slug) });
@@ -120,7 +126,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
       nextStop: nextVisit?.stop.address.text ?? 'Not set', routeId: current?.id, ...timing,
       lastUpdate: row.last_seen_at ? dateTime(row.last_seen_at) : 'Not set' };
   });
-  // The map shows only today's orders, matching the Active orders panel.
+  // The map shows only today's orders, matching the Active loads panel.
   const mapOrders = jobs.filter(job => isTodaysMonitorOrder(job, monitorDay, monitorTimeZone) && !hiddenOrderIds.has(job.id));
   const [dossierJob, setDossierJob] = useState<Job | null>(null);
   const review = useMonitorReview(slug, monitorTimeZone);
@@ -322,6 +328,10 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   // Modal dialog triggers
   // Monitor reuses the list pages’ record dialogs while keeping the map mounted.
   const [editJobId, setEditJobId] = useState<string | null>(null);
+  // Freight desk: the open carrier file, and a carrier whose edit form opens on the list.
+  const [carrierFile, setCarrierFile] = useState<Customer | null>(null);
+  const [carrierEditId, setCarrierEditId] = useState<string | null>(null);
+  useEffect(() => { if (activeTab !== 'customers') { setCarrierFile(null); setCarrierEditId(null); } }, [activeTab]);
   const [openDriverId, setOpenDriverId] = useState<string | null>(null);
   const handleOpenJobDossier = (job?: Job) => {
     const target = job || activeJob;
@@ -521,6 +531,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         unreadMessages={unreadMessages}
         ordersAttentionCount={ordersAttentionCount}
         ordersAttentionCapped={ordersAttentionCapped}
+        carrierPaperAlerts={paperAlerts}
         loggingOut={loggingOut}
         logoutError={logoutError}
         activeTab={activeTab}
@@ -562,16 +573,14 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         {<DispatcherChatPopup key={slug} slug={slug} timeZone={settingsQuery.data?.data.time_zone} />}
         {activeTab !== 'monitor' && (activeTab === 'messages' ? (
           <div className="app-page app-list-page flex h-full w-full flex-col overflow-hidden">
-            <PageHeader title="Chat" description="Conversations with your drivers, shippers and Dispatra." actions={<NotificationBell slug={slug} onOpen={row => {
+            <PageHeader title="Chat" description="Conversations with your drivers, carriers and Dispatra." actions={<NotificationBell slug={slug} onOpen={row => {
               if (row.conversation_id) openDispatcherChat({ conversationId: row.conversation_id });
               else if (row.order_id) { const order = jobs.find(job => job.id === row.order_id); if (order) handleOpenJobDossier(order); }
             }} />} />
             <div className="min-h-0 flex-1 pt-6"><div className="page-content h-full"><ChatWorkspace slug={slug} initialTarget={chatTarget} timeZone={settingsQuery.data?.data.time_zone} onOpenOrder={id => { const order = jobs.find(job => job.id === id); if (order) handleOpenJobDossier(order); }} /></div></div>
           </div>
         ) : activeTab === 'rate-cards' ? (
-          <RateCardsPage
-            onNotification={showToast}
-          />
+          <RateCardsPage freight onNotification={showToast} />
         ) : activeTab === 'integrations' ? (
           <IntegrationsPage rates={rateQuery.data ?? []} />
         ) : activeTab === 'subscription' ? (
@@ -582,8 +591,13 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
           <HelpSupportPage
             onNotification={showToast}
           />
+        ) : activeTab === 'customers' && carrierFile ? (
+          <CarrierFile key={carrierFile.id} carrier={carrierFile} jobs={jobs} onBack={() => setCarrierFile(null)}
+            onEdit={() => { setCarrierEditId(carrierFile.id); setCarrierFile(null); }} onOpenLoad={handleOpenJobDossier} />
         ) : activeTab === 'customers' ? (
           <CustomersPage
+            onOpenCarrier={carrier => { setCarrierEditId(null); setCarrierFile(carrier); }}
+            editCustomerId={carrierEditId}
             jobs={jobs}
             onNotification={showToast}
             onSelectJob={number => { const order = jobs.find(job => job.jobNumber === number); if (order) handleOpenJobDossier(order); }}
@@ -598,20 +612,13 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
             onEditHandled={() => setEditJobId(null)}
           />
         ) : activeTab === 'drivers' ? (
-          <DriversPage
-            drivers={drivers}
-            jobs={jobs}
-            onSelectDriver={handleLocateDriverOnMap}
-            onNotification={showToast}
-            openDriverId={openDriverId}
-            onOpenHandled={() => setOpenDriverId(null)}
-          />
+          <DeskDrivers />
         ) : activeTab === 'vehicles' ? (
-          <VehiclesPage
-            drivers={drivers}
-            onLocateVehicle={handleLocateVehicleOnMap}
-            onNotification={showToast}
-          />
+          <DeskTrucks jobs={jobs} />
+        ) : activeTab === 'invoices' ? (
+          <InvoicesPage slug={slug} onOpenSettings={() => setActiveTab('rate-cards')} />
+        ) : activeTab === 'brokers' ? (
+          <BrokersPage jobs={jobs} timeZone={monitorTimeZone} loading={orderQuery.isPending} />
         ) : activeTab === 'reports' ? (
           <Suspense fallback={<p role="status" className="page-content py-10 text-sm text-slate-500">Loading analytics…</p>}><ReportsPage /></Suspense>
         ) : null)}

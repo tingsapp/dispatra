@@ -167,7 +167,7 @@ test('unavailable connector keeps Submit separate from contact help and its X di
 });
 const dispatcher={id:'dispatcher-1',role:'DISPATCHER',login_id:'dispatcher@example.com',display_name:'Dispatcher',tms_workspace:false,organization:{id:'company-1',slug:'acme',name:'Acme',active:true}} as Account;
 function savedSettings(checked:boolean):SettingsView {
- return {id:'settings-1',version:5,created_at:'2026-10-14T00:00:00Z',data:{company_name:'Acme',tms_workspace:checked,contact_name:'Dispatcher',email:'dispatcher@example.com',phone:'6045550188',address:'Saved company address',logo_url:'',currency:'CAD',time_zone:'America/Vancouver',weight_unit:'kg',dimension_unit:'cm',distance_unit:'km',tax_registration_number:'',gst_enabled:true,gst_percent:'5',provincial_enabled:false,provincial_percent:'0',fuel_enabled:true,fuel_percent:'28.5',extra_time_minutes:30,extra_time_amount:'50',stop_reasons_version:2,stop_minutes_small_parcel:10,stop_minutes_ltl:20,stop_minutes_ftl:45,maximum_active_orders:3,quote_validity_days:14,dispatch_mode:'AUTO',spread_work:false,default_service_id:null}};
+ return {id:'settings-1',version:5,created_at:'2026-10-14T00:00:00Z',data:{company_name:'Acme',invoice_week_ends:'SUNDAY',invoice_due_days:7,tms_workspace:checked,contact_name:'Dispatcher',email:'dispatcher@example.com',phone:'6045550188',address:'Saved company address',logo_url:'',currency:'CAD',time_zone:'America/Vancouver',weight_unit:'kg',dimension_unit:'cm',distance_unit:'km',tax_registration_number:'',gst_enabled:true,gst_percent:'5',provincial_enabled:false,provincial_percent:'0',fuel_enabled:true,fuel_percent:'28.5',extra_time_minutes:30,extra_time_amount:'50',stop_reasons_version:2,stop_minutes_small_parcel:10,stop_minutes_ltl:20,stop_minutes_ftl:45,maximum_active_orders:3,quote_validity_days:14,dispatch_mode:'AUTO',spread_work:false,default_service_id:null}};
 }
 function WorkspacePreferences(){
  const workspace=useWorkspaceAccount()!;
@@ -396,7 +396,7 @@ test('saving Profile contact name and company logo updates the mounted authentic
  Object.defineProperty(globalThis,'FileReader',{configurable:true,value:dom.window.FileReader});
  let saved={...savedSettings(false),data:{...savedSettings(false).data,company_name:'Demo',contact_name:'John Smith',logo_url:''}};
  api.companySettings=async()=>saved;
- api.saveCompanySettings=async(_slug,body)=>{saved={...saved,version:saved.version+1,data:{...body.data,gst_percent:String(body.data.gst_percent),provincial_percent:String(body.data.provincial_percent),fuel_percent:String(body.data.fuel_percent),extra_time_amount:String(body.data.extra_time_amount)}};return saved;};
+ api.saveCompanySettings=async(_slug,body)=>{saved={...saved,version:saved.version+1,data:{...body.data,gst_percent:String(body.data.gst_percent),provincial_percent:String(body.data.provincial_percent),fuel_percent:String(body.data.fuel_percent),extra_time_amount:String(body.data.extra_time_amount),dispatch_fee_percent:body.data.dispatch_fee_percent==null?null:String(body.data.dispatch_fee_percent)}};return saved;};
  const user=mount(<WorkspaceAccount account={{...dispatcher,display_name:'John Smith'}}>
   <Sidebar activeTab="profile" isOpen onToggle={()=>{}} setActiveTab={()=>{}} showAccountPopover={false}
    setShowAccountPopover={()=>{}} onActionNotification={()=>{}} dispatchMode="AUTO" onDispatchModeChange={()=>{}} />
@@ -519,4 +519,28 @@ test('Preferences Spread work switch saves the setting with the rest of the sett
  await user.click(screen.getByRole('button',{name:'Save preferences'}));
  await waitFor(()=>assert.equal(writes.length,1));
  assert.equal(writes[0].data.spread_work,true);assert.equal(writes[0].data.dispatch_mode,server.data.dispatch_mode);
+});
+
+test('the freight Dispatch fee tab starts unset, rejects a bad fee, and saves fee and invoice terms', async () => {
+ const {DispatchFeeEditor,dispatchFeeError}=await import('../src/portal/CompanySettingsEditors');
+ assert.equal(dispatchFeeError(''),null); assert.equal(dispatchFeeError('8.5'),null);
+ for (const bad of ['0','51','8.555']) assert.ok(dispatchFeeError(bad),bad);
+ let saved={...savedSettings(false),data:{...savedSettings(false).data,dispatch_fee_percent:null}} as SettingsView;
+ let body:any;
+ api.companySettings=async()=>saved;
+ api.saveCompanySettings=async(_slug,payload)=>{body=payload;saved={...saved,version:saved.version+1,data:{...saved.data,...payload.data,dispatch_fee_percent:payload.data.dispatch_fee_percent==null?null:String(payload.data.dispatch_fee_percent)} as SettingsView['data']};return saved;};
+ const user=mount(<WorkspaceAccount account={dispatcher}><DispatchFeeEditor /></WorkspaceAccount>);
+ assert.ok(await screen.findByText(/Not set yet/));
+ const fee=screen.getByLabelText('Fee (% of the load rate)');
+ await user.type(fee,'60');
+ assert.ok(screen.getByRole('alert').textContent?.includes('between 0.01 % and 50 %'));
+ assert.equal((screen.getByRole('button',{name:'Save fee'}) as HTMLButtonElement).disabled,true);
+ await user.clear(fee); await user.type(fee,'8.5');
+ assert.ok(screen.getByText(/On a \$2,000 load you earn \$170\.00/));
+ await user.click(screen.getByRole('combobox',{name:'Week ends on'}));
+ await user.click(await screen.findByRole('option',{name:'Friday'}));
+ assert.ok(screen.getByText(/ready on Saturday/));
+ await user.click(screen.getByRole('button',{name:'Save fee'}));
+ await waitFor(()=>assert.ok(body));
+ assert.equal(body.data.dispatch_fee_percent,'8.5'); assert.equal(body.data.invoice_week_ends,'FRIDAY'); assert.equal(body.data.invoice_due_days,7);
 });

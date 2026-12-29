@@ -129,7 +129,7 @@ export function DriverPortal({ slug, company, login, onLogout, loggingOut, logou
   }, [slug, profile.data?.duty?.id, trackingDutyId]);
   useEffect(() => () => { trackingIntent.current++; tracking.current = null; }, [slug]);
   return <PortalShell company={company} login={login} primary={page.label} icon={page.icon} settings={false} homeOnExpand map={page.path === 'dashboard'} reading={page.path === 'profile' || page.path === 'messages'} chat={page.path === 'messages'}
-    description={page.path === 'profile' ? 'Your details and account security.' : page.path === 'messages' ? 'Your conversation with Dispatch.' : 'Your assigned orders. Open an order to view stops or message the shipper.'}
+    description={page.path === 'profile' ? 'Your details and account security.' : page.path === 'messages' ? 'Your conversation with Dispatch.' : 'Your assigned orders. Open an order to view stops or message the carrier.'}
     navigation={driverPages.map(item => ({ ...item, href: `${base}/${item.path}`, current: item.path === page.path, badge: item.path === 'messages' ? unreadMessages : item.path === 'orders' ? orderUnread : 0 }))}
     footer={collapsed => <div className={`mt-1 flex items-center py-3 ${collapsed ? 'justify-center' : 'justify-between px-3'}`} title={collapsed ? dutyLabel : undefined}>
       <span className={collapsed ? 'sr-only' : `text-sm font-normal ${online ? 'text-app-text' : 'text-slate-700'}`}>{duty.isPending ? (duty.variables ? 'Going on duty…' : 'Going off duty…') : dutyLabel}</span>

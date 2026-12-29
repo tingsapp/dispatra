@@ -19,7 +19,7 @@ export function CompanyDetailPage({ id, initialTab, onBack }: { id: string; init
   return <div className="min-w-0 space-y-6">
     <QueryState query={query} loading="Loading company…" />
     <ListSummary label="Company totals" items={[
-      { label: 'Total shippers', value: company.shipper_count, icon: UsersRound },
+      { label: 'Total carriers', value: company.shipper_count, icon: UsersRound },
       { label: 'Total drivers', value: company.driver_count, icon: Truck },
       { label: 'Total orders', value: company.order_count, icon: Package },
     ]} />

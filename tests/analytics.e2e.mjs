@@ -42,11 +42,11 @@ try {
   const assigned = await json(await context.request.get(base + `/orders/${order.id}`));
   await post(`/orders/${order.id}/complete`, { version: assigned.version });
   await page.goto(origin + '/demo/analytics', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('region', { name: 'Orders, drivers & shippers' }).waitFor();
+  await page.getByRole('region', { name: 'Orders, drivers & carriers' }).waitFor();
   const report = await json(await context.request.get(base + '/analytics'));
   assert.equal(await page.getByLabel('Analytics summary').locator('dd').first().textContent(), String(report.orders));
   await page.waitForFunction(() => document.querySelectorAll('.recharts-surface').length === 3);
-  for (const title of ['Delivery performance', 'Orders, drivers & shippers', 'Order sources']) {
+  for (const title of ['Delivery performance', 'Orders, drivers & carriers', 'Order sources']) {
     const box = await page.getByRole('region', { name: title }).locator('.recharts-surface').boundingBox();
     assert.ok(box.width > 100 && box.height > 100, `${title} must have visible chart geometry`);
   }
@@ -54,7 +54,7 @@ try {
   assert.equal(await page.getByRole('button', { name: 'Export CSV' }).count(), 0);
   assert.equal(await page.getByRole('table', { name: 'Analytics orders' }).count(), 0);
   assert.equal(await page.getByRole('region', { name: 'Order volume' }).count(), 0);
-  const activity = page.getByRole('region', { name: 'Orders, drivers & shippers' });
+  const activity = page.getByRole('region', { name: 'Orders, drivers & carriers' });
   const performance = page.getByRole('region', { name: 'Delivery performance' });
   const donutBox = await performance.boundingBox(), lineBox = await activity.boundingBox();
   const gap = lineBox.x - (donutBox.x + donutBox.width);

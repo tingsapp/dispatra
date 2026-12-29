@@ -48,7 +48,7 @@ export default function IntegrationGuidePage() {
 
       <section aria-labelledby="api" className="guide-section">
         <h2 id="api">Build with the Dispatra API</h2>
-        <p className="guide-lead">For a custom connection, your developer can work directly with your company’s orders, shippers, drivers and vehicles.</p>
+        <p className="guide-lead">For a custom connection, your developer can work directly with your company’s orders, carriers, drivers and vehicles.</p>
         <ol className="guide-api-steps">
           <li>In your Dispatcher workspace, open <strong>Integrations → Dispatra API</strong>. API tools are shown when you use the External TMS workspace.</li>
           <li>Create an API key and copy it when it appears. Keep it on your server; it is shown only once. Regenerating the key replaces the previous one.</li>

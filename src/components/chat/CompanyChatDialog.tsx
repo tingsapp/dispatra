@@ -14,7 +14,7 @@ function CompanyThread({ slug, driverId, shipperId, query, page, timeZone, close
 /** Embedded company conversation; the host controls when it is visible. */
 export function CompanyChatPanel(target: Target) {
   const query = useCompanyChannel(target.slug, target.driverId, target.shipperId);
-  return <section aria-label={target.shipperId ? 'Shipper messages' : 'Driver messages'} className="flex min-h-0 flex-col">
+  return <section aria-label={target.shipperId ? 'Carrier messages' : 'Driver messages'} className="flex min-h-0 flex-col">
     <CompanyThread {...target} query={query} />
   </section>;
 }

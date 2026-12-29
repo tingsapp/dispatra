@@ -36,17 +36,17 @@ export function ImportOrdersDialog({ slug, onClose, onImport }: { slug: string; 
   const [busy, setBusy] = useState(false);
   const options = (shippers.data ?? []).filter(s => s.status === 'ACTIVE' && s.warehouse).map(s => ({ value: s.id, label: s.company_name || s.name }));
   const upload = async () => {
-    const problem = !shipperId ? 'Choose the Shipper these orders are for.' : fileProblem(file);
+    const problem = !shipperId ? 'Choose the Carrier these orders are for.' : fileProblem(file);
     if (problem) { setError(problem); return; }
     setBusy(true); setError('');
     try { onImport({ shipper_id: shipperId, filename: file!.name, content_base64: await contentBase64(file!) }); }
     catch { setError('Could not read the file. Choose it again.'); setBusy(false); }
   };
   return <Dialog size="form" onClose={() => { if (!busy) onClose(); }}>
-    <DialogHeader onClose={onClose} closeDisabled={busy} title="Import orders" description="Upload a Shipper's spreadsheet. The Order agent books each row, or leaves a draft when details are missing." />
+    <DialogHeader onClose={onClose} closeDisabled={busy} title="Import orders" description="Upload a Carrier's spreadsheet. The Order agent books each row, or leaves a draft when details are missing." />
     <DialogBody className="space-y-4">
-      <div className="text-sm font-medium text-slate-700">Shipper
-        <Select aria-label="Shipper" value={shipperId} onValueChange={setShipperId} placeholder={shippers.isPending ? 'Loading Shippers…' : 'Choose a Shipper'} className="mt-1 w-full" options={options} />
+      <div className="text-sm font-medium text-slate-700">Carrier
+        <Select aria-label="Carrier" value={shipperId} onValueChange={setShipperId} placeholder={shippers.isPending ? 'Loading Carriers…' : 'Choose a Carrier'} className="mt-1 w-full" options={options} />
       </div>
       {shippers.error && <p role="alert" className="text-sm text-rose-700">{shippers.error.message}</p>}
       <label className="block text-sm font-medium text-slate-700">File

@@ -133,7 +133,7 @@ export const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
           </div>
           {snapshot.taxExempt ? (
             <div className="flex items-center justify-between text-slate-500">
-              <span>Tax exempt shipper</span>
+              <span>Tax exempt carrier</span>
               <span>$0.00</span>
             </div>
           ) : (
@@ -163,7 +163,7 @@ export const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
           <div className="flex items-center justify-between font-medium text-slate-700">
             <span className="flex items-center gap-1">
               <TrendingUp className="w-3.5 h-3.5 text-slate-500" />
-              Internal margin (not shown to shipper)
+              Internal margin (not shown to carrier)
             </span>
             <span className="font-medium text-slate-900">
               {snapshot.cost.grossMarginPercent.toFixed(1)}%
@@ -178,7 +178,7 @@ export const PriceBreakdown: React.FC<PriceBreakdownProps> = ({
             <span className="font-mono">${snapshot.cost.grossProfit.toFixed(2)}</span>
           </div>
           <p className="text-slate-500">{snapshot.cost.basis}</p>
-          <p className="text-slate-400 pt-1">Deadhead and driver choice affect this cost, never the shipper price.</p>
+          <p className="text-slate-400 pt-1">Deadhead and driver choice affect this cost, never the carrier price.</p>
         </div>
       )}
     </div>

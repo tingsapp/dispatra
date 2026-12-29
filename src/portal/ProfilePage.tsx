@@ -14,7 +14,7 @@ export function CustomerProfile({ slug }: { slug: string }) {
 }
 function ProfileForm({ slug, profile }: { slug: string; profile: Shipper }) {
   const client = useQueryClient();
-  const [form, setForm] = useState({ logo_url: profile.logo_url ?? '', contact_name: profile.name, email: profile.email, phone: profile.phone, address: profile.warehouse.text });
+  const [form, setForm] = useState({ logo_url: profile.logo_url ?? '', contact_name: profile.name, email: profile.email, phone: profile.phone, address: profile.warehouse?.text ?? '' });
   const [selectedAddress, setSelectedAddress] = useState<SelectedAddress>();
   const [saved, setSaved] = useState(false);
   const mutation = useMutation({
@@ -23,7 +23,7 @@ function ProfileForm({ slug, profile }: { slug: string; profile: Shipper }) {
   });
   return <Card plain title="Contact details" description={`${profile.name} · ${profile.number}`}><form className="space-y-5" onSubmit={e => { e.preventDefault(); mutation.mutate(); }}>
     <fieldset disabled={mutation.isPending} className="space-y-5">
-    <LogoUpload label="Avatar / logo" subject="shipper avatar or logo" value={form.logo_url} onChange={logo_url => { setSaved(false); setForm(current => ({ ...current, logo_url })); }} />
+    <LogoUpload label="Avatar / logo" subject="carrier avatar or logo" value={form.logo_url} onChange={logo_url => { setSaved(false); setForm(current => ({ ...current, logo_url })); }} />
     <div className="grid gap-5 sm:grid-cols-2">
       <Field label="Contact name" maxLength={160} required value={form.contact_name} onChange={e => { setSaved(false); setForm(current => ({ ...current, contact_name: e.target.value })); }} />
       <Field label="Contact email" type="email" maxLength={254} readOnly value={form.email} />

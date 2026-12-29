@@ -63,7 +63,7 @@ test('shows one direct order list with status and customer; a click opens detail
   const unassigned = order('new', 'NEW', `${today}T09:00`);
   let selected: Job | undefined;
   render(<TodaysPlan jobs={[job, unassigned]} attentionIds={new Set([unassigned.id])} timeZone={zone} onRetry={() => {}} onSelectOrder={value => { selected = value; }} />);
-  const list = screen.getByRole('list', { name: 'Today’s orders' });
+  const list = screen.getByRole('list', { name: 'Today’s loads' });
   assert.equal(within(list).getAllByRole('listitem').length, 2);
   const button = within(list).getByRole('button', { name: /#completed/ });
   assert.ok(within(button).getByText('Completed'));
@@ -76,7 +76,7 @@ test('shows one direct order list with status and customer; a click opens detail
   assert.equal(screen.getAllByRole('list').length, 1);
   assert.equal(screen.getAllByRole('button').length, 4);
   assert.equal(screen.queryByRole('button', { name: 'Close matching orders' }), null);
-  assert.equal(screen.getByRole('button', { name: /Active orders/ }).getAttribute('aria-expanded'), 'true');
+  assert.equal(screen.getByRole('button', { name: /Active loads/ }).getAttribute('aria-expanded'), 'true');
 });
 
 test('loading and failure never present misleading zero counts; retry works', () => {
@@ -93,8 +93,8 @@ test('loading and failure never present misleading zero counts; retry works', ()
 
 test('empty day shows a clear message without zero status rows', () => {
   render(<TodaysPlan jobs={[]} attentionIds={new Set()} timeZone={zone} onRetry={() => {}} onSelectOrder={() => {}} />);
-  assert.ok(screen.getByText('No orders scheduled for pickup today.'));
-  assert.equal(screen.queryByRole('list', { name: 'Today’s orders' }), null);
+  assert.ok(screen.getByText('No loads scheduled for pickup today.'));
+  assert.equal(screen.queryByRole('list', { name: 'Today’s loads' }), null);
   assert.equal(screen.queryAllByRole('button').length, 1);
 });
 
@@ -103,11 +103,11 @@ test('collapses for chat, restores afterward, and respects intentional hiding', 
   let closed = 0;
   const props = { jobs: [], attentionIds: new Set<string>(), timeZone: zone, onRetry: () => {}, onSelectOrder: () => {}, onCloseChat: () => { closed++; } };
   const view = render(<TodaysPlan {...props} />);
-  const toggle = () => screen.getByRole('button', { name: /Active orders/ });
+  const toggle = () => screen.getByRole('button', { name: /Active loads/ });
   assert.equal(toggle().getAttribute('aria-expanded'), 'true');
   view.rerender(<TodaysPlan {...props} chatOpen />);
   assert.equal(toggle().getAttribute('aria-expanded'), 'false');
-  assert.equal(screen.queryByText('No orders scheduled for pickup today.'), null);
+  assert.equal(screen.queryByText('No loads scheduled for pickup today.'), null);
   fireEvent.click(toggle());
   assert.equal(closed, 1);
   view.rerender(<TodaysPlan {...props} />);
@@ -117,14 +117,14 @@ test('collapses for chat, restores afterward, and respects intentional hiding', 
   view.rerender(<TodaysPlan {...props} />);
   assert.equal(toggle().getAttribute('aria-expanded'), 'false');
   fireEvent.click(toggle());
-  assert.ok(screen.getByText('No orders scheduled for pickup today.'));
+  assert.ok(screen.getByText('No loads scheduled for pickup today.'));
 });
 
 
 test('an incoming order or draft focus request reopens a manually collapsed plan', () => {
   const props = { jobs: [], attentionIds: new Set<string>(), timeZone: zone, onRetry: () => {}, onSelectOrder: () => {} };
   const view = render(<TodaysPlan {...props} />);
-  const toggle = () => screen.getByRole('button', { name: /Active orders/ });
+  const toggle = () => screen.getByRole('button', { name: /Active loads/ });
   fireEvent.click(toggle());
   assert.equal(toggle().getAttribute('aria-expanded'), 'false');
   view.rerender(<TodaysPlan {...props} focusVersion={1} />);
@@ -140,10 +140,10 @@ test('sorts by newest creation time without mutating the source and searches the
   assert.deepEqual(todaysPlan(jobs, today, zone, new Set()).all.map(j => j.id), ['newer', 'older']);
   assert.deepEqual(jobs.map(j => j.id), ['older', 'newer']);
   render(<TodaysPlan jobs={jobs} attentionIds={new Set()} timeZone={zone} onRetry={() => {}} onSelectOrder={() => {}} />);
-  const list = screen.getByRole('list', { name: 'Today’s orders' });
+  const list = screen.getByRole('list', { name: 'Today’s loads' });
   assert.match(within(list).getAllByRole('listitem')[0].textContent!, /#newer/);
   assert.equal(screen.getAllByRole('tab').length, 6);
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search today’s orders' }), { target: { value: '#older' } });
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search today’s loads' }), { target: { value: '#older' } });
   assert.equal(within(list).getAllByRole('listitem').length, 1);
   assert.equal(within(list).queryByText('#newer'), null);
 });
@@ -184,7 +184,7 @@ test('labels schedule fallback and missing driver and time honestly', () => {
   assert.ok(screen.getByText('No driver'));
   // Without a pickup time an order has no Monitor day; it stays on the Orders page.
   view.rerender(<TodaysPlan {...props} jobs={[{...job, scheduledTime: ''}]} />);
-  assert.ok(screen.getByText('No orders scheduled for pickup today.'));
+  assert.ok(screen.getByText('No loads scheduled for pickup today.'));
 });
 
 
@@ -209,8 +209,8 @@ test('shows missing driver once when already conveyed by the status badge', () =
   const row = within(screen.getByRole('list')).getByRole('button');
   assert.ok(within(row).getByText('New'));
   assert.equal(within(row).queryByText(/no driver/i), null);
-  assert.ok(screen.getByText(/Today’s scheduled orders/));
-  const all = screen.getByRole('link', { name: 'View all orders' });
+  assert.ok(screen.getByText(/Today’s scheduled loads/));
+  const all = screen.getByRole('link', { name: 'View all loads' });
   assert.equal(all.getAttribute('href'), '/acme/orders');
   fireEvent.click(all);
   assert.equal(opened, 1);
@@ -321,12 +321,12 @@ test('In progress tab shows only started orders and keeps search filtering', () 
   const assigned = order('assigned-filter', 'ASSIGNED', `${today}T09:00`);
   render(<TodaysPlan jobs={[moving, assigned]} attentionIds={new Set()} timeZone={zone} onRetry={() => {}} onSelectOrder={() => {}} />);
   fireEvent.click(screen.getByRole('tab', { name: 'In progress' }));
-  const list = screen.getByRole('list', { name: 'Today’s orders' });
+  const list = screen.getByRole('list', { name: 'Today’s loads' });
   assert.equal(within(list).getAllByRole('listitem').length, 1);
   assert.ok(within(list).getByText('#moving-filter'));
   assert.equal(within(list).queryByText('#assigned-filter'), null);
-  fireEvent.change(screen.getByRole('searchbox', { name: 'Search today’s orders' }), { target: { value: 'no match' } });
-  assert.ok(screen.getByText('No matching orders found.'));
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search today’s loads' }), { target: { value: 'no match' } });
+  assert.ok(screen.getByText('No matching loads found.'));
 });
 
 
@@ -336,7 +336,7 @@ test('Completed tab shows only completed orders', () => {
   const moving = order('moving-filter', 'IN_PROGRESS', `${today}T09:00`);
   render(<TodaysPlan jobs={[done, moving]} attentionIds={new Set()} timeZone={zone} onRetry={() => {}} onSelectOrder={() => {}} />);
   fireEvent.click(screen.getByRole('tab', { name: 'Completed' }));
-  const list = screen.getByRole('list', { name: 'Today’s orders' });
+  const list = screen.getByRole('list', { name: 'Today’s loads' });
   assert.equal(within(list).getAllByRole('listitem').length, 1);
   assert.ok(within(list).getByText('#done-filter'));
   assert.equal(within(list).queryByText('#moving-filter'), null);

@@ -10,9 +10,9 @@ import { useEntityDialog } from '../entities/useEntityDialog';
 export function counterpartRole(channel: ChatChannel, role: Account['role'], company: string) {
   if (channel.kind === 'ADMIN_DISPATCHER') return role === 'DISPATCHER' ? 'Dispatra' : 'Dispatcher';
   if (role === 'DISPATCHER') return channel.kind === 'DISPATCH_DRIVER' ? 'Driver'
-    : channel.kind === 'DISPATCH_SHIPPER' ? 'Shipper' : 'Driver · Shipper';
+    : channel.kind === 'DISPATCH_SHIPPER' ? 'Carrier' : 'Driver · Carrier';
   if (role === 'SHIPPER') return channel.kind === 'DRIVER_SHIPPER' ? 'Driver' : company;
-  return channel.kind === 'DRIVER_SHIPPER' ? 'Shipper' : company;
+  return channel.kind === 'DRIVER_SHIPPER' ? 'Carrier' : company;
 }
 
 /** Shared portal avoids clipping and stays above the order/profile that opened it. */

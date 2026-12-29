@@ -274,7 +274,7 @@ test('summary cards stay above all company tabs and all account records and acti
   for (const name of ['Overview', 'Subscription & billing', 'History']) {
     await user.click(screen.getByRole('tab', { name }));
     const summary = screen.getByLabelText('Company totals');
-    assert.deepEqual(within(summary).getAllByRole('term').map(row => row.textContent), ['Total shippers', 'Total drivers', 'Total orders']);
+    assert.deepEqual(within(summary).getAllByRole('term').map(row => row.textContent), ['Total carriers', 'Total drivers', 'Total orders']);
     assert.deepEqual(within(summary).getAllByRole('definition').map(row => row.textContent), ['5', '7', '12']);
     assert.equal(summary.closest('[role="tabpanel"]'), null);
     assert.ok(summary.compareDocumentPosition(screen.getByRole('tablist', { name: 'Company administration' })) & Node.DOCUMENT_POSITION_FOLLOWING);

@@ -3,6 +3,7 @@ import { usePendingAction } from '../components/ui/usePendingAction';
 import { clockText, clockTime, dateTime } from '../lib/dateTimeFormat';
 import { DriverAvatar } from '../components/DriverAvatar';
 import { ListSummary } from '../components/layout/ListSummary';
+import { cad } from '../freight/InvoicesPage';
 import { DriverAssignmentMenu } from '../components/entities/DriverAssignmentMenu';
 import { OrderDateFilter, type OrderDateSelection } from '../components/orders/OrderDateFilter';
 import { formatDateValue } from '../lib/dateValues';
@@ -31,6 +32,8 @@ import { catalogFromUi } from '../operations/pricingAdapters';
 import { assignableRoute, assignToDriver } from '../operations/assignment';
 import { draftToInput, driverNote, emailDraftRow, inputToBooking, inputToDraftBooking, withDriverNote, withMatchedZones } from '../operations/orderAdapters';
 import { OrderDetailsDialog } from '../components/orders/OrderDetailsDialog';
+import { FreightLoadDialog } from '../components/orders/FreightLoadDialog';
+import { brokerDirectory } from '../freight/brokers';
 import { ArchivedOrders } from '../components/orders/ArchivedOrders';
 import { EMAIL_DRAFT_STATUSES, IntakeDialog } from '../components/orders/EmailIntake';
 import { EmailDraftSection, OriginalEmail } from '../components/orders/EmailDraftSection';
@@ -114,6 +117,27 @@ const statusNotes = (job: Job) => {
   const notes = orderAttention(job);
   return notes.some(a => LATE_ATTENTION.has(a.flag)) ? notes.filter(a => a.flag !== 'OPERATIONAL') : notes;
 };
+/** Freight stage of a load, in the words a dispatcher uses. */
+const LOAD_STAGES = [['NEW', 'Not dispatched'], ['ASSIGNED', 'Dispatched'], ['IN_PROGRESS', 'On the road'], ['COMPLETED', 'Delivered']] as const;
+const loadStage = (job: Job): { label: string; tone: string } => {
+  if (job.outcome === 'NOT_DELIVERED') return { label: 'Not delivered', tone: 'bg-rose-50 text-rose-700' };
+  const lifecycle = orderLifecycle(job);
+  if (lifecycle === 'CANCELLED') return { label: 'Cancelled', tone: 'bg-slate-100 text-slate-500' };
+  const label = LOAD_STAGES.find(([value]) => value === lifecycle)?.[1] ?? lifecycleLabel(job);
+  return { label, tone: lifecycle === 'NEW' ? 'bg-amber-50 text-amber-700' : lifecycle === 'COMPLETED' ? 'bg-emerald-50 text-emerald-700' : 'bg-sky-50 text-sky-700' };
+};
+type PaperKey = 'rate_con' | 'bol' | 'pod';
+const PAPERS: [PaperKey, string][] = [['rate_con', 'Rate con'], ['bol', 'BOL'], ['pod', 'POD']];
+/** Papers a dispatcher must chase: no truck rolls without a signed rate con, and nobody is paid without the POD. */
+/** Freight lanes read city to city; the full address stays in the tooltip and the details. */
+const place = (stop: { city?: string; provinceCode?: string } | undefined, fallback: string) => stop?.city ? [stop.city, stop.provinceCode].filter(Boolean).join(', ') : fallback;
+const paperAlerts = (job: Job): string[] => {
+  if (!job.broker || job.outcome === 'NOT_DELIVERED') return [];
+  const lifecycle = orderLifecycle(job);
+  return [['ASSIGNED', 'IN_PROGRESS'].includes(lifecycle) && !job.papers?.rate_con && 'No rate con', lifecycle === 'COMPLETED' && !job.papers?.pod && 'POD missing'].filter((text): text is string => !!text);
+};
+const needsAttention = (job: Job) => paperAlerts(job).length > 0 || (!['COMPLETED', 'CANCELLED'].includes(orderLifecycle(job)) && statusNotes(job).length > 0);
+type LoadFilter = 'all' | 'NEW' | 'ASSIGNED' | 'IN_PROGRESS' | 'COMPLETED' | 'attention' | 'archived';
 const nextJobNumber = (jobs: Job[]) => `#${jobs.reduce((max, job) => Math.max(max, Number(job.jobNumber.replace(/\D/g, '')) || 0), 1000) + 1}`;
 export function JobsPage({
   dialogsOnly = false, onDialogsClose,
@@ -132,7 +156,7 @@ export function JobsPage({
   const { ctx: livePricingCtx, settings: settingsQuery, catalog: catalogQuery, rates: rateQuery, shippers: shipperQuery } = useCompanyPricingContext(slug);
   const orderQuery = useQuery({ queryKey: ['operations', slug, 'orders'], queryFn: () => allOperations.orders(slug!), enabled: !!slug });
   const [searchQuery, setSearchQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'in_progress' | 'at_risk' | 'archived'>('all');
+  const [statusFilter, setStatusFilter] = useState<LoadFilter>('all');
   const [lifecycleFilter, setLifecycleFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [dateFilter, setDateFilter] = useState<OrderDateSelection>({ kind: 'all' });
@@ -165,6 +189,15 @@ export function JobsPage({
   const newOrderHolds = directHolds({ id: editingOrder?.id, serviceId: newOrderInput.serviceId }, jobs, pricingCtx.catalogue.services);
   const pendingQuote = useRef<{ key: string; quote: Awaited<ReturnType<typeof operations.createQuote>> } | null>(null);
   const selectedCustomer = pricingCtx.customers.find((c) => c.id === newOrderInput.customerId);
+  // Freight loads in a company workspace use the rate-con form; the browser store keeps the older order form.
+  const [freightDialog, setFreightDialog] = useState<{ job: Job | null } | null>(null);
+  const closeFreightDialog = () => { setFreightDialog(null); if (dialogsOnly) onDialogsClose?.(); };
+  const freightSaved = async (saved: { number: string }, created: boolean) => {
+    setFreightDialog(null);
+    onNotification(`${created ? 'Created' : 'Updated'} load ${saved.number}.`, 'success');
+    await Promise.all([queryClient.invalidateQueries({ queryKey: ['operations', slug, 'orders'] }), queryClient.invalidateQueries({ queryKey: ['operations', slug, 'routes'] }), queryClient.invalidateQueries({ queryKey: ['operations', slug, 'monitor'] })]);
+    if (dialogsOnly) onDialogsClose?.();
+  };
   const closeCreateModal = () => { if (emailAction) return; setShowAddAccessorial(false); setShowCreateModal(false); };
   const addAccessorial = async (item: AccessorialItem) => {
     const existing = pricingCtx.catalogue.accessorials.find(row => row.code === item.code || row.name.toLowerCase() === item.name.toLowerCase());
@@ -185,6 +218,7 @@ export function JobsPage({
   };
 
   const openCreateModal = (mode: 'order' | 'quote') => {
+    if (slug && mode === 'order') { setActiveJobDossier(null); setFreightDialog({ job: null }); return; }
     const ctx = slug ? livePricingCtx : loadPricingContext();
     if (!ctx) { onNotification('Pricing data is still loading. Try again in a moment.', 'warning'); return; }
     setCreateMode(mode); setEditingOrder(null); setEmailSource(null); setOrderFields({}); setFormErrors([]); pendingQuote.current = null;
@@ -197,6 +231,7 @@ export function JobsPage({
 
   const openEditOrder = (job: Job) => {
     if (!orderEditable(job) || !job.pricingInput) return;
+    if (slug && job.broker) { setActiveJobDossier(null); setFreightDialog({ job }); return; }
     const ctx = slug && livePricingCtx ? livePricingCtx : loadPricingContext();
     setCreateMode('order'); setPricingCtx(ctx); setEditingOrder(job); setEmailSource(null); setOrderFields({ ...job }); setFormErrors([]);
     setNewOrderInput(normalizeOrderInput({ ...withMatchedZones(structuredClone(job.pricingInput), ctx.pricing.zones), taxCalculation: 'COMPANY' }));
@@ -286,7 +321,7 @@ export function JobsPage({
         await operations.requestEmailDraftDetails(slug, saved);
         setEmailSource(await operations.emailIntake(slug, saved.id));
       }
-      setDraftMessage(request ? 'Completion link queued for the shipper.' : 'Draft saved.');
+      setDraftMessage(request ? 'Completion link queued for the carrier.' : 'Draft saved.');
       await queryClient.invalidateQueries({ queryKey: ['operations', slug, 'email-intakes'] });
     } catch (error) { setFormErrors([error instanceof Error ? error.message : 'Could not save draft.']); }
     finally { setEmailAction(null); }
@@ -327,7 +362,7 @@ export function JobsPage({
         (job.assignedDriverId && job.assignedDriverId.toLowerCase().includes(q)) || [job.referenceNumbers, ...(job.tags ?? []), ...(job.pricingInput?.stops.map(s => [s.label, s.contactName, s.contactPhone].join(' ')) ?? [])].join(' ').toLowerCase().includes(q);
 
       const matchesStatus =
-        statusFilter === 'all' || (statusFilter === 'at_risk' ? job.status === 'at_risk' || job.status === 'late_start' : orderLifecycle(job) === 'IN_PROGRESS');
+        statusFilter === 'all' || (statusFilter === 'attention' ? needsAttention(job) : orderLifecycle(job) === statusFilter);
 
       const matchesType =
         typeFilter === 'all' || job.serviceId === typeFilter;
@@ -351,11 +386,18 @@ export function JobsPage({
   }, [emailDrafts, statusFilter, typeFilter, dateFilter, lifecycleFilter, searchQuery]);
 
   // Metrics
-  const totalCount = jobs.length;
-  const inProgressCount = jobs.filter(j => orderLifecycle(j) === 'IN_PROGRESS').length;
-  const atRiskCount = jobs.filter((j) => j.status === 'at_risk' || j.status === 'late_start').length;
-  const noDriverCount = jobs.filter(j => orderLifecycle(j) === 'NEW').length;
-  const completedCount = jobs.filter((j) => j.status === 'completed').length;
+  const stageCount = (lifecycle: string) => jobs.filter(j => j.outcome !== 'NOT_DELIVERED' && orderLifecycle(j) === lifecycle).length;
+  const attentionCount = jobs.filter(needsAttention).length;
+  const [paperBusy, setPaperBusy] = useState('');
+  const togglePaper = async (job: Job, paper: PaperKey, received: boolean) => {
+    if (!slug || paperBusy) return;
+    setPaperBusy(job.id + paper);
+    try {
+      await operations.markPaper(slug, { id: job.id, version: job.version ?? 1 }, paper, received);
+      await queryClient.invalidateQueries({ queryKey: ['operations', slug, 'orders'] });
+    } catch (error) { onNotification(error instanceof Error ? error.message : 'Could not update the paper.'); }
+    finally { setPaperBusy(''); }
+  };
 
   const reassign = useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotification });
   const handleReassignDriver = async (job: Job, driverId: string) => {
@@ -432,7 +474,7 @@ export function JobsPage({
     const pickups = localInput.stops.filter((st) => st.type === 'PICKUP');
     const drops = localInput.stops.filter((st) => st.type === 'DROPOFF');
     if (!selectedCustomer) {
-      onNotification('Choose a shipper. Walk-ins are added under Shippers first.', 'warning');
+      onNotification('Choose a carrier. Walk-ins are added under Carriers first.', 'warning');
       return;
     }
     if (!pickups.length || !drops.length || localInput.stops.some((st) => !st.label?.trim())) {
@@ -443,7 +485,7 @@ export function JobsPage({
     // Order numbers are assigned in the background; the API will own the sequence later.
     const normalizedNumber = editingOrder?.jobNumber ?? nextJobNumber(jobs);
     const factsErrors = validateOrderFacts(localInput);
-    if (selectedCustomer && ['Inactive','On Hold'].includes(selectedCustomer.status)) factsErrors.push('Choose an active shipper.');
+    if (selectedCustomer && ['Inactive','On Hold'].includes(selectedCustomer.status)) factsErrors.push('Choose an active carrier.');
     const latest = editingOrder && jobs.find(j => j.id === editingOrder.id);
     if (editingOrder && (!latest || !orderEditable(latest) || (latest.version ?? 1) !== (editingOrder.version ?? 1))) factsErrors.push('Order changed while editing. Close and reopen it before saving.');
     setFormErrors(factsErrors);
@@ -526,35 +568,25 @@ export function JobsPage({
 
   return (
     <div className={dialogsOnly ? "contents" : "app-page app-list-page h-full w-full flex flex-col overflow-hidden font-sans"}>
-      {dialogsOnly && <RecordDialogBoundary open={showCreateModal || !!activeJobDossier} pending={!!openingEmailId || (!!slug && (settingsQuery.isPending || catalogQuery.isPending || rateQuery.isPending || shipperQuery.isPending || orderQuery.isPending))}
+      {dialogsOnly && <RecordDialogBoundary open={showCreateModal || !!activeJobDossier || !!freightDialog} pending={!!openingEmailId || (!!slug && (settingsQuery.isPending || catalogQuery.isPending || rateQuery.isPending || shipperQuery.isPending || orderQuery.isPending))}
         error={draftOpenError || settingsQuery.error || catalogQuery.error || rateQuery.error || shipperQuery.error || orderQuery.error}
         onRetry={() => draftOpenError && lastDraftId.current ? openDraft(lastDraftId.current) : Promise.all([settingsQuery.refetch(), catalogQuery.refetch(), rateQuery.refetch(), shipperQuery.refetch(), orderQuery.refetch()])} onClose={() => onDialogsClose?.()} />}
       {!dialogsOnly && <>
       {/* HEADER BAR */}
-      <PageHeader title="Orders" description="Order details, shipper pricing, time windows and assignments." actions={<>
-          <Button type="button" variant="outline" onClick={() => openCreateModal('quote')} className="app-action app-secondary"><Plus className="w-3.5 h-3.5" />New quote</Button>
-          {slug && <Button type="button" variant="outline" loading={orderImport.busy} onClick={() => setShowImport(true)} className="app-action app-secondary">{!orderImport.busy && <Upload className="w-3.5 h-3.5" />}{orderImport.busy ? 'Importing…' : 'Import orders'}</Button>}
-          <Button
-            type="button"
-            onClick={() => openCreateModal('order')}
-            className="app-action app-primary flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-slate-900 text-white text-xs font-medium hover:bg-slate-800 transition-colors shadow-2xs"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>New order</span>
-          </Button>
+      <PageHeader title="Loads" description="Every load from booked to delivered: lane, carrier, driver and rate." actions={<>
+          <Button type="button" onClick={() => openCreateModal('order')} className="app-action app-primary"><Plus className="w-3.5 h-3.5" />New load</Button>
       </>} />
 
       {/* BODY CONTENT */}
       <div className="page-content flex-1 overflow-y-auto py-6 space-y-6">
-        {slug && (orderQuery.isPending || !livePricingCtx) && <p role="status" className="text-sm text-slate-500">Loading orders and pricing…</p>}
-        {slug && (orderQuery.error || settingsQuery.error || catalogQuery.error || rateQuery.error || shipperQuery.error) && <p role="alert" className="text-sm text-rose-700">Could not load order data. Retry from the workspace.</p>}
-        <ListSummary label="Orders summary" items={[
-          { label: 'Total', value: totalCount, icon: Package },
-          { label: 'In progress', value: inProgressCount, icon: Clock },
-          { label: 'At risk', value: atRiskCount, icon: AlertTriangle },
-          { label: 'New', value: noDriverCount, icon: UserRoundSearch },
-          { label: 'Completed', value: completedCount, icon: CircleCheck },
-          ...(slug ? [{ label: 'Drafts', value: emailDrafts.length, icon: Mail }] : []),
+        {slug && (orderQuery.isPending || !livePricingCtx) && <p role="status" className="text-sm text-slate-500">Loading loads…</p>}
+        {slug && (orderQuery.error || settingsQuery.error || catalogQuery.error || rateQuery.error || shipperQuery.error) && <p role="alert" className="text-sm text-rose-700">Could not load loads. Retry from the workspace.</p>}
+        <ListSummary label="Loads summary" items={[
+          { label: 'Not dispatched', value: stageCount('NEW'), icon: UserRoundSearch },
+          { label: 'Dispatched', value: stageCount('ASSIGNED'), icon: Clock },
+          { label: 'On the road', value: stageCount('IN_PROGRESS'), icon: Navigation },
+          { label: 'Needs attention', value: attentionCount, icon: AlertTriangle },
+          { label: 'Delivered', value: stageCount('COMPLETED'), icon: CircleCheck },
         ]} />
 
         {/* SEARCH & FILTERS BAR */}
@@ -562,63 +594,29 @@ export function JobsPage({
           <SearchInput className="app-list-search"
             value={searchQuery}
             onChange={setSearchQuery}
-            placeholder="Search orders, references, recipients or addresses..."
+            placeholder="Search loads, carriers, drivers or addresses"
           />
 
           <div className="app-list-filters">
             {/* Status Filter Buttons */}
-            <div className="app-list-status">
-              <button
-                onClick={() => setStatusFilter('all')}
-                aria-pressed={statusFilter === 'all'}
-                className="app-tab inline-flex items-center gap-2 whitespace-nowrap"
-              >
-                All ({jobs.length})
-              </button>
-              <button
-                onClick={() => setStatusFilter('in_progress')}
-                aria-pressed={statusFilter === 'in_progress'}
-                className="app-tab inline-flex items-center gap-2 whitespace-nowrap"
-              >
-                In progress
-              </button>
-              <button
-                onClick={() => setStatusFilter('at_risk')}
-                aria-pressed={statusFilter === 'at_risk'}
-                className="app-tab inline-flex items-center gap-2 whitespace-nowrap"
-              >
-                At risk
-              </button>
-              {slug && <button onClick={() => setStatusFilter('archived')} aria-pressed={statusFilter === 'archived'} className="app-tab inline-flex items-center gap-2 whitespace-nowrap">Archived</button>}
+            <div className="app-list-status" role="group" aria-label="Load stage">
+              {([['all', `All (${jobs.length})`], ...LOAD_STAGES, ['attention', 'Attention'], ...(slug ? [['archived', 'Archived']] : [])] as [LoadFilter, string][]).map(([value, label]) =>
+                <button key={value} type="button" onClick={() => setStatusFilter(value)} aria-pressed={statusFilter === value} className="app-tab inline-flex items-center gap-2 whitespace-nowrap">{label}</button>)}
             </div>
-
-            {statusFilter !== 'archived' && <>
-            <OrderDateFilter value={dateFilter} onValueChange={setDateFilter} today={today} />
-            <Select aria-label="Filter by order status" value={lifecycleFilter} onValueChange={setLifecycleFilter} options={[{ value: 'all', label: 'All order statuses' }, ...ORDER_LIFECYCLES.map(value => ({ value, label: ORDER_LIFECYCLE_LABELS[value] })), { value: 'attention', label: 'Needs attention' }, ...(slug ? [{ value: 'draft', label: 'Draft' }] : [])]} />
-            {/* Service Type Filter */}
-            <Select
-              aria-label="Filter by service level"
-              value={typeFilter}
-              onValueChange={setTypeFilter}
-              align="end"
-              options={[
-                { value: 'all', label: 'All service levels' }, ...pricingCtx.catalogue.services.map(s => ({value:s.id,label:s.name}))
-              ]}
-            />
-            </>}
+            {statusFilter !== 'archived' && <OrderDateFilter value={dateFilter} onValueChange={setDateFilter} today={today} />}
           </div>
         </div>
 
         {/* JOBS TABLE */}
         <div className="app-table-shell bg-white overflow-hidden">
-          {statusFilter === 'archived' && slug ? <ArchivedOrders slug={slug} search={searchQuery} timeZone={pricingCtx.billing.general.timeZone} onNotification={onNotification} /> : filteredJobs.length === 0 && visibleDrafts.length === 0 ? (
+          {statusFilter === 'archived' && slug ? <ArchivedOrders slug={slug} search={searchQuery} timeZone={pricingCtx.billing.general.timeZone} onNotification={onNotification} /> : filteredJobs.length === 0 ? (
             <div className="p-12 text-center">
               <Package className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-              <h3 className="app-section-title text-slate-800">No orders match your filter</h3>
+              <h3 className="app-section-title text-slate-800">{jobs.length ? 'No loads match your filter' : 'No loads yet'}</h3>
               <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                Try adjusting your search criteria or switch status filter tabs.
+                {jobs.length ? 'Clear the search or pick another stage.' : 'Add a load with New load once the broker has agreed the rate.'}
               </p>
-              <button
+              {jobs.length > 0 && <button
                 onClick={() => {
                   setSearchQuery('');
                   setStatusFilter('all');
@@ -627,194 +625,86 @@ export function JobsPage({
                 className="mt-4 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
               >
                 Clear all filters
-              </button>
+              </button>}
             </div>
           ) : (
             <div className="overflow-x-auto">
-            <table aria-label="Orders" className="app-table w-full text-left border-collapse">
+            <table aria-label="Loads" className="app-table w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-50/75 border-b border-slate-200 text-xs font-medium text-slate-600">
-                  <th className="py-3 px-4">Order / status</th>
-                  <th className="py-3 px-4">Shipper</th>
+                  <th className="py-3 px-4">Load</th>
                   <th className="py-3 px-4">Pickup → delivery</th>
-                  <th className="py-3 px-4">Scheduled window</th>
-                  <th className="py-3 px-4">Assigned driver</th>
-                  <th className="py-3 px-4">Service & price</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">Carrier · driver</th>
+                  <th className="py-3 px-4">Broker · rate</th>
+                  <th className="py-3 px-4">Papers</th>
+                  <th className="py-3 px-4 text-right"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-xs text-slate-800">
-                {visibleDrafts.map(draft => (
-                  <tr key={draft.id} className="hover:bg-slate-50/80 transition-colors cursor-pointer" onClick={() => void openDraft(draft.id)}>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span className="font-medium text-slate-400">-</span>
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">Draft</span>
-                      </div>
-                      <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1">{draft.imported && !draft.reply ? <><Upload className="w-3 h-3 text-slate-400" /> From import</> : <><Mail className="w-3 h-3 text-slate-400" /> {draft.reply ? 'Reply' : 'From email'}</>}</div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="font-medium text-slate-800">{draft.shipper}</div>
-                      <div className="text-slate-500 text-xs flex items-center gap-1 mt-0.5">{draft.phone ? <><Phone className="w-3 h-3 text-slate-400" />{formatPhone(draft.phone)}</> : draft.shipper ? null : draft.from}</div>
-                    </td>
-                    {draft.reply ? <td className="py-3.5 px-4 max-w-xs">
-                      <div className="font-medium text-amber-800">Asks to {draft.reply.intent === 'CANCEL' ? 'cancel' : 'change'} {draft.reply.order}</div>
-                      <div className="truncate text-slate-500 mt-0.5">{draft.reply.summary.replace(/^Asks to \w+ [^:]+: /, '')}</div>
-                    </td> : <td className="py-3.5 px-4 max-w-xs">
-                      <div className="flex items-start gap-1.5 text-slate-700">
-                        <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 flex-none" />
-                        <span className="truncate font-medium">{draft.pickup}</span>
-                      </div>
-                      <div className="flex items-start gap-1.5 text-slate-500 mt-1">
-                        <span className="w-2 h-2 rounded-full bg-app-accent mt-1 flex-none" />
-                        <span className="truncate">{draft.dropoff}</span>
-                      </div>
-                      {draft.stops > 2 && <div className="mt-0.5 pl-3.5 text-xs text-slate-400">+{draft.stops - 2} more stops</div>}
-                    </td>}
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <div className="flex items-center gap-1 text-slate-700 font-medium"><Clock className="w-3.5 h-3.5 text-slate-400" />{scheduleText(draft.scheduledAt, pricingCtx.billing.general.timeZone)}</div>
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap" />
-                    <td className="py-3.5 px-4 whitespace-nowrap"><span className="font-medium text-slate-800">{draft.service}</span></td>
-                    <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                      <button type="button" onClick={e => { e.stopPropagation(); void openDraft(draft.id); }} title="Review draft"
-                        className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"><EllipsisVertical className="w-4 h-4" /></button>
-                    </td>
-                  </tr>
-                ))}
                 {filteredJobs.map((job) => {
                   const assignedDriver = drivers.find((d) => d.id === job.assignedDriverId);
-
+                  const stage = loadStage(job);
+                  const zone = pricingCtx.billing.general.timeZone, scheduled = job.pricingInput?.scheduledAt ?? job.scheduledTime;
+                  const drop = [...(job.pricingInput?.stops ?? [])].reverse().find(stop => stop.type === 'DROPOFF');
+                  const pickupStop = job.pricingInput?.stops.find(stop => stop.type === 'PICKUP');
+                  const delivery = drop ? windowText(drop.windowStart, drop.windowEnd, zone) : '';
+                  const stops = job.pricingInput?.stops.length ?? job.stopsCount;
+                  const price = describePrice(job);
                   return (
-                    <tr
-                      key={job.id}
-                      className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
-                      onClick={() => setActiveJobDossier(job)}
-                    >
-                      {/* Job Number & Status Badge */}
+                    <tr key={job.id} className="hover:bg-slate-50/80 transition-colors group cursor-pointer" onClick={() => setActiveJobDossier(job)}>
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <div className="flex items-center gap-2">
                           <span className="font-medium text-slate-900">{job.jobNumber}</span>
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">{lifecycleLabel(job)}</span>
+                          <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${stage.tone}`}>{stage.label}</span>
                         </div>
-                        {statusNotes(job).length > 0 && <div className="mt-1 flex items-center gap-1.5">
+                        {paperAlerts(job).length > 0 && <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {paperAlerts(job).map(text => <span key={text} className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200"><AlertTriangle className="h-3 w-3" aria-hidden="true" />{text}</span>)}
+                        </div>}
+                        {statusNotes(job).length > 0 && <div className="mt-1 flex flex-wrap items-center gap-1.5">
                           {statusNotes(job).map(a => LATE_ATTENTION.has(a.flag) ? <span key={a.flag} className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200" title={a.detail}><AlertTriangle className="h-3 w-3" aria-hidden="true" />{a.label}</span> : <span key={a.flag} className="text-xs text-amber-700" title={a.detail}>{a.label}</span>)}
                         </div>}
-                        {job.riskText && job.status !== 'at_risk' && job.status !== 'late_start' && (
-                          <div className="text-xs text-slate-500 mt-0.5 font-normal">
-                            {job.riskText}
-                          </div>
-                        )}
                       </td>
-
-                      {/* Shipper */}
-                      <td className="py-3.5 px-4">
-                        <div className="font-medium text-slate-800">{job.customerName}</div>
-                        <div className="text-slate-500 text-xs flex items-center gap-1 mt-0.5">
-                          <Phone className="w-3 h-3 text-slate-400" />
-                          {formatPhone(job.customerPhone)}
-                        </div>
+                      <td className="py-3.5 px-4 max-w-sm">
+                        <div className="flex items-start gap-1.5"><span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 flex-none" aria-hidden="true" />
+                          <div className="min-w-0"><div className="truncate font-medium text-slate-800" title={job.pickupAddress}>{job.broker ? place(pickupStop, job.pickupAddress) : job.pickupAddress}</div><div className="text-slate-500" title="Pickup">{scheduleText(scheduled, zone)}</div></div></div>
+                        <div className="flex items-start gap-1.5 mt-1.5"><span className="w-2 h-2 rounded-full bg-app-accent mt-1 flex-none" aria-hidden="true" />
+                          <div className="min-w-0"><div className="truncate text-slate-700" title={job.dropoffAddress}>{job.broker ? place(drop, job.dropoffAddress) : job.dropoffAddress}</div>{delivery && <div className="text-slate-500" title="Delivery">{delivery}</div>}</div></div>
+                        {stops > 2 && <div className="mt-0.5 pl-3.5 text-xs text-slate-400">+{stops - 2} more stops</div>}
                       </td>
-
-                      {/* Route Leg Addresses */}
-                      <td className="py-3.5 px-4 max-w-xs">
-                        <div className="flex items-start gap-1.5 text-slate-700">
-                          <span className="w-2 h-2 rounded-full bg-emerald-500 mt-1 flex-none" />
-                          <span className="truncate font-medium">{job.pickupAddress}</span>
-                        </div>
-                        <div className="flex items-start gap-1.5 text-slate-500 mt-1">
-                          <span className="w-2 h-2 rounded-full bg-app-accent mt-1 flex-none" />
-                          <span className="truncate">{job.dropoffAddress}</span>
-                        </div>
-                        {(job.pricingInput?.stops.length ?? job.stopsCount) > 2 && <div className="mt-0.5 pl-3.5 text-xs text-slate-400">+{(job.pricingInput?.stops.length ?? job.stopsCount) - 2} more stops</div>}
-                      </td>
-
-                      {/* Scheduled Window */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        {(() => {
-                          // Pickup ready time, then the last delivery's window, dotted like Pickup → Delivery (which also holds the stop count).
-                          const zone = pricingCtx.billing.general.timeZone, scheduled = job.pricingInput?.scheduledAt ?? job.scheduledTime;
-                          const drop = [...(job.pricingInput?.stops ?? [])].reverse().find(stop => stop.type === 'DROPOFF');
-                          const delivery = drop ? windowText(drop.windowStart, drop.windowEnd, zone) : '';
-                          return <>
-                            <div className="flex items-center gap-1.5 text-slate-700 font-medium" title="Pickup">
-                              <span className="w-2 h-2 rounded-full bg-emerald-500 flex-none" aria-hidden="true" />
-                              {scheduleText(scheduled, zone)}
-                            </div>
-                            {delivery && <div className="mt-1 flex items-center gap-1.5 text-slate-500" title="Delivery">
-                              <span className="w-2 h-2 rounded-full bg-app-accent flex-none" aria-hidden="true" />
-                              {delivery}
-                            </div>}
-                          </>;
-                        })()}
-                      </td>
-
-                      {/* Assigned Driver */}
                       <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
-                        {assignedDriver ? (
-                          <div className="flex items-center gap-2">
-                            <DriverAvatar name={assignedDriver.name} avatar={assignedDriver.avatar} alt={assignedDriver.name} className="w-6 h-6 rounded-full object-cover border border-slate-200" />
-                            <div>
-                              <div className="font-medium text-slate-800 flex items-center gap-1">
-                                {assignedDriver.name}
-                                <span className="text-xs font-mono bg-slate-100 text-slate-600 px-1 py-0.2 rounded">
-                                  {assignedDriver.driverNumber ?? assignedDriver.id}
-                                </span>
-                              </div>
-                              <div className="text-xs text-slate-400">
-                                {assignedDriver.vehicle.split(' ')[0]} • {assignedDriver.eta}
-                              </div>
-                            </div>
-                          </div>
-                        ) : job.lifecycleStatus === 'NEW' ? (
-                          <DriverAssignmentMenu drivers={drivers} requestedId={job.pricingInput?.preferredDriverId} requiredId={job.pricingInput?.requiredDriverId} notes={reassigningJobId === job.id ? directHolds({ id: job.id, serviceId: job.serviceId ?? job.pricingInput?.serviceId }, jobs, pricingCtx.catalogue.services) : undefined} open={reassigningJobId === job.id}
+                        <div className="font-medium text-slate-800">{job.customerName}</div>
+                        {assignedDriver ? <div className="mt-0.5 text-slate-500">
+                          {assignedDriver.name}{assignedDriver.vehicle ? ` · ${assignedDriver.vehicle.split(' ')[0]}` : ''}
+                          {assignedDriver.phone && <a href={`tel:${assignedDriver.phone}`} className="ml-1.5 inline-flex items-center gap-1 text-slate-700 hover:underline" aria-label={`Call ${assignedDriver.name}`}><Phone className="w-3 h-3" aria-hidden="true" />{formatPhone(assignedDriver.phone)}</a>}
+                        </div> : job.lifecycleStatus === 'NEW' ? <div className="mt-1">
+                          <DriverAssignmentMenu drivers={job.broker && job.customerId ? drivers.filter(d => d.carrierId === job.customerId) : drivers} requestedId={job.pricingInput?.preferredDriverId} requiredId={job.pricingInput?.requiredDriverId} notes={reassigningJobId === job.id ? directHolds({ id: job.id, serviceId: job.serviceId ?? job.pricingInput?.serviceId }, jobs, pricingCtx.catalogue.services) : undefined} open={reassigningJobId === job.id}
                             onOpenChange={open => setReassigningJobId(open ? job.id : null)}
                             onSelect={driverId => handleReassignDriver(job, driverId)} />
-                        ) : (
-                          <span className="text-slate-500">{job.routeId ? 'Assigned driver unavailable' : '-'}</span>
-                        )}
+                        </div> : <div className="mt-0.5 text-slate-500">{job.routeId ? 'Driver unavailable' : 'No driver'}</div>}
                       </td>
-
-                      {/* Service & Price */}
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <span className="font-medium text-slate-800">{[loadSizeLabel(job.loadSize), job.serviceLevel].filter(Boolean).join(' · ') || job.jobType}</span>
-                        {(() => {
-                          const price = describePrice(job);
-                          return (
-                            <div
-                              className={`text-xs mt-0.5 font-medium ${
-                                price.tone === 'ok' ? 'text-slate-900' : price.tone === 'warn' ? 'text-amber-700' : 'text-slate-400'
-                              }`}
-                            >
-                              {price.tone === 'warn' && <AlertTriangle className="w-3 h-3 inline mr-1 -mt-0.5" />}
-                              {price.text}
-                              {job.pricing?.rateCard && (
-                                <span className="text-slate-400 font-normal"> · {job.pricing.rateCard.name}</span>
-                              )}
-                            </div>
-                          );
-                        })()}
+                      <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        {job.broker ? <>
+                          <div className="font-medium text-slate-800">{job.broker.name}</div>
+                          <div className="text-slate-500">#{job.externalReference}{job.broker.phone && <a href={`tel:${job.broker.phone}`} className="ml-1.5 inline-flex items-center gap-1 text-slate-700 hover:underline" aria-label={`Call ${job.broker.name}`}><Phone className="w-3 h-3" aria-hidden="true" />{formatPhone(job.broker.phone)}</a>}</div>
+                        </> : <div className="text-slate-400">No broker</div>}
+                        <div className={`mt-0.5 font-medium ${price.tone === 'ok' ? 'text-slate-900' : price.tone === 'warn' ? 'text-amber-700' : 'text-slate-400'}`}>{job.broker && job.bookingFacts?.imported_total != null ? cad(job.bookingFacts.imported_total) : price.text}</div>
                       </td>
-
-                      {/* Actions */}
+                      <td className="py-3.5 px-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
+                        {job.broker ? <div className="flex flex-wrap gap-1" role="group" aria-label={`Papers for ${job.jobNumber}`}>{PAPERS.map(([key, name]) => {
+                          const at = job.papers?.[key];
+                          return <button key={key} type="button" aria-pressed={!!at} disabled={!slug || !!paperBusy} onClick={() => { void togglePaper(job, key, !at); }}
+                            title={at ? `${name} received ${dateTime(at, zone)}. Click if it was marked by mistake.` : `Mark the ${name} received`}
+                            className={`rounded-full px-2 py-0.5 text-xs font-medium transition-colors disabled:opacity-60 ${at ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100' : 'bg-slate-100 text-slate-500 hover:bg-slate-200'}`}>{name}{at ? ' ✓' : ''}</button>;
+                        })}</div> : <span className="text-slate-400">—</span>}
+                      </td>
                       <td className="py-3.5 px-4 text-right whitespace-nowrap" onClick={(e) => e.stopPropagation()}>
                         <div className="inline-flex items-center gap-1">
-                          {slug && trackable(job.lifecycleStatus) && <button type="button" onClick={() => setTrackingJob(job)} title="Track order" aria-label={`Track ${job.jobNumber}`}
+                          {slug && trackable(job.lifecycleStatus) && <button type="button" onClick={() => setTrackingJob(job)} title="Track load" aria-label={`Track ${job.jobNumber}`}
                             className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"><Navigation className="w-4 h-4" /></button>}
-                          {orderLocatable(job) && <button
-                            onClick={() => onSelectJob(job.jobNumber)}
-                            title="Locate on Monitor"
-                            className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
-                          >
-                            <MapPin className="w-4 h-4" />
-                          </button>}
-                          <button
-                            onClick={() => setActiveJobDossier(job)}
-                            className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"
-                            title="View full dossier"
-                          >
-                            <EllipsisVertical className="w-4 h-4" />
-                          </button>
+                          {orderLocatable(job) && <button type="button" onClick={() => onSelectJob(job.jobNumber)} title="Locate on Monitor"
+                            className="p-1.5 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"><MapPin className="w-4 h-4" /></button>}
+                          <button type="button" onClick={() => setActiveJobDossier(job)} title="Open load" aria-label={`Open ${job.jobNumber}`}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors cursor-pointer"><EllipsisVertical className="w-4 h-4" /></button>
                         </div>
                       </td>
                     </tr>
@@ -831,6 +721,9 @@ export function JobsPage({
 
       {!dialogsOnly && openingEmailId && <p role="status" className="text-sm text-slate-500">Opening draft…</p>}
 
+      {freightDialog && slug && <FreightLoadDialog slug={slug} timeZone={pricingCtx.billing.general.timeZone} carriers={shipperQuery.data ?? []} vehicleTypes={catalogQuery.data ?? []} knownBrokers={brokerDirectory(jobs)}
+        job={freightDialog.job} onClose={closeFreightDialog} onSaved={(saved, created) => { void freightSaved(saved, created); }} />}
+
       {/* ORDER DETAILS DIALOG */}
       {replyIntakeId && slug && <IntakeDialog slug={slug} id={replyIntakeId} onClose={() => setReplyIntakeId(null)} onNotification={onNotification}
         onChanged={() => { void emailQuery.refetch(); }} onCompleteDraft={() => setReplyIntakeId(null)}
@@ -845,7 +738,7 @@ export function JobsPage({
       {/* CREATE NEW ORDER MODAL */}
       {showCreateModal && (
         <Dialog size="xl" onClose={closeCreateModal}>
-          <DialogHeader onClose={closeCreateModal} title={editingOrder ? 'Edit order' : createMode === 'quote' ? 'New quote' : 'New order'} description={createMode === 'quote' ? 'Enter shipment details to prepare a quotation without creating an order.' : 'Enter the order details on the left to see its live price estimate on the right.'} />
+          <DialogHeader onClose={closeCreateModal} title={editingOrder ? 'Edit load' : createMode === 'quote' ? 'New quote' : 'New load'} description={createMode === 'quote' ? 'Enter shipment details to prepare a quotation without creating an order.' : 'Enter the load details on the left; the rate shows on the right.'} />
             <form onSubmit={createMode === 'quote' ? event => event.preventDefault() : handleCreateSubmit} className="app-dialog-body bg-slate-50 pt-5">
               <fieldset disabled={!!emailAction || handleCreateSubmitAction.pending} className="min-w-0">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -882,7 +775,7 @@ export function JobsPage({
                           ...drivers.map((d) => ({ value: d.id, label: `${d.name} (${d.driverNumber ?? d.id}) · ${d.statusLabel}${newOrderHolds.has(d.id) ? ` · ${newOrderHolds.get(d.id)}` : ''}` }))
                         ]}
                       />
-                      <p className="text-xs text-slate-500 mt-1">{editingOrder ? 'Driver choice never changes the shipper price.' : 'Uses the vehicle attached to the selected driver.'}</p>
+                      <p className="text-xs text-slate-500 mt-1">{editingOrder ? 'Driver choice never changes the carrier price.' : 'Uses the vehicle attached to the selected driver.'}</p>
                     </div>
                     <div>
                       <label htmlFor="order-driver-notes" className="block font-medium text-slate-700 mb-1">Notes for driver</label>
@@ -929,7 +822,7 @@ export function JobsPage({
                 ? newOrderSnapshot.status === 'PRICED' && !!newOrderInput.rateCardOverrideId
                   ? <QuotationMenu buildQuotation={() => buildQuotation(newOrderInput, newOrderSnapshot, pricingCtx)} sendEmail={slug ? sendLiveQuote : undefined} onNotification={onNotification} triggerLabel="Send quote" prominent allowRecipientEntry />
                   : <Button type="button" disabled>Send quote</Button>
-                : <Button disabled={!!emailAction || estimateNeedsAttention} loading={handleCreateSubmitAction.pending} type="button" onClick={(e) => handleCreateSubmit(e as unknown as React.FormEvent)}>{editingOrder ? 'Save order' : 'Create order'}</Button>}
+                : <Button disabled={!!emailAction || estimateNeedsAttention} loading={handleCreateSubmitAction.pending} type="button" onClick={(e) => handleCreateSubmit(e as unknown as React.FormEvent)}>{editingOrder ? 'Save load' : 'Create load'}</Button>}
             </DialogFooter>
         </Dialog>
       )}

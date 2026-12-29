@@ -22,7 +22,7 @@ export function analyticsBounds(filter: OrderDateSelection, timeZone: string): {
   if (filter.kind === 'all') return {};
   return { start: companyMidnight(filter.kind === 'day' ? filter.date : filter.from, timeZone), end: companyMidnight(nextDay(filter.kind === 'day' ? filter.date : filter.to), timeZone) };
 }
-export const sourceLabels: Record<string, string> = { EMAIL: 'Email', IMPORT: 'TMS', SHIPPER_PORTAL: 'Shipper', DISPATCHER: 'Dispatcher' };
+export const sourceLabels: Record<string, string> = { EMAIL: 'Email', IMPORT: 'TMS', SHIPPER_PORTAL: 'Carrier', DISPATCHER: 'Dispatcher' };
 /** Zero-fill days without inventing measurements; limit long histories to weekly/monthly buckets. */
 export function chartDays(data: Analytics, filter: OrderDateSelection) {
   const first = filter.kind === 'all' ? data.daily[0]?.date : filter.kind === 'day' ? filter.date : filter.from;

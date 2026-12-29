@@ -30,7 +30,7 @@ try {
   await page.getByRole('button', { name: 'Collapse menu', exact: true }).click();
   await rail('Main navigation');
   assert.equal(await page.getByRole('button', { name: 'Open menu', exact: true }).isVisible(), false);
-  for (const name of ['Orders', 'Drivers', 'Vehicles', 'Shippers', 'Analytics']) {
+  for (const name of ['Orders', 'Drivers', 'Vehicles', 'Carriers', 'Analytics']) {
     const button = page.getByRole('button', { name, exact: true });
     assert.ok(await button.isVisible());
     assert.equal(await button.getAttribute('title'), name);
@@ -85,7 +85,7 @@ try {
     import {PortalShell} from '/src/portal/PortalShell.tsx';
     import '/src/index.css';
     ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(PortalShell, {
-      company:'Example Company', login:'dispatcher', primary:'Shippers', icon:Users, settings:false,
+      company:'Example Company', login:'dispatcher', primary:'Carriers', icon:Users, settings:false,
       onHome:()=>{}, onSettings:()=>{}, onLogout:()=>{}, loggingOut:false,
       children:React.createElement('input', {'aria-label':'Portal draft'})
     }));</script></body></html>` }));

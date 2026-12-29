@@ -77,9 +77,9 @@ test('checkboxes hide complete order markers and cached road paths without selec
   const beforeToggle = fits.length;
   await user.click(screen.getByRole('checkbox',{name:'Show #100 on map'}));
   await waitFor(() => assert.ok(fits.length > beforeToggle, 'Checkbox changes automatically fit the remaining visible work'));
-  assert.equal(screen.queryByRole('button',{name:/^Order #100,/}),null);assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length,1);assert.deepEqual(selected,[]);assert.ok(screen.getByRole('region',{name:'Active orders'}));
-  await user.type(screen.getByPlaceholderText('Search orders, shippers or addresses...'),'200');assert.equal(screen.queryByRole('checkbox',{name:'Show #100 on map'}),null);
-  await user.clear(screen.getByPlaceholderText('Search orders, shippers or addresses...'));assert.equal((screen.getByRole('checkbox',{name:'Show #100 on map'}) as HTMLInputElement).checked,false);
+  assert.equal(screen.queryByRole('button',{name:/^Order #100,/}),null);assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length,1);assert.deepEqual(selected,[]);assert.ok(screen.getByRole('region',{name:'Active loads'}));
+  await user.type(screen.getByPlaceholderText('Search loads, carriers or addresses...'),'200');assert.equal(screen.queryByRole('checkbox',{name:'Show #100 on map'}),null);
+  await user.clear(screen.getByPlaceholderText('Search loads, carriers or addresses...'));assert.equal((screen.getByRole('checkbox',{name:'Show #100 on map'}) as HTMLInputElement).checked,false);
   view.rerender(<QueryClientProvider client={cache}><APIProviderContext.Provider value={context}><Harness rows={[{...orders[0],version:2},orders[1],job('new','#300')]} /></APIProviderContext.Provider></QueryClientProvider>);
   await waitFor(()=>assert.equal(pane.querySelectorAll('svg[data-shipper-route]').length,2));assert.equal(calls.includes('first')&&calls.filter(id=>id==='first').length,1,'hidden refreshed order never requests a new road path');
   assert.equal((screen.getByRole('checkbox',{name:'Show #100 on map'}) as HTMLInputElement).checked,false);assert.equal((screen.getByRole('checkbox',{name:'Show #300 on map'}) as HTMLInputElement).checked,true);
@@ -93,7 +93,7 @@ test('full Active Orders list shares visibility controls and excludes completed/
   const calls:unknown[]=[];const selected:string[]=[];
   render(<DetailModalDialog isOpen type="all_jobs" jobs={[...orders,{...orders[0],id:'done',jobNumber:'#900',lifecycleStatus:'COMPLETED'},{...orders[0],id:'cancel',jobNumber:'#901',lifecycleStatus:'CANCELLED'}]} drivers={[]} onClose={()=>{}} onSelectJob={number=>selected.push(number)} onActionNotification={()=>{}}
     hiddenOrderIds={new Set(['first'])} onOrderVisibilityChange={(id,visible)=>calls.push([id,visible])} />);
-  const list=within(screen.getByRole('list',{name:'Active orders'}));assert.equal(list.getAllByRole('checkbox').length,2);assert.equal((list.getByRole('checkbox',{name:'Show #100 on map'}) as HTMLInputElement).checked,false);
+  const list=within(screen.getByRole('list',{name:'Active loads'}));assert.equal(list.getAllByRole('checkbox').length,2);assert.equal((list.getByRole('checkbox',{name:'Show #100 on map'}) as HTMLInputElement).checked,false);
   fireEvent.click(list.getByRole('checkbox',{name:'Show #100 on map'}));assert.deepEqual(calls,[['first',true]]);assert.deepEqual(selected,[]);assert.equal(list.queryByText('#900'),null);assert.equal(list.queryByText('#901'),null);
 });
 

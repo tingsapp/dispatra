@@ -27,7 +27,7 @@ try {
     const account = await context(); await json(await login(account, portal, slug, record.email, record.initial_password));
     if (kind === 'driver') await json(await post(account, base + '/driver/duty', {}), 201);
     await page.goto(`${origin}/${slug}/${kind === 'shipper' ? 'shippers' : 'drivers'}`);
-    if (kind === 'shipper') await page.getByRole('table', { name: 'Shippers' }).getByText(record.name, { exact: true }).click();
+    if (kind === 'shipper') await page.getByRole('table', { name: 'Carriers' }).getByText(record.name, { exact: true }).click();
     else await page.getByRole('button', { name: `Details for ${record.name}` }).click();
     if (kind === 'driver') await page.getByLabel('Driver name', { exact: true }).fill('Unsaved driver name');
     const form = page.getByRole('region', { name: 'Account password' });

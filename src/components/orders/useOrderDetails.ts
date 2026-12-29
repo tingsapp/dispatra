@@ -95,7 +95,7 @@ const COMPLETE: Closing = { allowed: orderCompletable, open: ['ASSIGNED', 'IN_PR
   local: { lifecycleStatus: 'COMPLETED', status: 'completed', statusLabel: 'Completed' }, verb: 'completed', failure: 'Could not complete the order.' };
 const NOT_DELIVERED: Closing = { allowed: orderCompletable, open: ['ASSIGNED', 'IN_PROGRESS'], send: (slug, order) => operations.completeOrder(slug, order, 'NOT_DELIVERED'),
   confirm: job => ({ title: `Close ${job.jobNumber} as not delivered?`, tone: 'danger', confirmLabel: 'Not delivered', cancelLabel: 'Keep open',
-    message: 'Use this when the delivery failed. The shipper is told, open reports stay open, and the cargo stays on the vehicle until you arrange re-delivery with Duplicate. This can’t be undone.' }),
+    message: 'Use this when the delivery failed. The carrier is told, open reports stay open, and the cargo stays on the vehicle until you arrange re-delivery with Duplicate. This can’t be undone.' }),
   local: { lifecycleStatus: 'COMPLETED', status: 'completed', statusLabel: 'Not delivered', outcome: 'NOT_DELIVERED' }, verb: 'closed as not delivered', failure: 'Could not close the order.' };
 const CANCEL: Closing = { allowed: orderCancellable, open: ['NEW', 'ASSIGNED', 'IN_PROGRESS'], send: (slug, order) => operations.cancelOrder(slug, order),
   confirm: job => ({ title: `Cancel order ${job.jobNumber}?`, tone: 'danger', confirmLabel: 'Cancel order', cancelLabel: 'Keep order',

@@ -68,11 +68,11 @@ export function IntakeDialog({ slug, id, onClose, onChanged, onNotification, onC
           <EmailStatusBadge status={row.status} />
           {row.sender_verified ? <span className="inline-flex items-center gap-1 text-emerald-700"><ShieldCheck className="size-4" /> Sender verified</span>
             : !row.shipper_id && <span className="inline-flex items-center gap-1 text-amber-700"><ShieldAlert className="size-4" /> Sender not verified</span>}
-          {row.shipper_name && <span className="text-slate-600">· Shipper: <span className="font-medium text-slate-900">{row.shipper_name}</span></span>}
+          {row.shipper_name && <span className="text-slate-600">· Carrier: <span className="font-medium text-slate-900">{row.shipper_name}</span></span>}
           {row.order_number && <span className="text-slate-600">· Order {row.order_number}</span>}
         </div>
         {row.reply_intent && row.reply_order_number ? <section className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-amber-950">
-          <h3 className="text-sm font-semibold">Shipper asks to {row.reply_intent === 'CANCEL' ? 'cancel' : 'change'} {row.reply_order_number}</h3>
+          <h3 className="text-sm font-semibold">Carrier asks to {row.reply_intent === 'CANCEL' ? 'cancel' : 'change'} {row.reply_order_number}</h3>
           {row.summary && <p className="mt-1 text-sm">{row.summary.replace(/^Asks to \w+ [^:]+: /, '')}</p>}
           <p className="mt-1 text-xs text-amber-800">Nothing was changed. Open the order to {row.reply_intent === 'CANCEL' ? 'cancel' : 'edit'} it, then dismiss this email.</p>
         </section> : row.summary && <p className="text-sm text-slate-700">{row.summary}</p>}
@@ -82,12 +82,12 @@ export function IntakeDialog({ slug, id, onClose, onChanged, onNotification, onC
           <ul className="mt-1 list-disc pl-5 text-sm text-amber-900">{reviewMessages(row.missing, row.shipper_id).map(item => <li key={item}>{item}</li>)}</ul>
         </section>}
         {row.status === 'UNKNOWN_SENDER' && <section className="space-y-2">
-          <h3 className="text-sm font-medium text-slate-900">Which Shipper sent this?</h3>
-          <p className="text-sm text-slate-500">Linking confirms the email is from this Shipper. The Order agent reads it again for them.</p>
+          <h3 className="text-sm font-medium text-slate-900">Which Carrier sent this?</h3>
+          <p className="text-sm text-slate-500">Linking confirms the email is from this Carrier. The Order agent reads it again for them.</p>
           <div className="flex flex-wrap gap-2">
-            <Select aria-label="Shipper" value={shipperId} onValueChange={setShipperId} placeholder="Choose a Shipper" className="w-72"
+            <Select aria-label="Carrier" value={shipperId} onValueChange={setShipperId} placeholder="Choose a Carrier" className="w-72"
               options={(shippers.data ?? []).filter(s => s.status === 'ACTIVE').map(s => ({ value: s.id, label: s.company_name || s.name }))} />
-            <Button type="button" disabled={!shipperId || busy} onClick={() => act('Shipper linked. The Order agent is reading the email again.', () => operations.linkEmailIntakeShipper(slug, row, shipperId))}>Link and read again</Button>
+            <Button type="button" disabled={!shipperId || busy} onClick={() => act('Carrier linked. The Order agent is reading the email again.', () => operations.linkEmailIntakeShipper(slug, row, shipperId))}>Link and read again</Button>
           </div>
         </section>}
         <section>

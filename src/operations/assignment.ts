@@ -24,7 +24,7 @@ export function assignableRoute(routes: Route[], driverId: string, vehicleId: st
 export async function assignToDriver(slug: string, order: Order, driverId: string, vehicleId: string) {
   if (order.status !== 'NEW') throw new Error('Only unassigned orders can be assigned.');
   const required = shipperAssignment(order)?.id;
-  if (required && driverId !== required) throw new Error('This order requires the shipper’s assigned driver.');
+  if (required && driverId !== required) throw new Error('This order requires the carrier’s assigned driver.');
   const route = assignableRoute(await allOperations.routes(slug), driverId, vehicleId);
   return operations.assignOrder(slug, order, driverId, vehicleId, route);
 }
@@ -47,7 +47,7 @@ export async function changeAssignment(slug: string, order: Order, driverId: str
   const blocked = routeChangeBlocked(order, route);
   if (blocked) throw new Error(blocked);
   const required = shipperAssignment(order)?.id;
-  if (driverId && required && driverId !== required) throw new Error('This order requires the shipper’s assigned driver.');
+  if (driverId && required && driverId !== required) throw new Error('This order requires the carrier’s assigned driver.');
   if (driverId && !vehicleId) throw new Error('The driver needs an attached vehicle.');
   if (!driverId && !route) throw new Error('This order is already unassigned.');
   if (route && driverId === route.driver_id) return;

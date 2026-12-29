@@ -33,8 +33,8 @@ export function shipperToCustomer(row: Shipper): Customer {
   return {
     id: row.id, code: row.number, name: row.name, legalName: row.company_name,
     customerType: row.kind === 'INDIVIDUAL' ? 'INDIVIDUAL' : 'BUSINESS', contactName: row.name,
-    email: row.email, phone: row.phone, address: row.warehouse.text, city: row.warehouse.city,
-    ...(row.warehouse.latitude != null && row.warehouse.longitude != null ? { warehouse: { latitude: row.warehouse.latitude, longitude: row.warehouse.longitude, city: row.warehouse.city,
+    email: row.email, phone: row.phone, address: row.warehouse?.text ?? '', city: row.warehouse?.city ?? '',
+    ...(row.warehouse && row.warehouse.latitude != null && row.warehouse.longitude != null ? { warehouse: { latitude: row.warehouse.latitude, longitude: row.warehouse.longitude, city: row.warehouse.city,
       provinceCode: row.warehouse.province, postalCode: row.warehouse.postal_code, countryCode: row.warehouse.country, normalizedAddress: row.warehouse.text } } : {}),
     accountType: 'Standard Freight', status, defaultRequirements: [], billingEmail: '',
     assignedDriverId: row.assigned_driver_id, assignedDriverName: row.assigned_driver_name,
@@ -80,7 +80,7 @@ export function driverToUi(row: ApiDriver, vehicle?: ApiVehicle, monitor?: { on_
   const statusLabel = !row.active ? 'Inactive' : !onDuty ? 'Off duty' : status === 'on_route' ? 'On route'
     : vehicleUnavailable ? 'Vehicle unavailable' : status === 'assigned' ? 'Assigned · awaiting start' : 'Available';
   return {
-    id: row.id, driverNumber: row.number, name: row.name, avatar: details.avatar_url ?? '',
+    id: row.id, driverNumber: row.number, name: row.name, avatar: details.avatar_url ?? '', carrierId: row.carrier_id ?? null,
     status, statusLabel, vehicle: vehicle ? `${vehicle.number} · ${vehicle.plate}` : 'Unassigned',
     currentVehicleId: row.vehicle_id, nextStop: 'Not set', eta: '-', distance: '-', lastUpdate: row.last_seen_at ?? 'Not set',
     phone: row.phone, email: row.email, address: row.address.text,

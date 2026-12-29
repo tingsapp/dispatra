@@ -20,6 +20,8 @@ import type { PricingContext } from '../../lib/pricingEngine';
 import type { Driver, Job } from '../../types';
 import { directHolds } from '../../domain/directHold';
 import { PrintMenu } from './PrintMenu';
+import { FreightLoadSections } from '../../freight/LoadDetails';
+import { cad } from '../../freight/InvoicesPage';
 
 /** The dispatcher's order details dialog, shared by the Orders list and the Monitor. */
 export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onReassign, onEdit, onLocate, onComplete, onNotDelivered, onCancel, onRebook }: {
@@ -57,7 +59,9 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
   const cancelled = orderLifecycle(job) === 'CANCELLED';
   // Like the API's order chats, a closed Order's messages are history only.
   const closed = cancelled ? 'cancelled' : orderLifecycle(job) === 'COMPLETED' ? 'completed' : null;
-  const rebookable = !!onRebook && !!job.pricingInput;
+  // Freight loads open the rate-con form; the courier order form can't duplicate them.
+  const freight = !!job.broker;
+  const rebookable = !!onRebook && !!job.pricingInput && !freight;
   const slug = companySlugForCurrentPath();
   const late = orderAttention(job).filter(row => LATE_ATTENTION.has(row.flag));
   // One short headline; exact times stay in the stops and the Orders list.
@@ -65,41 +69,44 @@ export function OrderDetailsDialog({ job, ctx, drivers, jobs = [], onClose, onRe
   return <Dialog size="lg" onClose={onClose}>
     <DialogHeader onClose={onClose} title={<>
       <span>{job.jobNumber}</span>
+      {freight ? <span className="text-sm font-normal text-slate-600">{job.broker!.name} · {cad(job.bookingFacts?.imported_total ?? job.pricing?.total)}</span> : <>
       <span className="px-2 py-0.5 text-xs font-medium rounded-full bg-slate-100 text-slate-700 border border-slate-200">{job.serviceLevel || job.jobType}</span>
-      {job.pricing?.status === 'PRICED' && <span className="text-sm font-normal text-slate-600">${job.pricing.total.toFixed(2)} {job.pricing.currency}</span>}
+      {job.pricing?.status === 'PRICED' && <span className="text-sm font-normal text-slate-600">${job.pricing.total.toFixed(2)} {job.pricing.currency}</span>}</>}
     </>}><PrintMenu job={job} ctx={ctx} /></DialogHeader>
     {/* One bordered section per New Order form section; inner groups are borderless grey */}
     <DialogBody className="space-y-5">
       {late.length > 0 && <div role="alert" className="flex gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><div><p className="font-medium">{lateTitle}</p><p className="mt-0.5 text-rose-700">{cancellable ? 'Reschedule or cancel this order.' : 'Reschedule this order.'}</p></div></div>}
       <Tabs key={job.id} label="Order details tabs" onActiveChange={setDetailsTab} items={[
         { id: 'details', label: 'Details', content: <>
-          <OrderDossierSections job={job} ctx={ctx} onOpenSourceEmail={slug ? () => setSourceEmailOpen(true) : undefined} dispatch={<section className="rounded-xl border border-slate-200 p-5 space-y-3">
+          {(() => { const dispatch = <section className="rounded-xl border border-slate-200 p-5 space-y-3">
             <h4 className="app-section-title flex items-center gap-1.5"><Truck className="h-3.5 w-3.5" />Dispatch</h4>
             <div>
-              <label className="app-label">Assigned driver</label>
+              <label className="app-label">{freight ? `Driver${job.customerName ? ` (${job.customerName})` : ''}` : 'Assigned driver'}</label>
               {assignable ? <>
               <Select aria-label="Reassign driver" className="w-full" value={selectedDriver} disabled={saving} onValueChange={setSelectedDriver}
                 options={[{ value: 'unassigned', label: 'Unassigned (needs dispatch)' },
-                  ...drivers.map((d) => ({ value: d.id, disabled: !!required && d.id !== required, label: `${d.name} (${d.driverNumber ?? d.id}) · ${d.statusLabel} (${d.vehicle.split(' ')[0]})${d.id === requested ? ' · Requested' : ''}${holds.has(d.id) ? ` · ${holds.get(d.id)}` : ''}` }))]} />
+                  ...drivers.filter(d => !freight || !job.customerId || d.carrierId === job.customerId || d.id === job.assignedDriverId).map((d) => ({ value: d.id, disabled: !!required && d.id !== required, label: `${d.name} (${d.driverNumber ?? d.id}) · ${d.statusLabel} (${d.vehicle.split(' ')[0]})${d.id === requested ? ' · Requested' : ''}${holds.has(d.id) ? ` · ${holds.get(d.id)}` : ''}` }))]} />
               <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-                <p className="text-xs text-slate-500" role="status">{changed ? 'Driver change ready to confirm.' : 'Select a driver, then confirm to save.'}</p>
+                <p className="text-xs text-slate-500" role="status">{changed ? 'Driver change ready to confirm.' : freight && !drivers.some(d => d.carrierId === job.customerId) ? `${job.customerName || 'This carrier'} has no drivers yet. Add them in the carrier file.` : 'Select a driver, then confirm to save.'}</p>
                 <Button loading={saving} size="sm" disabled={!changed || saving} onClick={confirmAssignment}>{saving ? 'Confirming…' : 'Confirm'}</Button>
               </div>
               </> : <p className="text-sm text-slate-700">{drivers.find(driver => driver.id === job.assignedDriverId)?.name ?? job.driverName ?? (job.assignedDriverId ? 'Saved driver unavailable' : 'Unassigned')}<span className="mt-1 block text-xs text-slate-500">Driver changes are unavailable after an order closes.</span></p>}
             </div>
             <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-              {required && <Detail label="Shipper's assigned driver" value={job.pricingInput?.requiredDriverName ?? drivers.find(d => d.id === required)?.name ?? 'Saved driver (unavailable)'} hint="This order requires this driver." />}
-              {!required && requested && <Detail label="Shipper's requested driver" value={drivers.find(d => d.id === requested)?.name ?? 'Driver no longer available'}
+              {required && <Detail label="Carrier's assigned driver" value={job.pricingInput?.requiredDriverName ?? drivers.find(d => d.id === required)?.name ?? 'Saved driver (unavailable)'} hint="This order requires this driver." />}
+              {!required && requested && <Detail label="Carrier's requested driver" value={drivers.find(d => d.id === requested)?.name ?? 'Driver no longer available'}
                 hint={job.assignedDriverId && job.assignedDriverId !== requested ? 'Assigned to a different driver' : null} />}
               <Detail label="Notes for driver" value={job.handlingInstructions} />
             </dl>
-          </section>} />
+          </section>;
+          return freight && slug ? <FreightLoadSections slug={slug} job={job} ctx={ctx} dispatch={dispatch} />
+            : <OrderDossierSections job={job} ctx={ctx} onOpenSourceEmail={slug ? () => setSourceEmailOpen(true) : undefined} dispatch={dispatch} />; })()}
           {slug && proofAvailable(job.lifecycleStatus) && <ProofOfDelivery slug={slug} orderId={job.id} timeZone={ctx.billing.general.timeZone} />}
           {slug && proofAvailable(job.lifecycleStatus) && <ExtraTimeReview slug={slug} job={job} />}
         </> },
         { id: 'progress', label: 'Progress updates', hidden: !slug, keepMounted: false,
           content: slug && <ProgressUpdates slug={slug} orderId={job.id} timeZone={ctx.billing.general.timeZone} /> },
-        { id: 'shipper-message', label: 'Message shipper', hidden: !slug, keepMounted: false,
+        { id: 'shipper-message', label: 'Message carrier', hidden: !slug, keepMounted: false,
           content: slug && (job.customerId
             ? <CompanyChatPanel slug={slug} shipperId={job.customerId} timeZone={ctx.billing.general.timeZone} closedReason={closed ? `This order is ${closed}. The chat is read-only.` : undefined} />
             : <OrderChat slug={slug} orderId={job.id} initialKind="DISPATCH_SHIPPER" timeZone={ctx.billing.general.timeZone} />) },

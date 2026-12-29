@@ -1,13 +1,13 @@
 import { cardClass, checkboxClass, fieldClass, labelClass } from './BillingFields';
 import { BillingEditor } from './useBillingSettings';
 
-export function TaxSettings({ editor }: { editor: Pick<BillingEditor, 'config' | 'patch'> }) {
+export function TaxSettings({ editor, freight = false }: { editor: Pick<BillingEditor, 'config' | 'patch'>; freight?: boolean }) {
   const { config, patch } = editor;
   const { companyTax } = config;
   return <>
     <section aria-labelledby="company-tax-rate" className={`${cardClass} app-panel-plain`}>
       <h2 id="company-tax-rate" className="app-section-title text-slate-900">GST/HST</h2>
-      <p id="company-tax-help" className="text-xs text-slate-500 mt-0.5 mb-4">Applies to new quotes and repriced orders when selected. Saved quotes keep their original tax.</p>
+      <p id="company-tax-help" className="text-xs text-slate-500 mt-0.5 mb-4">{freight ? "Charged on your dispatch fee invoices to carriers. Loads carry no tax: the broker's agreed rate is billed as is." : 'Applies to new quotes and repriced orders when selected. Saved quotes keep their original tax.'}</p>
       <label htmlFor="company-tax-enabled" className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
         <input id="company-tax-enabled" type="checkbox" className={checkboxClass} checked={companyTax.enabled}
           onChange={event => patch('companyTax', { enabled: event.target.checked })} />
@@ -25,7 +25,7 @@ export function TaxSettings({ editor }: { editor: Pick<BillingEditor, 'config' |
     </section>
     <section aria-labelledby="provincial-tax-heading" className={`${cardClass} app-panel-plain`}>
       <h2 id="provincial-tax-heading" className="app-section-title text-slate-900">Provincial tax</h2>
-      <p id="provincial-tax-help" className="text-xs text-slate-500 mt-0.5 mb-4">Optional company-wide rate for new quotes and repriced orders.</p>
+      <p id="provincial-tax-help" className="text-xs text-slate-500 mt-0.5 mb-4">{freight ? 'Optional. Added to dispatch fee invoices for carriers in provinces that charge it.' : 'Optional company-wide rate for new quotes and repriced orders.'}</p>
       <label htmlFor="provincial-tax-enabled" className="inline-flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
         <input id="provincial-tax-enabled" type="checkbox" className={checkboxClass} checked={companyTax.provincialEnabled}
           onChange={event => patch('companyTax', { provincialEnabled: event.target.checked })} />

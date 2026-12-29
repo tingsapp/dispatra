@@ -2,7 +2,7 @@ import type { WorkspaceRole } from '../../lib/workspaceEntry';
 
 const choices = [
   { role: 'dispatcher', label: 'Dispatcher' },
-  { role: 'shipper', label: 'Shipper' },
+  { role: 'shipper', label: 'Carrier' },
   { role: 'driver', label: 'Driver' },
 ] as const;
 

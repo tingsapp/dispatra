@@ -24,7 +24,7 @@ const { MenuItem, MenuList } = await import('../src/components/ui/Menu');
 const { Tabs } = await import('../src/components/ui/Tabs');
 afterEach(() => { cleanup(); narrow = false; });
 const noop = () => {};
-const base = { company: 'Pacific Dispatch', login: 'dispatcher', primary: 'Shippers', icon: Users, settings: false,
+const base = { company: 'Pacific Dispatch', login: 'dispatcher', primary: 'Carriers', icon: Users, settings: false,
   onHome: noop, onSettings: noop, onLogout: noop, loggingOut: false };
 
 test('page header keeps its title and page actions without a duplicate Monitor button', async () => {
@@ -52,7 +52,7 @@ test('portal shell preserves form drafts while toggling navigation and exposes t
   const user = userEvent.setup({ document }); let home = 0, settings = 0, logout = 0;
   const props = { ...base, onHome: () => { home += 1; }, onSettings: () => { settings += 1; }, onLogout: () => { logout += 1; } };
   const view = render(React.createElement(PortalShell, { ...props, children: React.createElement('input', { 'aria-label': 'Customer name' }) }));
-  assert.equal(screen.getByRole('button', { name: 'Shippers' }).getAttribute('aria-current'), 'page');
+  assert.equal(screen.getByRole('button', { name: 'Carriers' }).getAttribute('aria-current'), 'page');
   await user.type(screen.getByLabelText('Customer name'), 'Unsaved customer');
   await user.click(screen.getByRole('button', { name: 'Collapse menu' }));
   assert.ok(screen.getByRole('navigation', { name: 'Portal navigation' }));
@@ -62,12 +62,12 @@ test('portal shell preserves form drafts while toggling navigation and exposes t
   assert.equal(logo.querySelector('img')?.getAttribute('width'), '32');
   assert.equal(logo.querySelector('img')?.getAttribute('height'), '32');
   assert.equal(logo.querySelector('svg'), null);
-  assert.equal(screen.getByRole('button', { name: 'Shippers' }).title, 'Shippers');
+  assert.equal(screen.getByRole('button', { name: 'Carriers' }).title, 'Carriers');
   assert.equal((screen.getByLabelText('Customer name') as HTMLInputElement).value, 'Unsaved customer');
   await user.click(screen.getByRole('button', { name: 'Account settings' }));
   logo.focus(); await user.keyboard('{Enter}');
   assert.equal(home, 0, 'The collapsed logo expands without navigating home');
-  await user.click(screen.getByRole('button', { name: 'Dispatra, Shippers' }));
+  await user.click(screen.getByRole('button', { name: 'Dispatra, Carriers' }));
   await user.click(screen.getByRole('button', { name: 'Sign out' }));
   assert.deepEqual([home, settings, logout], [1, 1, 1]);
   assert.equal((screen.getByLabelText('Customer name') as HTMLInputElement).value, 'Unsaved customer');
@@ -98,7 +98,7 @@ test('mobile workspace sidebar traps focus, dismisses with Escape and closes aft
   const open = screen.getByRole('button', { name: 'Open menu' });
   await user.click(open);
   const dialog = screen.getByRole('dialog', { name: 'Workspace sidebar' });
-  const brand = within(dialog).getByRole('button', { name: 'Dispatra, Shippers' });
+  const brand = within(dialog).getByRole('button', { name: 'Dispatra, Carriers' });
   assert.equal(document.activeElement, brand);
   await user.keyboard('{Shift>}{Tab}{/Shift}');
   assert.equal(document.activeElement, within(dialog).getByRole('button', { name: 'Sign out' }));

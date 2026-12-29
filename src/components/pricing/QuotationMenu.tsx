@@ -71,8 +71,8 @@ export const QuotationMenu: React.FC<QuotationMenuProps> = ({ buildQuotation, on
       </div>
       {allowRecipientEntry ? <div className="space-y-3">
         <div>
-          <label htmlFor="quote-recipient-name" className="app-label">Shipper name</label>
-          <input id="quote-recipient-name" type="text" className="app-input w-full" value={q.customer.name} onChange={event => setQuotation({ ...q, customer: { ...q.customer, name: event.target.value } })} placeholder="New shipper name" />
+          <label htmlFor="quote-recipient-name" className="app-label">Carrier name</label>
+          <input id="quote-recipient-name" type="text" className="app-input w-full" value={q.customer.name} onChange={event => setQuotation({ ...q, customer: { ...q.customer, name: event.target.value } })} placeholder="New carrier name" />
         </div>
         <div>
           <label htmlFor="quote-recipient-email" className="app-label">Recipient email</label>
@@ -81,8 +81,8 @@ export const QuotationMenu: React.FC<QuotationMenuProps> = ({ buildQuotation, on
         </div>
       </div> : <div>
         <p className="text-xs text-slate-500">Send to</p>
-        <p className="text-sm text-slate-900 truncate" title={to || undefined}>{q.customer.name || 'Shipper'}</p>
-        {canEmail ? <p className="text-sm text-slate-600 truncate">{to}</p> : <p role="alert" className="text-xs text-rose-700">No email on file for this shipper. Add one on the Shipper form to email the quote.</p>}
+        <p className="text-sm text-slate-900 truncate" title={to || undefined}>{q.customer.name || 'Carrier'}</p>
+        {canEmail ? <p className="text-sm text-slate-600 truncate">{to}</p> : <p role="alert" className="text-xs text-rose-700">No email on file for this carrier. Add one on the Carrier form to email the quote.</p>}
       </div>}
       <div className="flex items-center gap-2">
         <Button type="button" size="sm" className="flex-1" onClick={email} disabled={!canEmail || busy}><Mail /> Email</Button>

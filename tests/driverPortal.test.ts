@@ -300,7 +300,7 @@ test('driver login home opens today’s jobs and stop map, with Orders remaining
     assert.ok(screen.getByRole('button', { name: /Stop 1: Pickup/ }).getAttribute('aria-pressed') === 'true');
     assert.ok(screen.getByText('Dock'));
     assert.ok(screen.getByRole('link', { name: '(604) 555-0000' }));
-    assert.equal(within(timeline).getAllByRole('button', { name: /Message shipper for/ }).length, 2);
+    assert.equal(within(timeline).getAllByRole('button', { name: /Message carrier for/ }).length, 2);
     assert.equal(within(timeline).getAllByRole('button', { name: 'Start' }).length, 1, 'only the route’s next stop carries its step');
     assert.equal((within(timeline).getByRole('button', { name: 'Upload POD for Delivery DCO-1001' }) as HTMLButtonElement).disabled, true);
     await user.click(screen.getByRole('button', { name: /Stop 2: Delivery/ }));
@@ -502,7 +502,7 @@ test('each dashboard stop opens its shipper conversation', async () => {
   try {
     mount();
     const timeline = await screen.findByRole('list', { name: "Today's stops" });
-    await user.click(within(timeline).getAllByRole('button', { name: /Message shipper for/ })[0]);
+    await user.click(within(timeline).getAllByRole('button', { name: /Message carrier for/ })[0]);
     const dialog = await screen.findByRole('dialog', { name: /Fresh Test Shipper/ });
     assert.ok(within(dialog).getByText(/No messages yet\. Write to Fresh Test Shipper/));
   } finally { chat.channels = originalChannels; stub('driverOrders', [order]); }

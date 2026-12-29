@@ -111,14 +111,14 @@ test('Shipper rate cards are a multi-select with one card per load size, and ord
   // Fixed per delivery prices full truckloads; the other cards are LTL.
   const config=loadPricingConfig();savePricingConfig({...config,rateCards:config.rateCards.map(c=>c.id==='rc_nordic_direct'?{...c,loadSize:'FTL' as const}:c)});
   render(React.createElement(CustomersPage,{}));
-  const edit=async()=>user.click(within(screen.getByRole('row',{name:/Pacific Fresh Logistics/})).getByTitle('Edit shipper account'));
+  const edit=async()=>user.click(within(screen.getByRole('row',{name:/Pacific Fresh Logistics/})).getByTitle('Open details')).then(()=>user.click(screen.getByRole('button',{name:'Edit'}))).then(()=>screen.findByRole('dialog',{name:'Edit carrier'}));
   await edit();
-  const cards=screen.getByRole('combobox',{name:'Shipper rate cards'});
+  const cards=screen.getByRole('combobox',{name:'Carrier rate cards'});
   assert.equal(cards.textContent,'Zone to zone · Company default');
   // A single card needs no default choice.
   assert.equal(screen.queryByRole('combobox',{name:'Default rate card'}),null);
   await user.click(cards);
-  assert.equal(screen.getByRole('listbox',{name:'Shipper rate cards'}).getAttribute('aria-multiselectable'),'true');
+  assert.equal(screen.getByRole('listbox',{name:'Carrier rate cards'}).getAttribute('aria-multiselectable'),'true');
   // Cards sit under their load size; a size without cards says so.
   assert.ok(screen.getByText('Full truckload (FTL)') && screen.getByText('Less than truckload (LTL)'));
   assert.equal(screen.getAllByRole('option',{name:'No cards for this size yet'}).length,1);
@@ -147,23 +147,23 @@ test('Shipper form saves one complete warehouse address with no Service Area inp
   const user=userEvent.setup({document});
   const {saveDrivers}=await import('../src/lib/driverStorage'); saveDrivers(INITIAL_DRIVERS);
   render(React.createElement(CustomersPage,{}));
-  await user.click(screen.getByRole('button',{name:'New shipper'}));
+  await user.click(screen.getByRole('button',{name:'New carrier'}));
   assert.equal(screen.queryByLabelText('Service Area'),null);
   assert.equal(screen.queryByRole('switch',{name:'Email order updates'}),null);
   assert.equal(screen.queryByText('Credit card'),null); assert.equal(screen.queryByRole('button',{name:'Add credit card'}),null);
   assert.equal(screen.queryByLabelText(/Card number|Expiry|CVC/i),null);
   const address=screen.getByLabelText('Warehouse address') as HTMLInputElement;
-  assert.ok(address.closest('section')!.textContent!.includes('Default pickup address for this shipper’s orders.'));
-  assert.ok(screen.getByRole('textbox',{name:'Shipper name'}));
+  assert.ok(address.closest('section')!.textContent!.includes('Default pickup address for this carrier’s orders.'));
+  assert.ok(screen.getByRole('textbox',{name:'Carrier name'}));
   assert.ok(screen.getByRole('textbox',{name:'Company name'}));
   assert.equal(screen.queryByRole('textbox',{name:'Contact name'}),null);
-  await user.type(screen.getByRole('textbox',{name:'Shipper name'}),'Warehouse Shipper');
+  await user.type(screen.getByRole('textbox',{name:'Carrier name'}),'Warehouse Shipper');
   await user.type(screen.getByRole('textbox',{name:'Company name'}),'Warehouse Logistics Ltd');
   await user.type(address,'100 Main St, Vancouver, BC V6A 2S5');
   await user.type(screen.getByRole('textbox',{name:'Email'}),'warehouse@example.ca');
   await user.click(screen.getByRole('combobox',{name:'Assigned driver'}));
   await user.click(screen.getByRole('option',{name:new RegExp(INITIAL_DRIVERS[0].name)}));
-  await user.click(screen.getByRole('button',{name:'Create shipper'}));
+  await user.click(screen.getByRole('button',{name:'Create carrier'}));
   const shipper=await waitFor(() => { const saved=loadCustomers().find(customer=>customer.name==='Warehouse Shipper'); assert.ok(saved); return saved; });
   assert.equal(shipper.address,'100 Main St, Vancouver, BC V6A 2S5');
   assert.equal(shipper.legalName,'Warehouse Logistics Ltd');
@@ -173,30 +173,30 @@ test('Shipper form saves one complete warehouse address with no Service Area inp
   assert.equal(customerToShipper(shipper,undefined,{latitude:49.28,longitude:-123.1}).email_updates,true);
   assert.equal(shipper.city,'');
   assert.equal(shipper.assignedDriverId,INITIAL_DRIVERS[0].id);
-  await user.click(within(screen.getByRole('row',{name:/Warehouse Shipper/})).getByTitle('Edit shipper account'));
+  await user.click(within(screen.getByRole('row',{name:/Warehouse Shipper/})).getByTitle('Open details')).then(()=>user.click(screen.getByRole('button',{name:'Edit'}))).then(()=>screen.findByRole('dialog',{name:'Edit carrier'}));
   assert.match(screen.getByRole('combobox',{name:'Assigned driver'}).textContent!,new RegExp(INITIAL_DRIVERS[0].name));
   assert.equal(screen.queryByRole('switch',{name:'Email order updates'}),null);
   await user.click(screen.getByRole('button',{name:'Save changes'}));
   assert.equal(loadCustomers().find(c=>c.id===shipper.id)?.assignedDriverId,INITIAL_DRIVERS[0].id);
-  await user.click(within(screen.getByRole('row',{name:/Warehouse Shipper/})).getByTitle('Edit shipper account'));
+  await user.click(within(screen.getByRole('row',{name:/Warehouse Shipper/})).getByTitle('Open details')).then(()=>user.click(screen.getByRole('button',{name:'Edit'}))).then(()=>screen.findByRole('dialog',{name:'Edit carrier'}));
   await user.click(screen.getByRole('combobox',{name:'Assigned driver'}));
   await user.click(screen.getByRole('option',{name:'No assigned driver'}));
   await user.click(screen.getByRole('button',{name:'Save changes'}));
   assert.equal(loadCustomers().find(c=>c.id===shipper.id)?.assignedDriverId,null);
   assert.equal(shipper.addresses?.find(item=>item.id===`${shipper.id}-primary`)?.address,shipper.address);
-  await user.click(screen.getByRole('button',{name:'New shipper'}));
-  await user.click(screen.getByRole('combobox',{name:'Shipper type'}));
+  await user.click(screen.getByRole('button',{name:'New carrier'}));
+  await user.click(screen.getByRole('combobox',{name:'Carrier type'}));
   await user.click(screen.getByRole('option',{name:'Individual'}));
-  assert.ok(screen.getByRole('textbox',{name:'Shipper name'}));
+  assert.ok(screen.getByRole('textbox',{name:'Carrier name'}));
   assert.equal(screen.queryByRole('textbox',{name:'Company name'}),null);
-  await user.type(screen.getByRole('textbox',{name:'Shipper name'}),'Alex Morgan');
+  await user.type(screen.getByRole('textbox',{name:'Carrier name'}),'Alex Morgan');
   await user.type(screen.getByRole('textbox',{name:'Email'}),'alex@example.ca');
-  await user.click(screen.getByRole('button',{name:'Create shipper'}));
+  await user.click(screen.getByRole('button',{name:'Create carrier'}));
   const individual=loadCustomers().find(customer=>customer.name==='Alex Morgan')!;
   assert.equal(individual.customerType,'INDIVIDUAL');
   assert.equal(individual.legalName,'Alex Morgan');
   assert.equal(individual.contactName,'Alex Morgan');
-  await user.click(within(screen.getByRole('row',{name:/Pacific Fresh Logistics/})).getByTitle('Edit shipper account'));
+  await user.click(within(screen.getByRole('row',{name:/Pacific Fresh Logistics/})).getByTitle('Open details')).then(()=>user.click(screen.getByRole('button',{name:'Edit'}))).then(()=>screen.findByRole('dialog',{name:'Edit carrier'}));
   assert.equal((screen.getByRole('textbox',{name:'Company name'}) as HTMLInputElement).value,'Pacific Fresh Logistics');
   assert.equal(screen.queryByRole('textbox',{name:'Contact name'}),null);
   await user.click(screen.getByRole('button',{name:'Save changes'}));
@@ -239,7 +239,7 @@ test('multi-stop editor: inline contact and phone per stop, ready-at sets the sc
   const ctx=loadPricingContext(); const initial={...createDefaultOrderInput(ctx),rateCardOverrideId:'rc_org_standard',serviceId:ctx.catalogue.services.find(s=>s.code==='DIRECT')!.id}; let changed=initial;
   function Form(){const [value,setValue]=React.useState(initial);return React.createElement(OrderPricingForm,{value,ctx,snapshot:priceOrder(value,ctx),showStopAddresses:true,onChange:v=>{changed=v;setValue(v);}});}
   const user=userEvent.setup({document});render(React.createElement(Form));
-  for (const heading of ['Shipper, service & vehicle', 'Stops', 'Packages']) assert.ok(screen.getByRole('heading',{name:heading}));
+  for (const heading of ['Carrier, service & vehicle', 'Stops', 'Packages']) assert.ok(screen.getByRole('heading',{name:heading}));
   assert.ok(screen.getByText('Pickup')); assert.ok(screen.getByText('Drop-off'));
   assert.equal(screen.queryByText(/^\d+ · (Pickup|Drop-off)$/),null);
   assert.equal(screen.getByRole('button',{name:'Stop 1 ready at date: Date'}).textContent?.trim().includes('Date'),true);
@@ -279,7 +279,7 @@ test('new order drop-off calendar begins at its linked pickup date', async()=>{
 test('dispatcher adds an accessorial from the order form and selects it in the current draft', async()=>{
   const user=userEvent.setup({document});
   render(React.createElement(JobsPage,{jobs:[],drivers:[],onSelectJob:()=>{},onUpdateJob:()=>{},onCreateJob:()=>{},onNotification:()=>{}}));
-  await user.click(screen.getByRole('button',{name:/Create order|New order/}));
+  await user.click(screen.getByRole('button',{name:/Create load|New load/}));
   await user.click(screen.getByText('Accessorials'));
   await user.click(screen.getByRole('button',{name:/Add accessorial/}));
   await user.type(screen.getByLabelText('Accessorial name'),'Special loading');
@@ -300,29 +300,29 @@ test('order create, detail, edit and save retain operational and stop data', asy
   const {loadBillingConfig,saveBillingConfig}=await import('../src/lib/billingStorage'); const billing=loadBillingConfig(); billing.quoteSettings.taxRegistrationStatus='REGISTERED'; billing.quoteSettings.taxRegistrationNumber='123456789RT0001'; saveBillingConfig(billing);
   const user=userEvent.setup({document});let created:any;let updated:any;const notices:string[]=[];
   function Page(){const [jobs,setJobs]=React.useState<any[]>([]);return React.createElement(JobsPage,{ jobs, drivers:[], onSelectJob:()=>{}, onNotification:m=>notices.push(m), onCreateJob:j=>{created=j;setJobs([j]);}, onUpdateJob:j=>{updated=j;setJobs([j]);} });}
-  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:/Create order|New order/}));
+  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:/Create load|New load/}));
   for (const gone of ['Order Number','Shipper Name (walk-in)','Contact Phone','Reference / PO numbers','Commodity description','Freight tax treatment','Route & Schedule']) assert.equal(screen.queryByText(gone),null,gone);
-  assert.equal((screen.getByRole('button',{name:'Create order'}) as HTMLButtonElement).disabled,true,'An order without a shipper or packages needs attention and cannot be created'); assert.equal(created,undefined);
-  await user.click(screen.getByRole('combobox',{name:'Shipper'})); await user.click(screen.getAllByRole('option')[1]);
+  assert.equal((screen.getByRole('button',{name:'Create load'}) as HTMLButtonElement).disabled,true,'An order without a shipper or packages needs attention and cannot be created'); assert.equal(created,undefined);
+  await user.click(screen.getByRole('combobox',{name:'Carrier'})); await user.click(screen.getAllByRole('option')[1]);
   assert.ok((screen.getAllByLabelText('Stop address')[0] as HTMLInputElement).value);
   await user.clear(screen.getAllByLabelText('Stop address')[0]); await user.type(screen.getAllByLabelText('Stop address')[0],'100 Main St, Vancouver BC V6A 2S5'); await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1P3');
   assert.equal(screen.queryByText(/calculated from the stop addresses/) === null,true); assert.equal(screen.queryByLabelText('Route distance'),null);
   for (const [field, value] of [['quantity', '1'], ['weight', '22'], ['length', '15.7'], ['width', '11.8'], ['height', '11.8']]) await user.type(screen.getByLabelText(`Package 1 ${field}`), value);
   await user.click(screen.getByRole('checkbox',{name:'Package 1 dangerous goods'}));
-  await user.click(screen.getByRole('button',{name:'Create order'})); assert.ok(created,notices.join(' ')); assert.match(created.jobNumber,/^#\d+$/); assert.equal(created.pricingInput.routeKm,null); assert.equal(created.pricing.status,'PRICED'); assert.equal(created.pricing.taxDecision.ruleVersion,'company-tax-v2'); assert.equal(created.lifecycleStatus,'NEW'); assert.equal(created.pricingInput.stops.length,2); assert.deepEqual(created.pricingInput.packages[0].handlingTags,['DANGEROUS_GOODS']); assert.ok(created.customerSnapshot?.id);
+  await user.click(screen.getByRole('button',{name:'Create load'})); assert.ok(created,notices.join(' ')); assert.match(created.jobNumber,/^#\d+$/); assert.equal(created.pricingInput.routeKm,null); assert.equal(created.pricing.status,'PRICED'); assert.equal(created.pricing.taxDecision.ruleVersion,'company-tax-v2'); assert.equal(created.lifecycleStatus,'NEW'); assert.equal(created.pricingInput.stops.length,2); assert.deepEqual(created.pricingInput.packages[0].handlingTags,['DANGEROUS_GOODS']); assert.ok(created.customerSnapshot?.id);
   assert.ok(created.pricingInput.stops.every((stop: { contactPhone?: string }) => !stop.contactPhone));
   await user.click(screen.getAllByText(created.jobNumber)[0]); assert.ok(screen.getByRole('table',{name:'Order packages'}).textContent?.includes('DG'));
   const detailPrice=screen.getByText('Price').closest('section')!; assert.ok(within(detailPrice).getByText('Total')); assert.equal(within(detailPrice).queryByRole('button',{name:'View calculation'}),null);
   await user.click(screen.getByRole('button',{name:'Edit'}));
   assert.equal(screen.queryByRole('combobox',{name:'Priority'}),null);
-  await user.click(screen.getByRole('button',{name:'Save order'})); assert.ok(updated,notices.join(' ')); assert.equal(updated.priority,'NORMAL'); assert.equal(updated.jobNumber,created.jobNumber); assert.equal(updated.id,created.id); assert.equal(updated.version,2); assert.deepEqual(updated.customerSnapshot,created.customerSnapshot);
+  await user.click(screen.getByRole('button',{name:'Save load'})); assert.ok(updated,notices.join(' ')); assert.equal(updated.priority,'NORMAL'); assert.equal(updated.jobNumber,created.jobNumber); assert.equal(updated.id,created.id); assert.equal(updated.version,2); assert.deepEqual(updated.customerSnapshot,created.customerSnapshot);
 });
 
 test('order details identify email, shipper, dispatcher and external TMS origins with the TMS reference', async()=>{
   const {INITIAL_JOBS}=await import('./fixtures/mockData');
   const {OrderDetailsDialog}=await import('../src/components/orders/OrderDetailsDialog');
   const ctx=loadPricingContext();
-  for (const [source,label] of [['EMAIL','Email'],['SHIPPER_PORTAL','Shipper created'],['DISPATCHER','Dispatcher created'],['IMPORT','External TMS']] as const) {
+  for (const [source,label] of [['EMAIL','Email'],['SHIPPER_PORTAL','Carrier created'],['DISPATCHER','Dispatcher created'],['IMPORT','External TMS']] as const) {
     const input={...createDefaultOrderInput(ctx),source,externalReference:source==='IMPORT'?'TMS-482':null};
     render(React.createElement(OrderDetailsDialog,{job:{...INITIAL_JOBS[0],creationSource:source,externalReference:input.externalReference ?? undefined,pricingInput:input},ctx,drivers:[],onClose:()=>{},onReassign:()=>{}}));
     assert.equal(screen.getByText('Order source').nextElementSibling?.textContent,label);
@@ -372,7 +372,7 @@ test('completed orders retain prices and have no invoice actions or status', asy
   const done={...INITIAL_JOBS[0],id:'done',jobNumber:'#900',status:'completed' as const,lifecycleStatus:'COMPLETED' as const,pricingInput:input};
   const user=userEvent.setup({document});
   render(React.createElement(JobsPage,{jobs:[done],drivers:[],onSelectJob:()=>{},onUpdateJob:()=>{},onCreateJob:()=>{},onNotification:()=>{}}));
-  assert.ok(within(screen.getByText('#900').closest('tr')!).getByText('Completed'));
+  assert.ok(within(screen.getByText('#900').closest('tr')!).getByText('Delivered'));
   assert.equal(screen.queryByRole('button',{name:/invoice/i}),null);
   assert.equal(screen.queryByRole('option',{name:'Invoiced'}),null);
   await user.click(screen.getByText('#900'));
@@ -452,8 +452,8 @@ test('zone-priced orders infer destination zones from postal codes without zone 
   const zoneCard=loadPricingConfig().rateCards.find(c=>c.pricingMethod==='ZONE')!; const customers=loadCustomers(); customers[0].rateCardId=zoneCard.id; saveCustomers(customers);
   const user=userEvent.setup({document});let created:any;const notices:string[]=[];
   function Page(){const [jobs,setJobs]=React.useState<any[]>([]);return React.createElement(JobsPage,{ jobs, drivers:[], onSelectJob:()=>{}, onNotification:m=>notices.push(m), onCreateJob:j=>{created=j;setJobs([j]);}, onUpdateJob:()=>{} });}
-  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:'New order'}));
-  await user.click(screen.getByRole('combobox',{name:'Shipper'})); await user.click(screen.getByRole('option',{name:customers[0].name}));
+  render(React.createElement(Page)); await user.click(screen.getByRole('button',{name:'New load'}));
+  await user.click(screen.getByRole('combobox',{name:'Carrier'})); await user.click(screen.getByRole('option',{name:customers[0].name}));
   assert.equal(screen.queryByRole('combobox',{name:/Zone|Delivery zone/}),null);
   await user.clear(screen.getAllByLabelText('Stop address')[0]); await user.type(screen.getAllByLabelText('Stop address')[0],'100 Main St, Vancouver BC V6A 2S5');
   await user.type(screen.getAllByLabelText('Stop address')[1],'200 Esplanade, North Vancouver BC V7L 1A1');
@@ -462,7 +462,7 @@ test('zone-priced orders infer destination zones from postal codes without zone 
   await user.type(screen.getAllByLabelText('Stop address')[1],'200 Broadway, Vancouver BC V5Y 1V4');
   assert.equal(screen.queryByText(/No pricing zone matches|Pricing zone:/),null);
   for (const [field, value] of [['quantity', '1'], ['weight', '22'], ['length', '15.7'], ['width', '11.8'], ['height', '11.8']]) await user.type(screen.getByLabelText(`Package 1 ${field}`), value);
-  await user.click(screen.getByRole('button',{name:'Create order'}));
+  await user.click(screen.getByRole('button',{name:'Create load'}));
   assert.ok(created,notices.join(' ')); assert.equal(created.pricingInput.stops[1].zoneId,'zone_1'); assert.equal(created.pricing.status,'PRICED');
 });
 
@@ -604,7 +604,7 @@ test('Monitor allows an on-route driver to be selected for server-validated live
   assert.equal(alexButton.disabled, false);
   assert.match(alexButton.textContent!, /On route/);
   assert.equal(jordanButton.disabled, true);
-  assert.match(jordanButton.textContent!, /Requires shipper/);
+  assert.match(jordanButton.textContent!, /Requires carrier/);
   await user.click(alexButton);
   await user.click(screen.getByRole('button', { name: 'Assign' }));
   assert.equal(selected, 'alex');
@@ -669,7 +669,7 @@ test('shipper standing assignment round-trips and becomes a booking constraint',
   const {shipperToCustomer,customerToShipper}=await import('../src/operations/adapters');
   const {applyCustomerDefaults}=await import('../src/domain/orderAdapters');
   const {shipperAssignment}=await import('../src/operations/shipperAssignment');
-  const row:any={id:'s1',number:'S1',name:'Shipper',kind:'INDIVIDUAL',company_name:'',email:'s@example.ca',phone:'',warehouse:{text:'100 Main St, Vancouver, BC V6A 2S5',city:'Vancouver',province:'BC',postal_code:'V6A 2S5',country:'CA',latitude:49.28,longitude:-123.1},status:'ACTIVE',rate_card_id:null,discount:{kind:'NONE',value:0},instructions:'',created_at:'2026-10-15',assigned_driver_id:'d1',assigned_driver_name:'Dana'};
+  const row:any={id:'s1',number:'S1',name:'Carrier',kind:'INDIVIDUAL',company_name:'',email:'s@example.ca',phone:'',warehouse:{text:'100 Main St, Vancouver, BC V6A 2S5',city:'Vancouver',province:'BC',postal_code:'V6A 2S5',country:'CA',latitude:49.28,longitude:-123.1},status:'ACTIVE',rate_card_id:null,discount:{kind:'NONE',value:0},instructions:'',created_at:'2026-10-15',assigned_driver_id:'d1',assigned_driver_name:'Dana'};
   const shipper=shipperToCustomer(row);
   assert.equal(customerToShipper(shipper,row).assigned_driver_id,'d1');
   assert.equal(customerToShipper({...shipper,assignedDriverId:null},row).assigned_driver_id,null);

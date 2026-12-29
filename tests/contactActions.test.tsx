@@ -46,7 +46,7 @@ test('the order chat popup is portalled and closes by Escape',async()=>{
  fireEvent.keyDown(document,{key:'Escape'});await waitFor(()=>assert.equal(screen.queryByRole('dialog') === null, true, 'still present'));assert.equal(document.body.style.overflow,'');
 });
 test('the requested shipper or driver conversation gets the built-in send action',async()=>{
- const sent:unknown[]=[];chat.channels=async()=>[{...channel,kind:'DISPATCH_SHIPPER',driver_id:null,title:'Shipper'},channel];
+ const sent:unknown[]=[];chat.channels=async()=>[{...channel,kind:'DISPATCH_SHIPPER',driver_id:null,title:'Carrier'},channel];
  chat.send=async(slug,id,kind,body,key)=>{sent.push({slug,id,kind,body,key});return {id:'m1',seq:1,conversation_id:'c1',mine:true,body,sender_name:'Dispatcher',sender_role:'DISPATCHER',created_at:'2026-10-16T12:00:00Z'};};
  mount(<ChatDialog slug="acme" orderId="one" initialKind="DISPATCH_DRIVER" expectedDriverId="d1" onClose={()=>{}}/>);
  const box=await screen.findByRole('textbox',{name:'Message Dana'});fireEvent.change(box,{target:{value:'Pickup is ready'}});fireEvent.click(screen.getByRole('button',{name:'Send message'}));
@@ -65,10 +65,10 @@ test('switching driver contact resets the composer and cannot retain another rec
 
 for (const kind of ['DISPATCH_DRIVER','DISPATCH_SHIPPER'] as const) test(`order contact ${kind} opens and sends only to that person without tabs`,async()=>{
  const sent:unknown[]=[];
- chat.channels=async()=>[channel,{...channel,kind:'DISPATCH_SHIPPER',driver_id:null,title:'Shipper'},{...channel,kind:'DRIVER_SHIPPER',title:'Dana ↔ Shipper',can_send:false}];
+ chat.channels=async()=>[channel,{...channel,kind:'DISPATCH_SHIPPER',driver_id:null,title:'Carrier'},{...channel,kind:'DRIVER_SHIPPER',title:'Dana ↔ Shipper',can_send:false}];
  chat.send=async(_slug,_id,selected,body)=>{sent.push(selected);return {id:'m1',seq:1,conversation_id:'c1',mine:true,body,sender_name:'Dispatcher',sender_role:'DISPATCHER',created_at:'2026-10-20T12:00:00Z'};};
  mount(<ChatDialog slug="acme" orderId="one" orderNumber="ORD-1" initialKind={kind} expectedDriverId={kind==='DISPATCH_DRIVER'?'d1':undefined} onClose={()=>{}}/>);
- const name=kind==='DISPATCH_DRIVER'?'Dana':'Shipper';
+ const name=kind==='DISPATCH_DRIVER'?'Dana':'Carrier';
  const box=await screen.findByRole('textbox',{name:`Message ${name}`});
  assert.ok(screen.getByRole('dialog',{name:`Chat with ${name} · ORD-1`}));
  assert.equal(screen.queryByRole('tablist'),null);assert.equal(screen.queryByRole('tab'),null);assert.equal(screen.queryByRole('tabpanel'),null);

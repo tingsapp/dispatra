@@ -42,7 +42,7 @@ export function DriverAssignmentMenu({ drivers, requestedId, requiredId, notes, 
         <DriverAvatar name={driver.name} avatar={driver.avatar} alt="" className="size-8 shrink-0 rounded-full object-cover" />
         <span className="min-w-0 flex-1">
           <span className="block truncate">{driver.name}</span>
-          <span className="block text-xs text-app-muted">{driver.driverNumber ?? driver.id} · {driver.statusLabel}{(driver.crewSize ?? 1) >= 2 && ' · With helper'}{driver.id === requestedId && ' · Requested by shipper'}</span>
+          <span className="block text-xs text-app-muted">{driver.driverNumber ?? driver.id} · {driver.statusLabel}{(driver.crewSize ?? 1) >= 2 && ' · With helper'}{driver.id === requestedId && ' · Requested by carrier'}</span>
           {notes?.get(driver.id) && <span className="block text-xs text-amber-700">{notes.get(driver.id)}</span>}
         </span>
       </span>

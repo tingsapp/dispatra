@@ -1,6 +1,7 @@
 import type { LoadSize } from './lib/loadSize';
 import { DriverOperations, OrderOperations } from './domain/operations';
 import { PricingOrderInput, PricingSnapshot } from './types/pricing';
+import type { components } from './portal/schema';
 
 export interface Driver extends DriverOperations {
   id: string;
@@ -65,6 +66,12 @@ export interface Order extends OrderOperations {
   pricingInput?: PricingOrderInput;
   /** Frozen result. Re-priced only by an explicit action; FINAL stage locks it. */
   pricing?: PricingSnapshot;
+  /** Freight load: the broker it was booked with (absent on local-delivery orders). */
+  broker?: components['schemas']['LoadBroker'] | null;
+  /** Freight load: when its rate con, BOL and POD arrived; null while missing. */
+  papers?: components['schemas']['LoadPapers'];
+  /** The saved API booking, so the freight load form can edit it without losing other facts. */
+  bookingFacts?: components['schemas']['Booking-Output'];
 }
 
 export interface NeedsAttentionItem {

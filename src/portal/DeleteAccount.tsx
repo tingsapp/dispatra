@@ -27,7 +27,7 @@ export function pendingWork(check: AccountDeletionCheck) {
 
 export function DeleteAccount({ slug, company }: { slug: string; company: string }) {
   const [open, setOpen] = useState(false);
-  return <Card plain title="Delete account" description={`Permanently close the ${company} workspace for you, your shippers and your drivers.`}>
+  return <Card plain title="Delete account" description={`Permanently close the ${company} workspace for you, your carriers and your drivers.`}>
     <Button variant="destructive" onClick={() => setOpen(true)}>Delete account</Button>
     {open && <DeleteAccountDialog slug={slug} company={company} onClose={() => setOpen(false)} />}
   </Card>;

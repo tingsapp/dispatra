@@ -12,7 +12,7 @@ const service={id:id(3),version:1,kind:'SERVICE',code:'DIRECT',active:true,creat
 const browser=await chromium.launch({headless:true,channel:'chrome'});const results=[];
 try {for(const width of [1440,390]) {
  const context=await browser.newContext({viewport:{width,height:1000}});await context.addInitScript(()=>{window.WebSocket=undefined;});
- let row={id:id(1),version:1,status:'NEEDS_REVIEW',shipper_id:shipper.id,shipper_name:shipper.name,sender_verified:false,from_address:shipper.email,from_name:'Shipper',subject:'New order',received_at:time,created_at:time,summary:'Two pallets of books, urgent delivery with liftgate.',missing:['Stop 2: complete address','Package 1: weight'],body:'Hi,\nI have 2 pallets of books 48x48x48. Please send a driver directly.\nThanks',order_id:null,order_number:null,error_code:null,extraction:null,completion_requested_at:null,completion_submitted_at:null,
+ let row={id:id(1),version:1,status:'NEEDS_REVIEW',shipper_id:shipper.id,shipper_name:shipper.name,sender_verified:false,from_address:shipper.email,from_name:'Carrier',subject:'New order',received_at:time,created_at:time,summary:'Two pallets of books, urgent delivery with liftgate.',missing:['Stop 2: complete address','Package 1: weight'],body:'Hi,\nI have 2 pallets of books 48x48x48. Please send a driver directly.\nThanks',order_id:null,order_number:null,error_code:null,extraction:null,completion_requested_at:null,completion_submitted_at:null,
  draft:{shipper_id:shipper.id,service_id:service.id,scheduled_at:time,stops:[{id:id(4),kind:'PICKUP',address,contact_name:'',phone:'',instructions:''},{id:id(5),kind:'DROPOFF',address:{text:'456 Lougheed hiway, Burnaby',city:'Burnaby',province:'',postal_code:'',country:'CA'},contact_name:'',phone:'',instructions:'Liftgate required'}],items:[{id:id(6),pickup_id:id(4),delivery_id:id(5),quantity:2,weight_kg:null,length_cm:'121.92',width_cm:'121.92',height_cm:'121.92',pallets:1,fragile:false,dangerous_goods:false,description:'Books'}],accessorials:[],internal_notes:'Dispatcher note'}};
  let saves=0,requests=0,submissions=0,role='DISPATCHER';const errors=[],unexpected=[];
  await context.route('**/*',async route=>{
@@ -52,7 +52,7 @@ try {for(const width of [1440,390]) {
  await dialog.getByLabel('Package 1 weight').fill('200');await dialog.getByRole('button',{name:'Save draft',exact:true}).click();await dialog.getByText('Draft saved.',{exact:true}).waitFor();
  assert.equal(saves,1);assert.ok(Math.abs(Number(row.draft.items[0].weight_kg)-90.718474)<.001);assert.equal(row.draft.items[0].pallets,1);
  await dialog.getByRole('button',{name:'Close dialog',exact:true}).click();await page.getByTitle('Review draft').click();await dialog.getByLabel('Package 1 weight').waitFor();assert.equal(await dialog.getByLabel('Package 1 weight').inputValue(),'200.0');
- await dialog.getByRole('button',{name:'Request details',exact:true}).click();await dialog.getByText('Completion link queued for the shipper.',{exact:true}).waitFor();assert.equal(requests,1);
+ await dialog.getByRole('button',{name:'Request details',exact:true}).click();await dialog.getByText('Completion link queued for the carrier.',{exact:true}).waitFor();assert.equal(requests,1);
  await details.locator('summary').click();assert.ok(await details.getByText(row.body,{exact:true}).isVisible());
  await details.scrollIntoViewIfNeeded();await page.screenshot({path:`${output}/draft-bottom-${width}.png`,fullPage:true});
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

@@ -31,8 +31,8 @@ test('import hands the chosen file for an active Shipper to the page', async () 
   const user = userEvent.setup();
   render(wrap(React.createElement(ImportOrdersDialog, { slug: 'acme', onClose: () => {}, onImport: upload => chosen.push(upload) })));
   await user.click(screen.getByRole('button', { name: 'Import' }));
-  assert.equal(screen.getByRole('alert').textContent, 'Choose the Shipper these orders are for.');
-  await user.click(screen.getByRole('combobox', { name: 'Shipper' }));
+  assert.equal(screen.getByRole('alert').textContent, 'Choose the Carrier these orders are for.');
+  await user.click(screen.getByRole('combobox', { name: 'Carrier' }));
   assert.equal(screen.queryByRole('option', { name: 'On Hold Co' }), null);
   await user.click(await screen.findByRole('option', { name: 'Fresh Test' }));
   await user.upload(screen.getByLabelText(/^File/), new File(['reference,quantity\nA,2'], 'orders.csv', { type: 'text/csv' }));

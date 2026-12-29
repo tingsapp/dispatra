@@ -23,7 +23,7 @@ test('a cancel request opens its order or is dismissed; nothing is offered as a 
   const discarded: string[] = [], shown: string[] = [];
   ops.emailIntake = async () => reply; all.shippers = async () => []; ops.discardEmailIntake = async (_: string, row: { id: string }) => { discarded.push(row.id); return reply; };
   render(React.createElement(IntakeDialog, { slug: 'acme', id: 'intake-2', onClose: () => {}, onChanged: () => {}, onNotification: () => {}, onCompleteDraft: () => assert.fail('not a draft'), onShowOrder: (number: string) => { shown.push(number); } }));
-  assert.ok(await screen.findByText('Shipper asks to cancel DDO-2032'));
+  assert.ok(await screen.findByText('Carrier asks to cancel DDO-2032'));
   assert.ok(screen.getByText('The customer closed today.'));
   assert.equal(screen.queryByText(/Needed before this can become an Order/), null);
   assert.equal(screen.queryByRole('button', { name: 'Complete order' }), null);

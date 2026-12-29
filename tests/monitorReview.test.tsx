@@ -34,10 +34,10 @@ test('review stays visible when the plan is collapsed and clears only when intak
  let rows=[email];let opens=0;
  function Harness(){const review=useMonitorReview('acme');return <TodaysPlan jobs={[]} attentionIds={new Set()} timeZone="UTC" chatOpen onRetry={()=>{}} onSelectOrder={()=>{}} reviewNotice={<MonitorReviewNotice review={review} onOpen={()=>{opens++;}}/>}/>;}
  mount(<Harness/>, {emailIntakes:async()=>rows});
- assert.ok(await screen.findByText('1 order needs review'));
+ assert.ok(await screen.findByText('1 load needs review'));
  fireEvent.click(screen.getByRole('button',{name:'Review'}));assert.equal(opens,1);
  await act(async()=>{cache.setQueryData(['sync','acme'],{unread:0});});
- assert.ok(screen.getByText('1 order needs review'));
+ assert.ok(screen.getByText('1 load needs review'));
  rows=[];
  await act(async()=>{for(const queryKey of syncInvalidations('DISPATCHER','acme',[{entity:'intake'} as never])) await cache.invalidateQueries({queryKey});});
  await waitFor(()=>assert.equal(screen.queryByRole('button',{name:'Review'}) === null, true, 'still present'));
@@ -66,7 +66,7 @@ test('Monitor review excludes old and future requests without filtering the shar
  const imported=(id:string,received_at:string)=>({id,external_id:id,received_at,missing:['Pickup missing']} as never);
  function Harness(){const review=useMonitorReview('acme','America/Vancouver');return <><MonitorReviewNotice review={review} onOpen={()=>{}}/><MonitorReviewDialog slug="acme" review={review} onClose={()=>{}} onOpenDraft={()=>{}}/></>;}
  mount(<Harness/>,{emailIntakes:async()=>[old,email,future],tmsInbox:async()=>[imported('old-import',old.received_at),imported('today-import',email.received_at),imported('future-import',future.received_at)]});
- assert.ok(await screen.findByText('2 orders need review'));
+ assert.ok(await screen.findByText('2 loads need review'));
  assert.ok(await screen.findByRole('button',{name:'Retry TMS order today-import'}));
  assert.equal(screen.queryByText('Old request'),null);
  assert.equal(screen.queryByText('Future request'),null);
@@ -81,8 +81,8 @@ test('draft opens the shared form directly over the Monitor and saves without na
  let saved=0, closed=0;
  function Harness(){const[id,setId]=React.useState<string|undefined>('draft-1');return <><div aria-label="Monitor map"/><JobsPage {...jobProps} dialogsOnly draftId={id} onDraftHandled={()=>setId(undefined)} onDialogsClose={()=>{closed++;}}/></>;}
  mount(<Harness/>);operations.saveEmailDraft=async()=>{saved++;return {...email,version:2};};
- assert.ok(await screen.findByRole('dialog',{name:'New order'},{timeout:5000}));
- assert.equal(screen.queryByText('Orders summary'),null);
+ assert.ok(await screen.findByRole('dialog',{name:'New load'},{timeout:5000}));
+ assert.equal(screen.queryByText('Loads summary'),null);
  fireEvent.click(screen.getByRole('button',{name:'Save draft'}));
  assert.ok(await screen.findByText('Draft saved.'));assert.equal(saved,1);
  assert.ok(screen.getByLabelText('Monitor map'));assert.equal(location.pathname,'/acme/');
@@ -96,14 +96,14 @@ test('failed draft detail read can retry the same draft without leaving the map'
  mount(<Harness/>, {emailIntake:async()=>{if(++calls===1) throw Error('Connection lost');return email;}});
  assert.ok(await screen.findByText('Connection lost'));
  fireEvent.click(screen.getByRole('button',{name:'Try again'}));
- assert.ok(await screen.findByRole('dialog',{name:'New order'}));assert.equal(calls,2);assert.equal(location.pathname,'/acme/');
+ assert.ok(await screen.findByRole('dialog',{name:'New load'}));assert.equal(calls,2);assert.equal(location.pathname,'/acme/');
 });
 
 for (const kind of ['vehicle','driver','shipper'] as const) test(`${kind} overlay has a closeable unavailable state instead of opening its list page`, async()=>{
  let closed=0;const common={dialogsOnly:true,onDialogsClose:()=>{closed++;},onNotification:()=>{}};
  mount(kind==='vehicle'?<VehiclesPage {...common} drivers={[]} openVehicleId="missing"/>:kind==='driver'?<DriversPage {...common} drivers={[]} jobs={[]} openDriverId="missing" onSelectDriver={()=>{}} onUpdateDriver={()=>{}} onCreateDriver={()=>{}}/>:<CustomersPage {...common} openCustomerId="missing"/>);
  assert.ok(await screen.findByText('This record is no longer available.'));
- assert.equal(screen.queryByText(kind==='vehicle'?'Register vehicle':kind==='driver'?'Add driver':'New shipper'),null);
+ assert.equal(screen.queryByText(kind==='vehicle'?'Register vehicle':kind==='driver'?'Add driver':'New carrier'),null);
  fireEvent.click(screen.getByRole('button',{name:'Close dialog'}));assert.equal(closed,1);assert.equal(location.pathname,'/acme/');
 });
 
@@ -114,9 +114,9 @@ test('shipper password change lives in Edit Shipper, not the details popup', asy
  const details=await screen.findByRole('dialog',{name:'Alex Morgan'});
  assert.equal(screen.queryByRole('region',{name:'Account password'}),null);
  fireEvent.click(screen.getByRole('button',{name:'Edit'}));
- await screen.findByRole('heading',{name:'Edit shipper'});assert.ok(!details.isConnected);
+ await screen.findByRole('heading',{name:'Edit Alex Morgan'});assert.ok(!details.isConnected);
  assert.ok(screen.getByRole('region',{name:'Account password'}));
- assert.equal(document.querySelector('#shipper-form [aria-label="Account password"]'),null);
+ assert.equal(document.querySelector('#carrier-form [aria-label="Account password"]'),null);
 });
 
 for (const kind of ['vehicle','driver','shipper'] as const) test(`${kind} shared details open and dismiss over the retained map`,async()=>{
@@ -191,10 +191,10 @@ test('Orders sidebar badge persists on selection and disappears when issues are 
  let selected='';
  const props={activeTab:'monitor',isOpen:true,onToggle(){},setActiveTab:(tab:string)=>{selected=tab;},showAccountPopover:false,setShowAccountPopover:()=>{},onActionNotification(){},dispatchMode:'MANUAL' as const,onDispatchModeChange(){}};
  const view=mount(<Sidebar {...props} ordersAttentionCount={3}/>);
- fireEvent.click(screen.getByRole('button',{name:'Orders, 3 need attention'}));
+ fireEvent.click(screen.getByRole('button',{name:'Loads, 3 need attention'}));
  assert.equal(selected,'jobs');
- assert.ok(screen.getByRole('button',{name:'Orders, 3 need attention'}));
+ assert.ok(screen.getByRole('button',{name:'Loads, 3 need attention'}));
  view.rerender(<QueryClientProvider client={cache}><Sidebar {...props} ordersAttentionCount={0}/></QueryClientProvider>);
  assert.ok(screen.getByRole('button',{name:/^Orders$/}));
- assert.equal(screen.queryByRole('button',{name:'Orders, 3 need attention'}),null);
+ assert.equal(screen.queryByRole('button',{name:'Loads, 3 need attention'}),null);
 });

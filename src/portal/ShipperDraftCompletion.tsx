@@ -19,6 +19,6 @@ export function ShipperDraftCompletion({ slug, id, ctx, drivers, rateCardName, o
   if (initial && detail.data && !detail.data.submitted_at) return <ShipperOrderDialog key={id} slug={slug} ctx={ctx} initial={initial} draft={detail.data}
     drivers={drivers} rateCardName={rateCardName} onClose={onClose} onDraftSubmitted={onSubmitted} onSaved={() => {}} />;
   return <Dialog onClose={onClose}><DialogHeader title="Order draft" onClose={onClose} /><DialogBody>
-    {detail.isPending ? <p role="status">Loading draft…</p> : detail.error ? <p role="alert">This draft is unavailable. Sign in with the shipper account that received the request, or contact your dispatcher.</p> : <p role="status">Your details have already been sent to the dispatcher.</p>}
+    {detail.isPending ? <p role="status">Loading draft…</p> : detail.error ? <p role="alert">This draft is unavailable. Sign in with the carrier account that received the request, or contact your dispatcher.</p> : <p role="status">Your details have already been sent to the dispatcher.</p>}
   </DialogBody><DialogFooter><Button onClick={onClose}>Close</Button></DialogFooter></Dialog>;
 }

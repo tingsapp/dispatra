@@ -21,7 +21,7 @@ export function ShipperTracking({ slug, orderId, onSelect, logoutError }: { slug
   const pending = orders.isPending || preferences.isPending;
   const [chatOrder, setChatOrder] = useState<{ id: string; number: string } | null>(null);
   return <>
-    <ShipperTrackingMap slug={slug} tracking={tracking.error ? undefined : tracking.data} orders={rows} selectedOrderId={selected?.id} onSelect={onSelect} warehouse={profile.data?.warehouse} timeZone={timeZone} locationReady={!profile.isPending} viewReady={!pending && (!selected || !tracking.isPending)} />
+    <ShipperTrackingMap slug={slug} tracking={tracking.error ? undefined : tracking.data} orders={rows} selectedOrderId={selected?.id} onSelect={onSelect} warehouse={profile.data?.warehouse ?? undefined} timeZone={timeZone} locationReady={!profile.isPending} viewReady={!pending && (!selected || !tracking.isPending)} />
     <div className="shipper-tracking-overlays" role="region" aria-label="Tracking">
       <section className="shipper-tracking-card shipper-tracking-summary" aria-label="Order progress">
       <div className="shipper-tracking-scroll">

@@ -124,10 +124,10 @@ test('choosing a shipper preselects the load size of its default card, never ove
  const user=userEvent.setup({document});let current=input({loadSize:null,customerId:null,vehicleId:null});
  function Form(){const[value,setValue]=React.useState(current);current=value;return <OrderPricingForm value={value} onChange={setValue} ctx={own} snapshot={priceOrder(value,own)} showStopAddresses loadSizes suggestVehicle />;}
  render(<Form/>);
- await user.click(screen.getByRole('combobox',{name:'Shipper'}));await user.click(screen.getByRole('option',{name:shipper.name}));
+ await user.click(screen.getByRole('combobox',{name:'Carrier'}));await user.click(screen.getByRole('option',{name:shipper.name}));
  assert.equal(current.loadSize,'FTL');
  cleanup();current={...input({loadSize:'LTL',customerId:null})};render(<Form/>);
- await user.click(screen.getByRole('combobox',{name:'Shipper'}));await user.click(screen.getByRole('option',{name:shipper.name}));
+ await user.click(screen.getByRole('combobox',{name:'Carrier'}));await user.click(screen.getByRole('option',{name:shipper.name}));
  assert.equal(current.loadSize,'LTL');
 });
 

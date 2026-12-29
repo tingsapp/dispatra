@@ -38,6 +38,9 @@ export type DispatchDecision = components['schemas']['DecisionView'];
 export type TmsView = components['schemas']['TmsView'];
 export type TmsInput = components['schemas']['TmsInput'];
 export type FleetSyncResult = components['schemas']['FleetSyncResult'];
+export type FeeInvoice = components['schemas']['FeeInvoiceView'];
+export type CarrierDocument = components['schemas']['CarrierDocumentView'];
+export type CarrierDocumentInput = components['schemas']['CarrierDocumentInput'];
 export type TmsInboxItem = components['schemas']['InboxView'];
 export type ApiWebhookView = components['schemas']['ApiWebhookView'];
 export type ApiWebhookInput = components['schemas']['ApiWebhookInput'];
@@ -78,6 +81,13 @@ export const operations = {
   uploadEvidence: async (slug: string, stopId: string, kind: 'PHOTO' | 'SIGNATURE', content: string, mediaType: 'image/png' | 'image/jpeg') => unwrap(await client.POST('/api/v1/companies/{slug}/driver/stops/{identity}/evidence', { body: { kind, captured_at: new Date().toISOString(), content_base64: content, media_type: mediaType }, params: { path: entity(slug, stopId), header: mutation() } })),
   updateOwnShipper: async (slug: string, data: components['schemas']['ShipperProfileUpdate']) => unwrap(await client.PATCH('/api/v1/companies/{slug}/shipper/profile', { body: data, params: { path: company(slug), header: mutation() } })),
   ownShipper: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shipper/profile', { params: { path: company(slug) } })),
+  carrierDrivers: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shipper/drivers', { params: { path: company(slug) } })),
+  createCarrierDriver: async (slug: string, data: DriverInput) => unwrap(await client.POST('/api/v1/companies/{slug}/shipper/drivers', { body: data, params: { path: company(slug), header: mutation() } })),
+  updateCarrierDriver: async (slug: string, driver: Driver, data: DriverInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/shipper/drivers/{identity}', { body: { version: driver.version, data }, params: { path: entity(slug, driver.id), header: mutation() } })),
+  updateCarrierVehicle: async (slug: string, vehicle: Vehicle, data: VehicleInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/shipper/vehicles/{identity}', { body: { version: vehicle.version, data }, params: { path: entity(slug, vehicle.id), header: mutation() } })),
+  carrierVehicles: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shipper/vehicles', { params: { path: company(slug) } })),
+  createCarrierVehicle: async (slug: string, data: VehicleInput) => unwrap(await client.POST('/api/v1/companies/{slug}/shipper/vehicles', { body: data, params: { path: company(slug), header: mutation() } })),
+  carrierVehicleTypes: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shipper/vehicle-types', { params: { path: company(slug) } })) as { id: string; name: string }[],
   bookingPreferences: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/booking-preferences', { params: { path: company(slug) } })),
   bookingDrivers: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/booking-drivers', { params: { path: company(slug) } })),
   bookingOptions: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/booking-options', { params: { path: company(slug) } })),
@@ -120,6 +130,17 @@ export const operations = {
   /** Proposes the best driver for each of today's New Orders (MANUAL batch planning); nothing is assigned until approved. */
   dispatchPlan: async (slug: string) => unwrap(await client.POST('/api/v1/companies/{slug}/dispatch-plan', { params: { path: company(slug) } })),
   approveDispatch: async (slug: string, decision: DispatchDecision, driverId: string) => unwrap(await client.POST('/api/v1/companies/{slug}/dispatch-decisions/{identity}/approve', { body: { version: decision.version, driver_id: driverId }, params: { path: entity(slug, decision.id), header: { 'Idempotency-Key': `da-${decision.id.replaceAll('-', '')}-${driverId.replaceAll('-', '')}` } } })),
+  /** Marks a freight load's rate con, BOL or POD received, or missing again. */
+  carrierDocuments: async (slug: string, carrierId: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shippers/{identity}/documents', { params: { path: entity(slug, carrierId) } })),
+  uploadCarrierDocument: async (slug: string, carrierId: string, body: CarrierDocumentInput) => unwrap(await client.POST('/api/v1/companies/{slug}/shippers/{identity}/documents', { body, params: { path: entity(slug, carrierId), header: mutation() } })),
+  deleteCarrierDocument: async (slug: string, document: { id: string; version: number }) => unwrap(await client.DELETE('/api/v1/companies/{slug}/carrier-documents/{identity}', { body: { version: document.version }, params: { path: entity(slug, document.id), header: mutation() } })),
+  /** Same-origin link; the session cookie authorizes it, and the browser shows PDFs and images inline. */
+  carrierDocumentUrl: (slug: string, id: string) => `/api/v1/companies/${slug}/carrier-documents/${id}/file`,
+  feeInvoices: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/fee-invoices', { params: { path: { slug } } })),
+  sendFeeInvoice: async (slug: string, carrierId: string, weekStart: string) => unwrap(await client.POST('/api/v1/companies/{slug}/fee-invoices', { body: { carrier_id: carrierId, week_start: weekStart }, params: { path: { slug }, header: mutation() } })),
+  markFeeInvoicePaid: async (slug: string, invoice: { id: string; version: number }, paid: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/fee-invoices/{identity}/paid', { body: { version: invoice.version, paid }, params: { path: entity(slug, invoice.id), header: mutation() } })),
+  cancelFeeInvoice: async (slug: string, invoice: { id: string; version: number }) => unwrap(await client.DELETE('/api/v1/companies/{slug}/fee-invoices/{identity}', { body: { version: invoice.version }, params: { path: entity(slug, invoice.id), header: mutation() } })),
+  markPaper: async (slug: string, order: { id: string; version: number }, paper: 'rate_con' | 'bol' | 'pod', received: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/papers', { body: { version: order.version, paper, received }, params: { path: entity(slug, order.id), header: mutation() } })),
   cancelOrder: async (slug: string, order: Order) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/cancel', { body: { version: order.version }, params: { path: entity(slug, order.id), header: mutation() } })),
   completeOrder: async (slug: string, order: Order, outcome: 'DELIVERED' | 'NOT_DELIVERED' = 'DELIVERED') => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/complete', { body: { version: order.version, outcome }, params: { path: entity(slug, order.id), header: mutation() } })),
   /** Waives or charges one stop's Extra time on a completed Order; the API reprices it and keeps the previous price. */

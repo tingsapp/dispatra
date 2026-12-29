@@ -84,7 +84,7 @@ test('a read-only chat shows why and has no composer', async () => {
 });
 
 test('a missing or reassigned requested counterpart never falls back to another recipient', async () => {
-  Object.assign(chat, {channels: async () => [channel('DISPATCH_SHIPPER','Shipper',null),channel('DISPATCH_DRIVER','New Driver',null,{driver_id:'new-driver'})]});
+  Object.assign(chat, {channels: async () => [channel('DISPATCH_SHIPPER','Carrier',null),channel('DISPATCH_DRIVER','New Driver',null,{driver_id:'new-driver'})]});
   mount(React.createElement(OrderChat,{slug:'acme',orderId:'o1',initialKind:'DISPATCH_DRIVER',expectedDriverId:'old-driver'}));
   assert.ok(await screen.findByText('This conversation is unavailable. Reopen the order to view its current chats.'));
   assert.equal(screen.queryByRole('textbox'),null);
@@ -124,11 +124,11 @@ test('popup header follows the selected recipient and preserves order context an
   assert.ok(screen.getByRole('button', { name: 'Send message' }).querySelector('.lucide-arrow-up'));
   await user.click(screen.getByRole('tab', { name: 'Fresh Foods' }));
   assert.ok(screen.getByRole('heading', { name: 'Fresh Foods' }));
-  assert.ok(screen.getByText('Shipper · ORD-1'));
+  assert.ok(screen.getByText('Carrier · ORD-1'));
   assert.ok(screen.getByRole('dialog', { name: 'Chat with Fresh Foods · ORD-1' }));
   await user.click(screen.getByRole('tab', { name: 'John ↔ Fresh Foods, read-only' }));
   assert.ok(screen.getByRole('heading', { name: 'John ↔ Fresh Foods' }));
-  assert.ok(screen.getByText('Driver · Shipper · ORD-1'));
+  assert.ok(screen.getByText('Driver · Carrier · ORD-1'));
   assert.ok(screen.getByText('Dispatch can read this chat but not reply.'));
   assert.equal(screen.queryByRole('textbox'), null);
 });
@@ -137,7 +137,7 @@ for (const [role, kind, title, expected] of [
   ['SHIPPER', 'DISPATCH_SHIPPER', 'Dispatch', 'Acme Transport'],
   ['SHIPPER', 'DRIVER_SHIPPER', 'John', 'Driver'],
   ['DRIVER', 'DISPATCH_DRIVER', 'Company', 'Acme Transport'],
-  ['DRIVER', 'DRIVER_SHIPPER', 'Fresh Foods', 'Shipper'],
+  ['DRIVER', 'DRIVER_SHIPPER', 'Fresh Foods', 'Carrier'],
 ] as const) test(`${role} popup identifies ${title} as ${expected}`, async () => {
   chat.channels = async () => [channel(kind, title, null)];
   const cache = mount(React.createElement(ChatDialog, { slug: 'acme', orderId: 'o1', onClose() {} }));
@@ -205,14 +205,14 @@ test('shipper sidebar company badge excludes driver messages and opens the pinne
   chat.shipperCompanyChannel = async () => channel('DISPATCH_SHIPPER','Company',null,{shipper_id:'s1',unread:2});
   mount(React.createElement(ShipperPortal,{slug:'acme',company:'Acme Transport',login:'alice@example.com',onLogout:()=>{},loggingOut:false,logoutError:null}));
   assert.ok(await screen.findByRole('link',{name:'Chat, 2 unread'},{timeout:5000}));
-  assert.ok(screen.getByRole('link',{name:'Orders, 3 unread'}));
+  assert.ok(screen.getByRole('link',{name:'Loads, 3 unread'}));
   const user = userEvent.setup({document});
   await user.click(await screen.findByRole('button',{name:'Company, always open, 2 unread'}));
   assert.ok(await screen.findByRole('textbox',{name:'Message Company'}));
   assert.equal(screen.queryByRole('textbox',{name:'Message Dana Driver'}),null);
   assert.equal(screen.queryByRole('searchbox',{name:'Search your orders'}),null);
   assert.ok(screen.getByRole('button',{name:/Notifications/}));
-  await user.click(screen.getByRole('link',{name:'Orders, 3 unread'}));
+  await user.click(screen.getByRole('link',{name:'Loads, 3 unread'}));
   assert.ok(await screen.findByRole('button',{name:/New order/}));
   assert.equal(screen.queryByRole('searchbox',{name:'Search your orders'}),null);
   await user.click(screen.getByRole('link',{name:'Chat, 2 unread'}));
@@ -299,7 +299,7 @@ test('dispatcher order details displays footer action buttons only in the Detail
   const footer = document.querySelector('.app-dialog-footer') as HTMLElement;
   assert.deepEqual(within(footer).getAllByRole('button').map(button => button.textContent?.trim()), actions);
   assert.equal(within(footer).getByRole('button', { name: 'Cancel' }).className.includes('mr-auto'), false);
-  for (const tab of ['Progress updates', 'Message shipper', 'Message driver']) {
+  for (const tab of ['Progress updates', 'Message carrier', 'Message driver']) {
     await user.click(screen.getByRole('tab', { name: tab }));
     for (const name of actions) assert.equal(screen.queryByRole('button', { name }), null, `${name} hidden in ${tab}`);
   }
