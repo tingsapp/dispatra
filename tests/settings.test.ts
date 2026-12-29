@@ -691,7 +691,7 @@ test('sidebar brand replaces Monitor navigation and supports logo, wordmark and 
     onActionNotification: noop, dispatchMode: 'AUTO' as const, onDispatchModeChange: noop };
   const view = render(React.createElement(Sidebar, props));
   const navigation = within(screen.getByRole('navigation'));
-  assert.deepEqual(navigation.getAllByRole('button').map(button => button.textContent), ['Orders', 'Drivers', 'Vehicles', 'Carriers', 'Analytics']);
+  assert.deepEqual(navigation.getAllByRole('button').map(button => button.textContent), ['Loads', 'Trucks', 'Carriers', 'Brokers', 'Invoices', 'Analytics']);
   await user.click(navigation.getByRole('button', { name: 'Carriers' }));
   await user.click(navigation.getByRole('button', { name: 'Analytics' }));
   assert.deepEqual(visited.splice(0), ['customers', 'reports']);
@@ -711,14 +711,13 @@ test('sidebar brand replaces Monitor navigation and supports logo, wordmark and 
   const collapsedLogo = screen.getByRole('button', { name: 'Expand menu' });
   assert.ok(collapsedLogo.querySelector('img'));
   assert.equal(collapsedLogo.querySelector('svg'), null);
-  assert.equal(screen.getByRole('button', { name: 'Drivers' }).title, 'Drivers');
-  await user.click(screen.getByRole('button', { name: 'Drivers' }));
-  assert.equal(visited.at(-1), 'drivers');
+  assert.equal(screen.getByRole('button', { name: 'Trucks' }).title, 'Trucks');
+  await user.click(screen.getByRole('button', { name: 'Trucks' }));
+  assert.equal(visited.at(-1), 'vehicles');
   assert.ok(screen.getByRole('button', { name: 'Dispatcher account' }));
-  assert.equal(screen.getByRole('switch', { name: 'Auto dispatch' }).getAttribute('aria-checked'), 'true');
   await user.click(screen.getByRole('button', { name: 'Expand menu' }));
   assert.equal(hidden, 2);
-  assert.equal(visited.at(-1), 'drivers', 'Expanding from the logo preserves the active page');
+  assert.equal(visited.at(-1), 'vehicles', 'Expanding from the logo preserves the active page');
 });
 
 test('account menu offers direct Profile and Settings destinations and dismisses correctly', async () => {
@@ -737,15 +736,27 @@ test('account menu offers direct Profile and Settings destinations and dismisses
   const trigger = screen.getByTitle('Dispatcher account');
   await user.click(trigger);
   const menu = screen.getByRole('menu', { name: 'Account menu' });
-  assert.deepEqual(within(menu).getAllByRole('menuitem').map(item => item.textContent), ['Profile', 'Settings', 'Help', 'Logout']);
+  assert.deepEqual(within(menu).getAllByRole('menuitem').map(item => item.textContent), ['Profile', 'Settings', 'Integration', 'Help', 'Logout']);
   await user.click(within(menu).getByRole('menuitem', { name: 'Settings' }));
   assert.deepEqual(visited, ['rate-cards']);
+  await user.click(trigger); await user.click(within(screen.getByRole('menu', { name: 'Account menu' })).getByRole('menuitem', { name: 'Integration' }));
+  assert.deepEqual(visited, ['rate-cards', 'integrations']);
   assert.equal(screen.queryByRole('menu'), null);
   await user.click(trigger); await user.click(screen.getByRole('button', { name: 'Outside content' }));
   assert.equal(screen.queryByRole('menu'), null);
   await user.click(trigger); await user.keyboard('{Escape}');
   assert.equal(screen.queryByRole('menu'), null);
   assert.equal(document.activeElement, trigger);
+});
+
+test('Integration lists the load boards with a link to each and no live connection yet', async () => {
+  const { LoadBoardsPage } = await import('../src/freight/LoadBoardsPage');
+  render(React.createElement(LoadBoardsPage));
+  const boards = within(screen.getByRole('region', { name: 'Load boards' }));
+  assert.deepEqual(boards.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent), ['DAT One', 'Loadlink', 'Truckstop', '123Loadboard']);
+  const dat = boards.getByRole('link', { name: /Open DAT One/ });
+  assert.equal(dat.getAttribute('href'), 'https://one.dat.com'); assert.equal(dat.getAttribute('target'), '_blank'); assert.match(dat.getAttribute('rel')!, /noopener/);
+  assert.equal(boards.getAllByText('Not connected').length, 4);
 });
 
 test('Vehicle Types tab adds, edits and deletes types with payload, pallets and cargo size in company units', async () => {

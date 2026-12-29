@@ -68,12 +68,18 @@
 .dispatcher-monitor .dispatcher-nav-footer > div:last-child > span { font-size: 12px; color: #51535a; }
 
 /* One material recipe for the map's persistent panels, with an opaque fallback below. */
-.dispatcher-monitor :is([aria-label="Active loads"], .company-activity-panel[data-expanded="true"], .app-metric, .monitor-map-zoom) {
+.dispatcher-monitor :is([aria-label="Active loads"], .company-activity-panel[data-expanded="true"]) {
   border: 1px solid rgb(255 255 255 / 82%);
   background: rgb(255 255 255 / 88%);
   box-shadow: 0 0 0 1px rgb(30 35 42 / 5%), 0 3px 8px rgb(30 35 42 / 5%), 0 16px 40px rgb(30 35 42 / 10%);
   backdrop-filter: blur(24px) saturate(115%);
   -webkit-backdrop-filter: blur(24px) saturate(115%);
+}
+/* Map buttons are solid white: the map never shows through them. */
+.dispatcher-monitor :is(.app-metric, .monitor-map-zoom) {
+  border: 1px solid rgb(30 35 42 / 6%);
+  background: white;
+  box-shadow: 0 3px 8px rgb(30 35 42 / 6%), 0 12px 28px rgb(30 35 42 / 9%);
 }
 /* Dropdowns, menus and popups are always opaque so nothing behind them shows through. */
 body:has(.dispatcher-monitor) :is(.app-floating-panel, .app-dropdown-panel) {
@@ -134,13 +140,13 @@ body:has(.dispatcher-monitor) :is(.app-floating-panel, .app-dropdown-panel) {
 .dispatcher-monitor .app-metric { border-radius: 12px; color: #42454c; font-size: 12px; font-weight: 400; }
 .dispatcher-monitor .app-metric svg { stroke-width: 1.65; }
 .dispatcher-monitor .app-metric .text-sm { font-size: 12px; }
-.dispatcher-monitor .app-metric:hover { background: rgb(255 255 255 / 98%); }
+.dispatcher-monitor .app-metric:hover { background: #f4f5f7; }
 .dispatcher-monitor .app-metric:active,
 .dispatcher-monitor .app-metric[aria-expanded="true"] { background: #eceef1; }
 .dispatcher-monitor .monitor-map-controls { right: 16px; bottom: 32px; }
 .dispatcher-monitor .monitor-map-zoom { border-radius: 12px; }
 .dispatcher-monitor .monitor-map-zoom button + button { border-top: 1px solid rgb(30 35 42 / 8%); }
-.dispatcher-monitor .monitor-map-zoom button:hover { background: var(--monitor-hover); }
+.dispatcher-monitor .monitor-map-zoom button:hover { background: #f4f5f7; }
 .dispatcher-monitor :is(button, a, textarea, [tabindex="0"]):focus-visible {
   outline: 2px solid #1685d5;
   outline-offset: 2px;
@@ -184,7 +190,7 @@ body:has(.dispatcher-monitor) :is(.app-floating-panel, .app-dropdown-panel) {
   .dispatcher-monitor .app-workspace-sidebar { z-index: 50; }
   .dispatcher-monitor[data-sidebar-open="false"] .app-workspace-sidebar { visibility: hidden; pointer-events: none; }
   .dispatcher-monitor .app-nav-item { min-height: 44px; }
-  .dispatcher-monitor [aria-label="Open menu"] { top: 12px; left: 12px; border-radius: 12px; background: var(--monitor-glass); box-shadow: var(--monitor-shadow); backdrop-filter: blur(24px); }
+  .dispatcher-monitor [aria-label="Open menu"] { top: 12px; left: 12px; border-radius: 12px; background: white; box-shadow: var(--monitor-shadow); }
   .dispatcher-monitor .app-map-toolbar { top: 12px; right: 12px; }
   .dispatcher-monitor [aria-label="Active loads"] { top: 68px; width: calc(100% - 80px); max-height: calc(100dvh - 80px - var(--monitor-inset) - var(--monitor-dock-height, 0px)); }
   .dispatcher-monitor .monitor-assistant-dock { width: calc(100% - 80px); }
@@ -206,10 +212,10 @@ body:has(.dispatcher-monitor) :is(.app-floating-panel, .app-dropdown-panel) {
   .dispatcher-monitor .briefing-counts dd { line-height: 20px; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .dispatcher-monitor :is(.app-workspace-sidebar aside, [aria-label="Active loads"], .company-activity-panel[data-expanded="true"], .app-metric, .monitor-map-zoom) { background: #fafafb; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .dispatcher-monitor :is(.app-workspace-sidebar aside, [aria-label="Active loads"], .company-activity-panel[data-expanded="true"]) { background: #fafafb; backdrop-filter: none; -webkit-backdrop-filter: none; }
 }
 @supports not (backdrop-filter: blur(1px)) {
-  .dispatcher-monitor :is(.app-workspace-sidebar aside, [aria-label="Active loads"], .company-activity-panel[data-expanded="true"], .app-metric, .monitor-map-zoom) { background: #fafafb; }
+  .dispatcher-monitor :is(.app-workspace-sidebar aside, [aria-label="Active loads"], .company-activity-panel[data-expanded="true"]) { background: #fafafb; }
 }
 @media (forced-colors: active) {
   .dispatcher-monitor :is(.app-workspace-sidebar aside, [aria-label="Active loads"], .company-activity-panel[data-expanded="true"], .app-metric, .monitor-map-zoom),

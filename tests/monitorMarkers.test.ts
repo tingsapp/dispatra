@@ -281,7 +281,7 @@ test('vehicles sharing a yard get their own side-by-side markers, rise on hover,
   assert.equal(driven.querySelector('img.rounded-full')!.getAttribute('src'), 'https://example.test/ana.png', 'Vehicles with a driver show the driver avatar');
   assert.equal(driven.querySelector('svg.lucide-truck'), null);
   view.rerender(wrap([{ ...vehicles[0], source: 'GPS', driverName: 'Ana Ruiz' } as typeof vehicles[number] & { source: 'GPS' }]));
-  assert.equal(screen.getByRole('button', { name: 'Vehicle V1, Live GPS' }).querySelector('.ring-neutral-900')!.textContent, 'A', 'Drivers without a photo show their initial');
+  assert.equal(screen.getByRole('button', { name: 'Vehicle V1, Live GPS' }).querySelector('.ring-white')!.textContent, 'A', 'Drivers without a photo show their initial');
 });
 
 test('focusVehicle opens the matching Monitor vehicle popup once per request and respects dismissal', async () => {

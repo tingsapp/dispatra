@@ -633,9 +633,8 @@ textarea.app-input { min-height: 6rem; resize: vertical; }
   [aria-label="Monitor map"] .app-metric { height: 36px; gap: 8px; padding-inline: 10px; border-radius: 8px; }
   [aria-label="Monitor map"] .app-map-icon { width: 36px; padding: 0; }
   [aria-label="Monitor map"] .app-metric-icon svg { width: 16px; height: 16px; }
-  [aria-label="Monitor map"] button[title="Zoom In"],
-  [aria-label="Monitor map"] button[title="Zoom Out"] { height: 36px; }
-  [aria-label="Monitor map"] div:has(> button[title="Zoom In"]) { width: 36px; }
+  [aria-label="Monitor map"] .monitor-map-zoom { width: 36px; }
+  [aria-label="Monitor map"] .monitor-map-zoom button { height: 36px; }
 }
 
 /* Compact typography and controls across operational Monitor menus. */

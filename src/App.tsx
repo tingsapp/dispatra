@@ -58,7 +58,7 @@ import { SubscriptionPage } from './pages/SubscriptionPage';
 import { CompanyProfilePage } from './portal/CompanyProfilePage';
 import { RateCardsPage } from './pages/RateCardsPage';
 import { VehiclesPage } from './pages/VehiclesPage';
-import { IntegrationsPage } from './pages/IntegrationsPage';
+import { LoadBoardsPage } from './freight/LoadBoardsPage';
 import { Driver,Job,MapLayerConfig,ModalDialogState,NeedsAttentionItem } from './types';
 
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then(module => ({ default: module.ReportsPage })));
@@ -582,7 +582,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         ) : activeTab === 'rate-cards' ? (
           <RateCardsPage freight onNotification={showToast} />
         ) : activeTab === 'integrations' ? (
-          <IntegrationsPage rates={rateQuery.data ?? []} />
+          <LoadBoardsPage />
         ) : activeTab === 'subscription' ? (
           <SubscriptionPage />
         ) : activeTab === 'profile' ? (

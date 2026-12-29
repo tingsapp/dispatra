@@ -17,7 +17,7 @@ async function monitor() {
   }
   await page.locator('[data-map-provider="google"] .gm-style').waitFor();
   await page.getByLabel('Driver D14, Arles').waitFor();
-  await page.getByTitle('Zoom In', { exact: true }).click();
+  await page.getByTitle('Zoom in', { exact: true }).click();
   await page.getByTitle('Zoom Out', { exact: true }).click();
   await page.getByLabel('Driver D14, Arles').click();
   await page.getByText('D14', { exact: true }).first().waitFor();

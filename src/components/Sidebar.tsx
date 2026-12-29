@@ -162,6 +162,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             activeTab={activeTab}
             onProfile={() => { setActiveTab('profile'); onOpenProfile?.(); }}
             onPricing={tmsWorkspace ? undefined : () => { if (onOpenPricing) onOpenPricing(); else setActiveTab('rate-cards'); }}
+            onIntegration={() => setActiveTab('integrations')}
             onHelp={() => { setActiveTab('help'); onOpenHelp?.(); }}
             onLogout={logout}
             trigger={
