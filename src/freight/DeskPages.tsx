@@ -1,3 +1,4 @@
+import { formatPhone } from '../lib/phone';
 import { useState, type ReactNode } from 'react';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -86,7 +87,7 @@ export function CarrierFile({ carrier, jobs, onBack, onEdit, onOpenLoad }: { car
   };
   const shortDate = (job: Job) => job.scheduledTime ? new Date(job.scheduledTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—';
   return <div className="app-page app-list-page flex h-full w-full flex-col overflow-hidden">
-    <PageHeader title={carrier.name} description={[profile?.contact_name, carrier.phone, carrier.email].filter(Boolean).join(' · ') || 'Carrier'} actions={<>
+    <PageHeader title={carrier.name} description={[profile?.contact_name, formatPhone(carrier.phone), carrier.email].filter(Boolean).join(' · ') || 'Carrier'} actions={<>
       <Button type="button" variant="outline" onClick={onBack}><ArrowLeft /> All carriers</Button>
       {addLabel ? <Button type="button" onClick={() => setAdding(true)}><Plus /> {addLabel}</Button> : <Button type="button" variant="outline" onClick={onEdit}>Edit carrier</Button>}
     </>} />
@@ -102,7 +103,7 @@ export function CarrierFile({ carrier, jobs, onBack, onEdit, onOpenLoad }: { car
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="rounded-xl border border-app-border bg-white p-5"><h2 className="mb-2 text-sm font-semibold">Company</h2>
             <Row label="Status"><Chip tone={carrier.status === 'Inactive' || carrier.status === 'On Hold' ? 'grey' : 'green'}>{carrier.status}</Chip></Row>
-            <Row label="Contact">{profile?.contact_name || '—'}</Row><Row label="Phone">{carrier.phone || '—'}</Row><Row label="Email">{carrier.email || '—'}</Row>
+            <Row label="Contact">{profile?.contact_name || '—'}</Row><Row label="Phone">{formatPhone(carrier.phone) || '—'}</Row><Row label="Email">{carrier.email || '—'}</Row>
             {carrier.address && <Row label="Address">{carrier.address}</Row>}
             <Row label="Fleet">{fleet.drivers.length} {fleet.drivers.length === 1 ? 'driver' : 'drivers'} · {fleet.trucks.length} {fleet.trucks.length === 1 ? 'truck' : 'trucks'}</Row>
             <Row label="Loads all time">{loads.length}</Row>

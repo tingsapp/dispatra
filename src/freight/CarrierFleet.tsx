@@ -146,7 +146,7 @@ export function CarrierDrivers({ slug, adding, onDone, scope = { kind: 'carrier'
       : !fleet.drivers.rows?.length ? <Empty>{fleet.desk ? 'No drivers yet. Add each driver to the carrier they drive for.' : 'No drivers yet. Add the drivers who drive your trucks.'}</Empty>
       : <div className="space-y-3"><Search label="Search drivers" value={query} onChange={setQuery} />
         <Table label="Drivers" head={['Driver', ...(fleet.showCarrier ? ['Carrier'] : []), 'Phone', 'Email', 'Truck', 'Status', '']} rows={rows.map(row => [
-          <span className="font-medium">{row.name}</span>, ...(fleet.showCarrier ? [fleet.carrierName(row.carrier_id)] : []), row.phone, row.email, unit(row.vehicle_id),
+          <span className="font-medium">{row.name}</span>, ...(fleet.showCarrier ? [fleet.carrierName(row.carrier_id)] : []), formatPhone(row.phone), row.email, unit(row.vehicle_id),
           <Chip tone={!row.active ? 'grey' : row.data.on_duty ? 'blue' : 'green'}>{!row.active ? 'Inactive' : row.data.on_duty ? 'On duty' : 'Off duty'}</Chip>,
           <button type="button" aria-label={`Edit ${row.name}`} onClick={() => edit(row)} className="rounded-md px-2 py-1 text-sm font-medium text-slate-700 hover:bg-slate-100">Edit</button>])} /></div>}
   </>;
@@ -194,7 +194,7 @@ export function CarrierTrucks({ slug, adding, onDone, scope = { kind: 'carrier' 
     length: showD(Number(row.data.length_cm)), width: showD(Number(row.data.width_cm)), height: showD(Number(row.data.height_cm)), availability: row.data.availability, reason: row.data.unavailable_reason ?? '', carrier_id: row.carrier_id ?? '' }); };
   const save = useMutation({
     mutationFn: () => fleet.saveTruck({ ...(editing?.data ?? {}), name: form.unit_number.trim(), unit_number: form.unit_number.trim(), type_id: typeId, plate: form.plate.trim().toUpperCase(), province: form.province,
-      payload_kg: Math.round(fromDisplayWeight(Number(size.payload), u)), length_cm: Math.round(fromDisplayDimension(Number(size.length), u)), width_cm: Math.round(fromDisplayDimension(Number(size.width), u)), height_cm: Math.round(fromDisplayDimension(Number(size.height), u)),
+      payload_kg: Math.round(fromDisplayWeight(Number(size.payload), u) * 100) / 100, length_cm: Math.round(fromDisplayDimension(Number(size.length), u)), width_cm: Math.round(fromDisplayDimension(Number(size.width), u)), height_cm: Math.round(fromDisplayDimension(Number(size.height), u)),
       parking_address: parking, availability: form.availability, unavailable_reason: form.availability === 'UNAVAILABLE' ? form.reason.trim() : '',
       ...(fleet.desk ? { carrier_id: form.carrier_id || null } : {}) } as never, editing ?? undefined),
     onSuccess: () => { cache.invalidateQueries({ queryKey: fleet.keys.trucks }); close(); },
