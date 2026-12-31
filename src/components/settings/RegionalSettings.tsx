@@ -7,9 +7,9 @@ const TIME_ZONES = ['America/Vancouver', 'America/Edmonton', 'America/Winnipeg',
 export function RegionalSettings({ editor }: { editor: Pick<BillingEditor, 'config' | 'patch'> }) {
   const { config, patch } = editor;
   return <section className={`${cardClass} app-panel-plain`} aria-labelledby="regional-settings-heading">
-    <h2 id="regional-settings-heading" className="app-section-title text-slate-900">Regional preferences</h2>
+    <h2 id="regional-settings-heading" className="app-section-title text-slate-900">Time zone and units</h2>
     <p className="text-xs text-slate-500 mt-0.5 mb-4">
-      Set your organization's timezone and display units. Existing prices stay the same.
+      How dates, distances and weights show across Dispatra. Saved loads and rates don’t change.
     </p>
 
     <div className="grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-2">
@@ -25,11 +25,11 @@ export function RegionalSettings({ editor }: { editor: Pick<BillingEditor, 'conf
             { value: 'USD', label: 'USD, US Dollar' }
           ]}
         />
-        <p className="text-xs text-slate-500 mt-1">Rates are not converted. Priced orders keep their quoted currency.</p>
+        <p className="text-xs text-slate-500 mt-1">Amounts are not converted. Saved loads keep their currency.</p>
       </div>
       <div>
-        <label className={labelClass}>Organization timezone</label>
-        <Select aria-label="Organization timezone" className="w-full" value={config.general.timeZone ?? 'America/Vancouver'} onValueChange={timeZone => patch('general', { timeZone })} options={TIME_ZONES.map(value => ({ value, label: value.replace(/^(America|Pacific)\//, '').replaceAll('_', ' ') }))} />
+        <label className={labelClass}>Time zone</label>
+        <Select aria-label="Time zone" className="w-full" value={config.general.timeZone ?? 'America/Vancouver'} onValueChange={timeZone => patch('general', { timeZone })} options={TIME_ZONES.map(value => ({ value, label: value.replace(/^(America|Pacific)\//, '').replaceAll('_', ' ') }))} />
       </div>
     </div>
     <div className="mt-5 grid grid-cols-1 gap-x-4 gap-y-5 sm:grid-cols-3">

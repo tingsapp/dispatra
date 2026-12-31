@@ -1,5 +1,5 @@
 import type { SelectedAddress } from '../components/ui/AddressAutocomplete';
-import { shipperRateCardIds, type Customer } from '../lib/customerStorage';
+import type { Customer } from '../lib/customerStorage';
 import type { Address, Shipper, ShipperInput } from './api';
 import { type Country, normalizePostal, postalCountry, regionCountry } from '../lib/northAmerica';
 
@@ -38,7 +38,6 @@ export function shipperToCustomer(row: Shipper): Customer {
       provinceCode: row.warehouse.province, postalCode: row.warehouse.postal_code, countryCode: row.warehouse.country, normalizedAddress: row.warehouse.text } } : {}),
     accountType: 'Standard Freight', status, defaultRequirements: [], billingEmail: '',
     assignedDriverId: row.assigned_driver_id, assignedDriverName: row.assigned_driver_name,
-    rateCardId: row.rate_card_id, rateCardIds: row.rate_card_ids?.length ? row.rate_card_ids : row.rate_card_id ? [row.rate_card_id] : [], rateCardLoadSizes: row.rate_card_load_sizes, discount: { type: row.discount.kind, value: Number(row.discount.value), scope: 'TRANSPORT_ONLY' },
     taxProfileId: null, taxExempt: false, totalShipments: 0, activeJobsCount: 0,
     notes: row.instructions, createdAt: row.created_at,
     communicationPreferences: { sms: false, email: row.email_updates ?? true, tracking: true },
@@ -58,10 +57,7 @@ export function customerToShipper(form: Partial<Customer>, previous?: Shipper, c
     name: form.name?.trim() ?? '', kind, company_name: kind === 'BUSINESS' ? form.legalName?.trim() ?? '' : '',
     email: form.email?.trim().toLowerCase() ?? '', phone: form.phone?.trim() ?? '',
     warehouse: warehouseAddress(form.address ?? '', previous?.warehouse, coordinates),
-    rate_card_id: shipperRateCardIds({ rateCardId: form.rateCardId ?? null, rateCardIds: form.rateCardIds })[0] ?? null,
-    rate_card_ids: shipperRateCardIds({ rateCardId: form.rateCardId ?? null, rateCardIds: form.rateCardIds }),
     assigned_driver_id: form.assignedDriverId === undefined ? previous?.assigned_driver_id ?? null : form.assignedDriverId,
-    discount: { kind: form.discount?.type === 'PERCENT' || form.discount?.type === 'FIXED' ? form.discount.type : 'NONE', value: form.discount?.value ?? 0 },
     instructions: form.notes ?? '',
     email_updates: form.communicationPreferences?.email ?? previous?.email_updates ?? true,
   };
@@ -166,7 +162,8 @@ export function catalogToVehicleType(row: CatalogItem): VehicleType {
       axleWeightKg: row.data.road_profile.axle_weight_kg ?? undefined } : undefined,
     equipment: (row.data.equipment ?? []).map(item => item.charAt(0) + item.slice(1).toLowerCase()),
     baseSurcharge: Number(row.data.amount), fuelEligible: row.data.fuel_eligible,
-    hasLiftgate: row.data.equipment.includes('LIFTGATE'), requiresCommercialLicense: false, active: row.active,
+    // Only platform equipment (2026-12-31) is offered; older company types stay readable for the trucks that use them.
+    hasLiftgate: row.data.equipment.includes('LIFTGATE'), requiresCommercialLicense: false, active: row.active && row.platform !== false,
     loadSizes: row.data.load_sizes ?? VEHICLE_LOAD_SIZES,
   };
 }

@@ -1,10 +1,10 @@
 import { APP_ACCENT } from '../../lib/appearance';
 import type { ReactNode } from 'react';
-import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type DotProps, type TooltipContentProps } from 'recharts';
-import { activityDays, sourceLabels, type Analytics } from '../../operations/analyticsAdapters';
+import { CartesianGrid, Cell, Line, LineChart, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis, type DotProps, type TooltipContentProps } from 'recharts';
+import { activityDays, type Analytics } from '../../operations/analyticsAdapters';
 import type { OrderDateSelection } from '../orders/OrderDateFilter';
 
-const colors = { total: APP_ACCENT, onTime: APP_ACCENT, late: '#f59e0b', unknown: '#cbd5e1', sources: '#000000' };
+const colors = { total: APP_ACCENT, onTime: APP_ACCENT, late: '#f59e0b', unknown: '#cbd5e1', drivers: '#94a3b8', carriers: '#8b5cf6' };
 const dayLabel = (date: string) => new Intl.DateTimeFormat('en-CA', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 const fullDate = (date: string) => new Intl.DateTimeFormat('en-CA', { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
 const axis = { fontSize: 11, fill: '#94a3b8' };
@@ -26,18 +26,15 @@ function ChartTooltip({ active, payload, label }: TooltipContentProps<number, st
 function Legend({ items }: { items: [string, string][] }) {
   return <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs text-slate-500">{items.map(([label, color]) => <span key={label} className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full" style={{ backgroundColor: color }} />{label}</span>)}</div>;
 }
-function Panel({ title, empty, children, footer, className, emptyLabel = 'No orders for these dates' }: { title: string; empty: boolean; children: ReactNode; footer: ReactNode; className: string; emptyLabel?: string }) {
-  return <section aria-label={title} className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 ${className}`}>
+function Panel({ title, empty, children, footer, className, emptyLabel = 'No loads for these dates' }: { title: string; empty: boolean; children: ReactNode; footer: ReactNode; className: string; emptyLabel?: string }) {
+  return <section aria-label={title} className={`app-detail-panel min-w-0 ${className}`}>
     <h2 className="text-sm font-medium text-slate-900">{title}</h2>
-    <div className="mt-5 h-56 min-w-0">{empty ? <div className="flex h-full items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-400">{emptyLabel}</div> : children}</div>
+    <div className="mt-5 h-56 min-w-0">{empty ? <div className="flex h-full items-center justify-center text-sm text-app-muted">{emptyLabel}</div> : children}</div>
     <div className="mt-4">{footer}</div>
   </section>;
 }
 export function AnalyticsCharts({ data, filter, timeZone }: { data: Analytics; filter: OrderDateSelection; timeZone: string }) {
   const activity = activityDays(data, filter, timeZone);
-  const sources = Object.entries(sourceLabels).map(([source, label]) => ({ label, count: data.source_counts[source] ?? 0 }));
-  const unknown = Object.entries(data.source_counts).filter(([source]) => !(source in sourceLabels)).reduce((sum, [, count]) => sum + count, 0);
-  if (unknown) sources.push({ label: 'Not recorded', count: unknown });
   const late = data.sla_known_orders - data.on_time_orders;
   const performance = [
     { name: 'On time', value: data.on_time_orders, fill: colors.onTime },
@@ -60,30 +57,19 @@ export function AnalyticsCharts({ data, filter, timeZone }: { data: Analytics; f
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"><span className="text-3xl font-medium tabular-nums tracking-tight text-slate-900">{data.completed_orders.toLocaleString()}</span><span className="mt-1 text-xs text-slate-400">completed</span></div>
       </div>
     </Panel>
-    <Panel className="lg:col-span-8" title="Orders, drivers & carriers" empty={!data.orders}
-      footer={<Legend items={[["Orders", colors.total], ["Drivers", '#000000'], ["Carriers", '#8b5cf6']]} />}>
+    <Panel className="lg:col-span-8" title="Loads, drivers & carriers" empty={!data.orders}
+      footer={<Legend items={[["Loads", colors.total], ["Drivers", colors.drivers], ["Carriers", colors.carriers]]} />}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
         <LineChart data={activity} margin={{ top: 8, right: 16, left: -25, bottom: 0 }} accessibilityLayer>
           <CartesianGrid vertical={false} stroke="#f1f5f9" />
           <XAxis dataKey="date" tickFormatter={dayLabel} tick={axis} axisLine={false} tickLine={false} minTickGap={25} dy={8} />
           <YAxis tick={axis} axisLine={false} tickLine={false} allowDecimals={false} />
           <Tooltip content={ChartTooltip} />
-          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="orders" name="Orders" stroke={colors.total} strokeWidth={2.5} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
-          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="drivers" name="Drivers" stroke="#000000" strokeWidth={2} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
-          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="shippers" name="Carriers" stroke="#8b5cf6" strokeWidth={2} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
+          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="orders" name="Loads" stroke={colors.total} strokeWidth={2.5} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
+          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="drivers" name="Drivers" stroke={colors.drivers} strokeWidth={2} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
+          <Line type="monotone" strokeLinecap="round" strokeLinejoin="round" dataKey="shippers" name="Carriers" stroke={colors.carriers} strokeWidth={2} dot={activity.length === 1 ? SingleDateSegment : false} activeDot={false} isAnimationActive={false} />
         </LineChart>
       </ResponsiveContainer>
     </Panel>
-    <section aria-label="Order sources" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 lg:col-span-12">
-      <div className="grid gap-5 sm:grid-cols-[minmax(160px,1fr)_2fr] sm:items-center">
-        <div><h2 className="text-sm font-medium text-slate-900">Order sources</h2><p className="mt-5 text-3xl font-medium tabular-nums tracking-tight text-slate-900">{data.orders.toLocaleString()}</p></div>
-        <div className="h-40 min-w-0">{data.orders ? <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-          <BarChart data={sources} layout="vertical" margin={{ top: 0, right: 35, left: 0, bottom: 0 }} barSize={12} accessibilityLayer>
-            <XAxis type="number" hide domain={[0, 'dataMax']} allowDecimals={false} /><YAxis type="category" dataKey="label" width={82} tick={{ ...axis, fill: '#64748b' }} axisLine={false} tickLine={false} />
-            <Tooltip content={ChartTooltip} cursor={false} /><Bar dataKey="count" name="Orders" fill={colors.sources} radius={[0, 5, 5, 0]} background={{ fill: '#f8fafc', radius: 5 }} label={{ position: 'right', fontSize: 12, fill: '#64748b' }} isAnimationActive={false} />
-          </BarChart>
-        </ResponsiveContainer> : <div className="flex h-full items-center justify-center rounded-xl bg-slate-50 text-sm text-slate-400">No order sources to show</div>}</div>
-      </div>
-    </section>
   </div>;
 }

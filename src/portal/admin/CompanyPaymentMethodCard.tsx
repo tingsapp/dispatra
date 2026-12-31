@@ -14,7 +14,7 @@ export function CompanyPaymentMethodCard({ companyId }: { companyId: string }) {
     {payment && (payment.last4 ? <div className="space-y-1 text-sm">
       <p className="font-medium capitalize">{payment.brand} •••• {payment.last4}</p>
       <p className="text-app-muted">Expires {String(payment.exp_month).padStart(2, '0')}/{payment.exp_year}</p>
-      {payment.status === 'EXPIRED' && <p className="text-red-700">This card has expired.</p>}
+      {payment.status === 'EXPIRED' && <p className="text-app-danger">This card has expired.</p>}
     </div> : <p className="text-sm text-app-muted">No payment method added.</p>)}
   </section>;
 }

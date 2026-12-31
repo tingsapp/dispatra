@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Building2, Shield } from 'lucide-react';
 import { Field } from './ui';
 import { PasswordPage } from './PasswordPage';
 import { DeleteAccount } from './DeleteAccount';
@@ -41,15 +40,15 @@ export function CompanyProfilePage({ initialSection = 'company' }: { initialSect
   const [section, setSection] = useState<'company' | 'security'>(initialSection);
   const workspace = useWorkspaceAccount()!;
   const company = workspace.account.organization!;
-  return <div className="app-page app-page-profile app-page-reading h-full w-full flex flex-col overflow-hidden font-sans">
+  return <div className="app-page app-page-profile h-full w-full flex flex-col overflow-hidden font-sans">
     <PageHeader title="Profile" description="Company details and account security." />
     <div className="page-content h-12 bg-app-canvas flex items-center gap-2 shrink-0 overflow-x-auto">
-      {([['company', 'Company', Building2], ['security', 'Security', Shield]] as const).map(([id, label, Icon]) =>
-        <button key={id} type="button" aria-pressed={section === id} className="app-tab inline-flex items-center gap-2 whitespace-nowrap" onClick={() => setSection(id)}><Icon className="w-3.5 h-3.5" />{label}</button>)}
+      {([['company', 'Company'], ['security', 'Security']] as const).map(([id, label]) =>
+        <button key={id} type="button" aria-pressed={section === id} className="app-tab inline-flex items-center gap-2 whitespace-nowrap" onClick={() => setSection(id)}>{label}</button>)}
     </div>
-    <main className="page-content flex-1 overflow-y-auto py-6 space-y-6">
+    <main className="page-content flex-1 overflow-y-auto py-6 space-y-6"><div className="app-settings-cards">
       <div hidden={section !== 'company'} className={section === 'company' ? 'profile-company-content flex flex-1 flex-col' : 'hidden'}><CompanyEditor /></div>
-      {section === 'security' && <div className="space-y-10"><PasswordPage plain /><div className="border-t border-slate-200 pt-8"><DeleteAccount slug={company.slug} company={company.name} /></div></div>}
-    </main>
+      {section === 'security' && <div className="space-y-4"><PasswordPage plain /><DeleteAccount slug={company.slug} company={company.name} /></div>}
+    </div></main>
   </div>;
 }

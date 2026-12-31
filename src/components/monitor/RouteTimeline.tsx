@@ -18,7 +18,7 @@ export function RouteTimeline({ route, jobs, timeZone, onSelectJob }: { route: R
   const orders = new Set(visits.map(visit => byStop.get(visit.stop_id)?.id ?? visit.stop_id)).size;
   return <div aria-label="Route timeline">
     <div className="flex items-baseline justify-between gap-2"><p className="text-xs text-slate-500">Route</p>
-      <p className="text-[11px] text-slate-500">{ROUTE_STATUS[route.status] ?? route.status} · {orders} {orders === 1 ? 'order' : 'orders'} · {done ? `${done}/${visits.length} stops` : `${visits.length} stops`}</p></div>
+      <p className="text-xs text-slate-500">{ROUTE_STATUS[route.status] ?? route.status} · {orders} {orders === 1 ? 'order' : 'orders'} · {done ? `${done}/${visits.length} stops` : `${visits.length} stops`}</p></div>
     <ol className="mt-2 space-y-2 border-l border-slate-200 pl-3">{visits.map(visit => {
       const job = byStop.get(visit.stop_id), current = visit === next, completed = visit.status === 'COMPLETED';
       const kind = visit.stop.kind === 'PICKUP' ? 'Pickup' : 'Delivery';

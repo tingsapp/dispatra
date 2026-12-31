@@ -25,6 +25,7 @@ import { LogoUpload } from '../components/settings/LogoUpload';
 import { streetAddress } from '../operations/adapters';
 import type { SelectedAddress } from '../components/ui/AddressAutocomplete';
 import type { components } from './schema';
+import { StatusBadge } from '../components/ui/StatusBadge';
 
 type Route = components['schemas']['RouteView'];
 type Profile = components['schemas']['DriverProfileView'];
@@ -172,8 +173,7 @@ function DriverProfileForm({ slug, profile }: { slug: string; profile: Profile }
   return <Card plain title="Driver details" description={`${profile.name} · ${profile.number}`}><form className="space-y-5" onSubmit={event => { event.preventDefault(); setSaved(false); mutation.mutate(); }}>
     <fieldset disabled={mutation.isPending} className="space-y-5">
     <LogoUpload label="Avatar" subject="driver avatar" round value={form.avatar_url} onChange={avatar_url => edit({ avatar_url })}
-      aside={<span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${onDuty ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-700'}`}>
-        <span aria-hidden className={`size-1.5 rounded-full ${onDuty ? 'bg-emerald-500' : 'bg-slate-400'}`} />{onDuty ? 'On duty' : 'Off duty'}</span>} />
+      aside={<StatusBadge dot tone={onDuty ? 'success' : 'neutral'}>{onDuty ? 'On duty' : 'Off duty'}</StatusBadge>} />
     <div className="grid gap-5 sm:grid-cols-2">
       <Field label="Name" required maxLength={160} value={form.name} onChange={event => edit({ name: event.target.value })} />
       <Field label="Email" type="email" disabled value={profile.email} />

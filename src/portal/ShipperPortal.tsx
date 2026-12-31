@@ -56,7 +56,7 @@ const DESCRIPTIONS: Record<string, string> = {
   const companyChat = useCompanyChannel(slug, undefined, profile.data?.id);
   const unreadMessages = companyChat.data?.unread ?? 0;
   return <PortalShell company={company} login={login} primary={page.label} icon={page.icon} settings={false} homeOnExpand
-    headerActions={<NotificationBell slug={slug} surface={page.path === 'tracking' ? 'white' : true} onOpen={row => { if (row.conversation_id) setNotificationChat(row.conversation_id); else go(base); }} />}
+    headerActions={<NotificationBell slug={slug} surface={page.path === 'tracking' ? 'white' : true} onOpen={row => { if (row.conversation_id) setNotificationChat(row.conversation_id); else if (row.kind === 'carrier_document.requested') go(`${href('settings')}?tab=documents`); else go(base); }} />}
     actions={page.path === 'trucks' ? <Button size="sm" onClick={() => setAdding(true)}><Plus size={15} />Add truck</Button> : page.path === 'drivers' ? <Button size="sm" onClick={() => setAdding(true)}><Plus size={15} />Add driver</Button> : undefined}
     reading={['profile', 'settings', 'help'].includes(page.path)} map={page.path === 'tracking'} chat={page.path === 'messages'}
     account={{ logoUrl: profile.data?.logo_url, name: profile.data?.name || login, role: 'Carrier', profileCurrent: page.path === 'profile', activeTab: page.path === 'settings' ? 'rate-cards' : page.path === 'billing' ? 'subscription' : page.path,
@@ -75,14 +75,14 @@ const DESCRIPTIONS: Record<string, string> = {
     </>}
     {page.path === 'orders' && <CarrierLoadsPage slug={slug} onOpen={id => go(`${base}/tracking?order=${encodeURIComponent(id)}`)} />}
     {page.path === 'earnings' && <CarrierEarnings slug={slug} />}
-    {page.path === 'settings' && <CarrierSettings slug={slug} />}
+    {page.path === 'settings' && <CarrierSettings key={url.search} slug={slug} />}
     {page.path === 'billing' && <CarrierBilling slug={slug} />}
     {page.path === 'help' && <CarrierHelp />}
     {page.path === 'messages' && (profile.error ? <><Notice error={profile.error} /><Button variant="outline" onClick={() => profile.refetch()}>Try again</Button></> : profile.data ? <div className="min-h-0 flex-1"><ChatWorkspace slug={slug} shipperId={profile.data.id} timeZone={preferences.data?.time_zone} onOpenOrder={id => go(`${base}/tracking?order=${encodeURIComponent(id)}`)} /></div> : <p role="status" className="text-sm text-app-muted">Loading chat…</p>)}
     {page.path === 'drivers' && <CarrierDrivers slug={slug} adding={adding} onDone={() => setAdding(false)} />}
     {page.path === 'trucks' && <CarrierTrucks slug={slug} adding={adding} onDone={() => setAdding(false)} />}
     {page.path === 'tracking' && <ShipperTracking slug={slug} orderId={url.searchParams.get('order')} logoutError={logoutError} onSelect={id => go(`${base}/tracking?order=${encodeURIComponent(id)}`)} />}
-    <LiveNotices slug={slug} onOpen={row => { if (row.conversation_id) setNotificationChat(row.conversation_id); else if (row.order_id) go(`${base}/tracking?order=${encodeURIComponent(row.order_id)}`); }} />
+    <LiveNotices slug={slug} onOpen={row => { if (row.conversation_id) setNotificationChat(row.conversation_id); else if (row.kind === 'carrier_document.requested') go(`${href('settings')}?tab=documents`); else if (row.order_id) go(`${base}/tracking?order=${encodeURIComponent(row.order_id)}`); }} />
     {notificationChat && <NotificationChat key={notificationChat} slug={slug} identity={notificationChat} onClose={() => setNotificationChat(null)} />}
   </PortalShell>;
 }

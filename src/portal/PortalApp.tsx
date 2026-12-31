@@ -10,7 +10,7 @@ import { AdminPortal } from './admin/AdminPortal';
 import { adminHref, adminRoute, isAdminPath } from './admin/adminRoutes';
 import { Button, Notice } from './ui';
 import { companySlugForPath, pageForPath, roleHome } from '../lib/pageRoutes';
-import { accountWorkspace, dispatcherPageAvailable } from '../lib/workspaceEntry';
+import { accountWorkspace } from '../lib/workspaceEntry';
 import { PageLoading } from '../components/ui/PageLoading';
 const Workspace = lazy(() => import('../App'));
 const cache = new QueryClient({ defaultOptions: { queries: { retry:false, gcTime:0, refetchOnWindowFocus:true }, mutations:{ retry:false, gcTime:0 } } });
@@ -84,11 +84,6 @@ function Portal() {
   // A signed-in account that opens another role's area of its own company goes to its own home.
   if (route.slug && account.organization?.slug === route.slug && account.role !== ROLE[route.portal]) {
     history.replaceState(null, '', accountWorkspace(account) ?? roleHome(route.slug, account.role));
-    route = parsePortal(location.pathname)!;
-  }
-  if (route.workspace && account.role === 'DISPATCHER' && account.organization?.slug === route.slug && account.tms_workspace
-    && !dispatcherPageAvailable(pageForPath(location.pathname), account.tms_workspace)) {
-    history.replaceState(null, '', accountWorkspace(account)!);
     route = parsePortal(location.pathname)!;
   }
   if (route.workspace && account.role === 'DISPATCHER' && account.organization?.slug === route.slug && pageForPath(location.pathname) === 'profile' && new URLSearchParams(location.search).has('card_setup')) {

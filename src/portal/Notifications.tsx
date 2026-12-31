@@ -63,11 +63,11 @@ export function NotificationInbox<T extends InboxRow>({ rows, unread, loading, l
         {onClose && <DialogCloseButton label="Close notifications" onClick={onClose} />}
       </div>
     </div>
-    {Boolean(readError) && <p role="alert" className="mb-2 rounded-lg bg-red-50 p-2 text-xs text-red-700">Could not update notifications. Try again.</p>}
+    {Boolean(readError) && <p role="alert" className="mb-2 rounded-lg bg-app-danger-soft p-2 text-xs text-app-danger">Could not update notifications. Try again.</p>}
     <div className="mt-1 max-h-80 overflow-y-auto">
-      {loading ? <p role="status" className="py-6 text-center text-xs text-slate-500">Loading notifications…</p>
-        : loadError ? <p role="alert" className="py-6 text-center text-xs text-red-700">Notifications could not be loaded.</p>
-        : rows.length === 0 ? <p className="py-6 text-center text-xs text-slate-500">{emptyMessage}</p>
+      {loading ? <p role="status" className="app-empty">Loading notifications…</p>
+        : loadError ? <p role="alert" className="py-6 text-center text-xs text-app-danger">Notifications could not be loaded.</p>
+        : rows.length === 0 ? <p className="app-empty">{emptyMessage}</p>
         : <ul className="space-y-0.5">{rows.map(row => {
           const severity = SEVERITY[row.severity];
           const Icon = severity.icon;

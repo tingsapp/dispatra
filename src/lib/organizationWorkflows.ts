@@ -4,7 +4,7 @@ import { loadVehicles } from './vehicleStorage';
 import { orderAssignable, orderEditable } from '../domain/validation';
 import { Driver, Job } from '../types';
 import { PricingOrderInput } from '../types/pricing';
-import { PricingContext } from './pricingEngine';
+import type { WorkspaceContext } from './workspaceContext';
 
 /** A datetime-local value is an organization wall time; ISO instants are converted. */
 export const organizationTime = (value: string | Date, timeZone: string) => {
@@ -18,18 +18,9 @@ export const organizationTime = (value: string | Date, timeZone: string) => {
   } catch { return null; }
 };
 
-export const validateBooking = (order: PricingOrderInput, ctx: PricingContext, now = new Date()): string[] => {
-  const service = ctx.catalogue.services.find(s => s.id === order.serviceId);
-  if (!service?.active) return ['Select an active service.'];
-  const zone = ctx.billing.general.timeZone ?? 'America/Vancouver';
-  const scheduleErrors = validateBookingSchedule(order, zone, now);
-  if (scheduleErrors.length || !order.scheduledAt) return scheduleErrors;
-  const booked = organizationTime(now, zone);
-  const requested = organizationTime(order.scheduledAt, zone);
-  if (!booked || !requested) return ['Invalid service date or organization timezone.'];
-  if (service.bookingCutoffTime && requested.day === booked.day && booked.clock > service.bookingCutoffTime) return [`${service.name} booking cutoff is ${service.bookingCutoffTime} ${zone}; choose a later service date.`];
-  return [];
-};
+/** A new load's times must be in the company's future. */
+export const validateBooking = (order: PricingOrderInput, ctx: WorkspaceContext, now = new Date()): string[] =>
+  validateBookingSchedule(order, ctx.billing.general.timeZone ?? 'America/Vancouver', now);
 
 /** Validate a new booking against the company wall clock, including stop times and delivery order. */
 export const validateBookingSchedule = (order: PricingOrderInput, timeZone: string, now = new Date()): string[] => {
@@ -66,10 +57,9 @@ export const validateBookingSchedule = (order: PricingOrderInput, timeZone: stri
 };
 
 /** Shared by direct/manual assignment and the static recommendation action. */
-export const validateAssignment = (job: Pick<Job, 'id' | 'pricing' | 'pricingInput' | 'status' | 'assignedDriverId'> & Partial<Job>, driver: Driver, jobs: Job[], ctx: PricingContext, now = new Date()): string[] => {
+export const validateAssignment = (job: Pick<Job, 'id' | 'pricing' | 'pricingInput' | 'status' | 'assignedDriverId'> & Partial<Job>, driver: Driver, jobs: Job[], ctx: WorkspaceContext, now = new Date()): string[] => {
   if (!orderAssignable(job as Job)) return ['Driver changes are unavailable after an order closes.'];
   if (job.pricing?.status !== 'PRICED' || !job.pricingInput) return ['Resolve pricing before assigning this order.'];
-  if (job.pricing.stage !== 'FINAL' && job.pricing.quoteExpiresAt && Date.parse(job.pricing.quoteExpiresAt) < now.getTime()) return ['Quote has expired. Re-price explicitly before assigning.'];
   if (job.pricingInput.requiredDriverId && driver.id !== job.pricingInput.requiredDriverId) return ['This order requires the carrier’s assigned driver.'];
   if (driver.status === 'offline') return ['Driver is offline.'];
   const fleet = loadVehicles();
@@ -77,15 +67,13 @@ export const validateAssignment = (job: Pick<Job, 'id' | 'pricing' | 'pricingInp
   if (operationalErrors.length) return operationalErrors;
   const active = jobs.filter(j => j.id !== job.id && j.assignedDriverId === driver.id && j.status !== 'completed');
   if (active.length >= driverOrderLimit(driver, ctx.billing.dispatch.maxActiveOrdersPerDriver)) return ['Driver has reached the maximum active orders.'];
-  const exclusive = (serviceId?: string) => ctx.catalogue.services.find(s => s.id === serviceId)?.exclusiveVehicle;
-  if (active.length && (exclusive(job.pricingInput.serviceId) || active.some(j => exclusive(j.pricingInput?.serviceId)))) return ['A driver with a Direct order takes no other orders until it is delivered.'];
   const vehicleTypeId = job.pricingInput.vehicleId ?? fleet.find(v => v.id === driver.currentVehicleId)?.vehicleTypeId;
   const vehicle = ctx.catalogue.vehicles.find(v => v.id === vehicleTypeId);
   if (vehicle && !vehicle.active) return ['Requested vehicle type is inactive.'];
   const weight = job.pricingInput.packages.reduce((n, p) => n + p.quantity * p.weightKg, 0);
   const volume = job.pricingInput.packages.reduce((n, p) => n + p.quantity * p.lengthCm * p.widthCm * p.heightCm / 1e6, 0);
   if (vehicle && (weight > vehicle.payloadCapacityKg || vehicle.cargoVolumeCbm != null && volume > vehicle.cargoVolumeCbm)) return ['Order exceeds the requested vehicle type capacity.'];
-  const needsLiftgate = job.pricingInput.stops.some(s => s.liftgate) || job.pricingInput.accessorials.some(a => a.quantity > 0 && ctx.catalogue.accessorials.find(x => x.id === a.accessorialId)?.code.startsWith('LIFTGATE'));
+  const needsLiftgate = job.pricingInput.stops.some(s => s.liftgate);
   if (needsLiftgate && !vehicle?.hasLiftgate) return ['Choose a vehicle type equipped with a liftgate.'];
   return [];
 };

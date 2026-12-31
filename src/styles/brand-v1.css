@@ -24,8 +24,6 @@
 .app-dialog-surface > form:first-child { border-radius: inherit; }
 .app-dialog-close { color: #75757d; border-radius: 10px; }
 .app-page .app-panel:not(.app-panel-plain) { border-radius: var(--app-radius-card); }
-.app-list-summary > div { border-color: var(--color-app-border); border-radius: 12px; }
-.app-list-summary-icon { color: var(--color-app-accent); }
 .app-section-title { letter-spacing: -.015em; }
 .app-button[data-variant="link"] { color: var(--color-app-accent); }
 

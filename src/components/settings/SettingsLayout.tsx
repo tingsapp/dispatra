@@ -7,7 +7,7 @@ export interface SettingsPageProps {
   onNotification?: Notify;
 }
 
-export function SettingsLayout({ children, description = 'Rate cards, service levels, Accessorials, extra time, fuel surcharge, taxes, vehicle types, package types and preferences.' }: { children: React.ReactNode; description?: string }) {
+export function SettingsLayout({ children, description = 'Your dispatch fee and invoice terms, equipment, taxes, and your time zone and units.' }: { children: React.ReactNode; description?: string }) {
   return <div className="app-page h-full min-w-0 flex flex-col">
     <PageHeader title="Settings" description={description} />
     <main className="page-content flex-1 overflow-y-auto min-h-0 py-6"><div className="app-sections">{children}</div></main>

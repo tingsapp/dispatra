@@ -12,7 +12,7 @@ export function AdminNotificationBell({ accountId, onOpenCompany, onOpenMonitor,
   const readError = read.error || readAll.error;
   const readingAll = readAll.isPending;
   return <NotificationDropdown unread={(data?.unread ?? 0) + platformAttention} surface>{close => <>
-    {platformAttention > 0 && <button type="button" className="mb-3 w-full rounded-lg bg-red-50 p-3 text-left text-xs text-red-800" onClick={() => { close(); onOpenMonitor(); }}>
+    {platformAttention > 0 && <button type="button" className="mb-3 w-full rounded-lg bg-app-danger-soft p-3 text-left text-xs text-app-danger" onClick={() => { close(); onOpenMonitor(); }}>
       {platformAttention} platform problem{platformAttention === 1 ? '' : 's'} need{platformAttention === 1 ? 's' : ''} attention · Review
     </button>}
     <NotificationInbox rows={(data?.items ?? []).map(row => ({ ...row, title: `${row.company_name} · ${row.title}` }))}

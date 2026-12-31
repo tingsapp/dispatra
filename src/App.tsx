@@ -21,11 +21,9 @@ import { vehicleMapLocations } from './components/monitor/mapLocations';
 import { monitorTiming } from './operations/monitorTiming';
 import { api } from './portal/api';
 import { companySettingsKey, useWorkspaceAccount } from './portal/WorkspaceAccount';
-import { useWorkspaceTransition } from './components/layout/WorkspaceTransition';
 import { orderToUi } from './operations/orderAdapters';
 import { MonitorActions } from './components/MonitorActions';
 import { DetailModalDialog } from './components/DetailModalDialog';
-import { MonitorReviewNotice, MonitorReviewDialog, useMonitorReview } from './components/monitor/MonitorReview';
 import { MonitorOrderDetails } from './components/orders/MonitorOrderDetails';
 import { DriverPopover } from './components/DriverPopover';
 import { JobDetailPopover } from './components/JobDetailPopover';
@@ -42,7 +40,7 @@ import { companyMapCenter } from './components/monitor/mapScene';
 import { isTodaysMonitorOrder } from './components/monitor/orderVisibility';
 import { useCompanyDay } from './components/monitor/useCompanyDay';
 import { isTodaysOrder } from './components/monitor/todaysPlanData';
-import { loadPricingContext } from './lib/orderPricing';
+import { loadWorkspaceContext } from './lib/workspaceContext';
 import { usePageNavigation } from './lib/usePageNavigation';
 import { BrokersPage } from './freight/BrokersPage';
 import { useCarrierPaperAlerts } from './freight/CarrierDocuments';
@@ -56,10 +54,11 @@ import { HelpSupportPage } from './pages/HelpSupportPage';
 import { JobsPage } from './pages/JobsPage';
 import { SubscriptionPage } from './pages/SubscriptionPage';
 import { CompanyProfilePage } from './portal/CompanyProfilePage';
-import { RateCardsPage } from './pages/RateCardsPage';
+import { DeskSettingsPage } from './pages/DeskSettingsPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 import { LoadBoardsPage } from './freight/LoadBoardsPage';
 import { Driver,Job,MapLayerConfig,ModalDialogState,NeedsAttentionItem } from './types';
+import { DialogPageHost } from './components/ui/Dialog';
 
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then(module => ({ default: module.ReportsPage })));
 
@@ -67,9 +66,6 @@ const ReportsPage = lazy(() => import('./pages/ReportsPage').then(module => ({ d
 const attentionLabel = (kind: string) => ({ OVERDUE: 'Overdue', LATE_START: 'Pickup missed', AT_RISK: 'Delivery at risk', PRICING: 'Pricing review', OPEN_ISSUE: 'Open issue', OPERATIONAL: 'Operational risk', NO_DRIVER: 'No driver', DUE: 'Pickup due' } as Record<string, string>)[kind] ?? kind.charAt(0) + kind.slice(1).toLowerCase().replace(/_/g, ' ');
 
 export default function App({ onSignOut, loggingOut = false, logoutError }: { onSignOut?: () => void; loggingOut?: boolean; logoutError?: unknown } = {}) {
-  const savedTmsWorkspace = useWorkspaceAccount()?.settings.data.tms_workspace === true;
-  const presentation = useWorkspaceTransition();
-  const tmsWorkspace = presentation ? !presentation.displayedMode : savedTmsWorkspace;
   // Rendered only inside a company workspace (`/{slug}/…`).
   const slug = companySlugForCurrentPath()!;
   const queryClient = useQueryClient();
@@ -87,7 +83,6 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   const shipperQuery = useQuery({ queryKey: ['operations', slug, 'shippers'], queryFn: () => allOperations.shippers(slug) });
   const paperAlerts = useCarrierPaperAlerts(slug, (shipperQuery.data ?? []).filter(row => !row.archived_at).map(row => row.id));
   const catalogQuery = useQuery({ queryKey: ['operations', slug, 'catalog'], queryFn: () => allOperations.catalog(slug) });
-  const rateQuery = useQuery({ queryKey: ['operations', slug, 'rates'], queryFn: () => allOperations.rates(slug) });
   const orderQuery = useQuery({ queryKey: ['operations', slug, 'orders'], queryFn: () => allOperations.orders(slug) });
   const routeQuery = useQuery({ queryKey: ['operations', slug, 'routes'], queryFn: () => allOperations.routes(slug) });
   const monitorQuery = useQuery({ queryKey: ['operations', slug, 'monitor'], queryFn: () => operations.monitor(slug), refetchInterval: liveRefresh });
@@ -103,9 +98,9 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
     mobile.addEventListener('change', fitSettings);
     return () => mobile.removeEventListener('change', fitSettings);
   }, [activeTab]);
-  const jobs = (orderQuery.data ?? []).map(row => orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], rateQuery.data ?? [], routeQuery.data?.find(route => route.id === row.route_id), orderAttentionReasons.get(row.id)));
+  const jobs = (orderQuery.data ?? []).map(row => orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], routeQuery.data?.find(route => route.id === row.route_id), orderAttentionReasons.get(row.id)));
   const [hiddenOrderIds, setHiddenOrderIds] = useState<ReadonlySet<string>>(() => new Set());
-  const monitorTimeZone = settingsQuery.data?.data.time_zone ?? loadPricingContext().billing.general.timeZone;
+  const monitorTimeZone = settingsQuery.data?.data.time_zone ?? loadWorkspaceContext().billing.general.timeZone;
   const { day: monitorDay } = useCompanyDay(monitorTimeZone);
   const todaysJobs = jobs.filter(job => isTodaysOrder(job, monitorDay, monitorTimeZone));
   const todaysJobIds = new Set(todaysJobs.map(job => job.id));
@@ -120,7 +115,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
     const nextVisit = current?.stops.find(stop => stop.status !== 'COMPLETED' && (activeTab !== 'monitor' || todaysStopIds.has(stop.stop_id)));
     const timing = monitorTiming(onRoute && !nextVisit?.arrived_at && !monitorQuery.isError
       ? monitorQuery.data?.routes.find(route => route.id === current?.id)?.estimate : null,
-      nextVisit?.stop_id, loadPricingContext().billing.general, settingsQuery.data?.data.time_zone);
+      nextVisit?.stop_id, loadWorkspaceContext().billing.general, settingsQuery.data?.data.time_zone);
     return { ...driver,
       currentJob: orderQuery.data?.find(order => order.route_id === current?.id && (activeTab !== 'monitor' || todaysJobIds.has(order.id)))?.number,
       nextStop: nextVisit?.stop.address.text ?? 'Not set', routeId: current?.id, ...timing,
@@ -129,23 +124,14 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   // The map shows only today's orders, matching the Active loads panel.
   const mapOrders = jobs.filter(job => isTodaysMonitorOrder(job, monitorDay, monitorTimeZone) && !hiddenOrderIds.has(job.id));
   const [dossierJob, setDossierJob] = useState<Job | null>(null);
-  const review = useMonitorReview(slug, monitorTimeZone);
-  const reviewAttention = {
-    reviewLatestAt: [...(review.drafts.data ?? []), ...(review.imports.data ?? [])].map(row => row.received_at).sort((a,b) => Date.parse(b)-Date.parse(a))[0],
-    reviewCount: (review.drafts.data?.length ?? 0) + (review.imports.data?.length ?? 0),
-    reviewCapped: (review.drafts.data?.length ?? 0) >= 200 || (review.imports.data?.length ?? 0) >= 50,
-    reviewPending: review.drafts.isPending || review.imports.isPending,
-    reviewFailed: review.drafts.isError || review.imports.isError,
-  };
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [fleetPlanOpen, setFleetPlanOpen] = useState(false);
-  const [recordOverlay, setRecordOverlay] = useState<{ kind: 'draft' | 'order' | 'driver' | 'vehicle' | 'shipper'; id?: string; key: number } | null>(null);
+  const [recordOverlay, setRecordOverlay] = useState<{ kind: 'order' | 'driver' | 'vehicle' | 'shipper'; id?: string; key: number } | null>(null);
   const openRecordOverlay = (kind: NonNullable<typeof recordOverlay>['kind'], id: string) => {
-    setReviewOpen(false); setDossierJob(null); setShowJobDetail(false); setShowDriverPopover(false);
+    setDossierJob(null); setShowJobDetail(false); setShowDriverPopover(false);
     setRecordOverlay({ kind, id, key: Date.now() });
   };
   const recordOpened = () => setRecordOverlay(current => current?.key === recordOverlay?.key && current ? { ...current, id: undefined } : current);
-  useEffect(() => { setRecordOverlay(null); setReviewOpen(false); }, [activeTab]);
+  useEffect(() => { setRecordOverlay(null); }, [activeTab]);
 
   // Overdue items are open Orders from earlier pickup days; they stay off the map but keep needing attention.
   const needsAttentionItems: NeedsAttentionItem[] = (monitorQuery.data?.needs_attention ?? []).filter(item => todaysJobIds.has(item.order_id) || item.kind === 'OVERDUE').map(item => {
@@ -333,9 +319,15 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   const [carrierEditId, setCarrierEditId] = useState<string | null>(null);
   useEffect(() => { if (activeTab !== 'customers') { setCarrierFile(null); setCarrierEditId(null); } }, [activeTab]);
   const [openDriverId, setOpenDriverId] = useState<string | null>(null);
+  const [openJobId, setOpenJobId] = useState<string | null>(null);
+  /** The content area where forms and details open as pages (see DialogPageHost). */
+  const [pageHost, setPageHost] = useState<HTMLElement | null>(null);
+  /** The Monitor shows a load in its dialog; every other page opens the load's own page in Loads. */
   const handleOpenJobDossier = (job?: Job) => {
     const target = job || activeJob;
-    if (target) setDossierJob(target);
+    if (!target) return;
+    if (activeTab === 'monitor') { setDossierJob(target); return; }
+    setOpenJobId(target.id); setActiveTab('jobs');
   };
 
   const handleOpenDriverProfile = (driver?: Driver) => {
@@ -477,7 +469,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
     if (!current || mode === current.data.dispatch_mode) return;
     dispatchModePendingRef.current = true; setDispatchModePending(true);
     try {
-      const saved = await changeDispatchMode(slug, current, mode, () => setActiveTab('integrations'));
+      const saved = await changeDispatchMode(slug, current, mode);
       if (!saved) return;
       queryClient.setQueryData(companySettingsKey(slug), saved);
       showToast(mode === 'AUTO' ? 'Auto dispatch is on.' : 'Auto dispatch is off. Orders wait for a dispatcher.', 'success');
@@ -521,13 +513,13 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
   const activeRecord = activeJob ? orderQuery.data?.find(order => order.id === activeJob.id) : undefined;
 
   return (
-    <div className={`relative flex h-dvh w-full overflow-hidden bg-app-canvas font-sans text-app-text antialiased ${activeTab === 'monitor' && !tmsWorkspace ? 'dispatcher-monitor' : 'app-workspace dispatcher-workspace app-monitor-nav'}`} data-sidebar-open={sidebarOpen}>
+    <DialogPageHost.Provider value={activeTab === 'monitor' ? null : pageHost}>
+    <div className={`relative flex h-dvh w-full overflow-hidden bg-app-canvas font-sans text-app-text antialiased ${activeTab === 'monitor' ? 'dispatcher-monitor' : 'app-workspace dispatcher-workspace app-monitor-nav'}`} data-sidebar-open={sidebarOpen}>
       <ConfirmDialogHost />
       {sidebarOpen && <button type="button" aria-label="Close navigation" className="fixed inset-0 z-40 bg-black/20 sm:hidden" onClick={() => setSidebarOpen(false)} />}
       {(orderQuery.error || driverQuery.error || monitorQuery.error) && <div role="alert" className="absolute top-3 left-1/2 z-50 rounded-lg border border-rose-200 bg-white px-3 py-2 text-xs text-rose-700">Could not load workspace data. <ActionButton type="button" className="underline" onClick={() => queryClient.invalidateQueries({ queryKey: ['operations', slug] })}>Retry</ActionButton></div>}
       {/* LEFT NAVIGATION SIDEBAR */}
       <Sidebar
-        tmsWorkspace={tmsWorkspace}
         unreadMessages={unreadMessages}
         ordersAttentionCount={ordersAttentionCount}
         ordersAttentionCapped={ordersAttentionCapped}
@@ -552,6 +544,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
 
       {/* MAIN VIEWPORT / MAP STAGE OR DEDICATED SETTINGS / PROFILE / HELP PAGE */}
       <main
+        ref={setPageHost}
         className={`relative min-w-0 flex-1 h-full overflow-hidden ${!sidebarOpen ? 'menu-hidden' : ''}`}
       >
         {/* Mobile drawer trigger. Desktop expansion lives in the persistent icon rail. */}
@@ -564,7 +557,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
           title="Open menu"
           className={`absolute z-40 flex sm:hidden items-center justify-center text-slate-700 transition-all duration-300 ease-in-out ${activeTab === 'monitor'
               ? 'top-5 left-3 w-10 h-10 rounded-xl bg-white border border-slate-200/90 shadow-md shadow-slate-900/5 hover:bg-slate-50'
-              : 'top-4 left-3 w-9 h-9 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-app-hover'
+              : 'top-3 left-3 w-10 h-10 rounded-xl bg-white/95 border border-slate-200/90 shadow-sm shadow-slate-900/5 hover:bg-slate-50'
             } ${sidebarOpen ? 'opacity-0 -translate-x-4 pointer-events-none' : 'opacity-100 translate-x-0'}`}
         >
           <PanelLeft className="w-4.5 h-4.5" strokeWidth={1.5} />
@@ -580,7 +573,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
             <div className="min-h-0 flex-1 pt-6"><div className="page-content h-full"><ChatWorkspace slug={slug} initialTarget={chatTarget} timeZone={settingsQuery.data?.data.time_zone} onOpenOrder={id => { const order = jobs.find(job => job.id === id); if (order) handleOpenJobDossier(order); }} /></div></div>
           </div>
         ) : activeTab === 'rate-cards' ? (
-          <RateCardsPage freight onNotification={showToast} />
+          <DeskSettingsPage onNotification={showToast} />
         ) : activeTab === 'integrations' ? (
           <LoadBoardsPage />
         ) : activeTab === 'subscription' ? (
@@ -610,15 +603,17 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
             onNotification={showToast}
             editJobId={editJobId}
             onEditHandled={() => setEditJobId(null)}
+            openJobId={openJobId}
+            onOpenJobHandled={() => setOpenJobId(null)}
           />
         ) : activeTab === 'drivers' ? (
           <DeskDrivers />
         ) : activeTab === 'vehicles' ? (
           <DeskTrucks jobs={jobs} />
         ) : activeTab === 'invoices' ? (
-          <InvoicesPage slug={slug} onOpenSettings={() => setActiveTab('rate-cards')} />
+          <InvoicesPage slug={slug} />
         ) : activeTab === 'brokers' ? (
-          <BrokersPage jobs={jobs} timeZone={monitorTimeZone} loading={orderQuery.isPending} />
+          <BrokersPage jobs={jobs} timeZone={monitorTimeZone} loading={orderQuery.isPending} onOpenLoad={handleOpenJobDossier} />
         ) : activeTab === 'reports' ? (
           <Suspense fallback={<p role="status" className="page-content py-10 text-sm text-slate-500">Loading analytics…</p>}><ReportsPage /></Suspense>
         ) : null)}
@@ -647,7 +642,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
             />
 
             {activeTab === 'monitor' && <>
-            <TodaysPlan reviewNotice={<MonitorReviewNotice review={review} onOpen={() => setReviewOpen(true)} />} attentionItems={needsAttentionItems} drivers={drivers} hiddenOrderIds={hiddenOrderIds} onOrderVisibilityChange={handleOrderVisibilityChange} chatOpen={showActivityPopover} onCloseChat={() => setShowActivityPopover(false)} focusVersion={planFocusVersion} jobs={jobs} timeZone={monitorTimeZone}
+            <TodaysPlan attentionItems={needsAttentionItems} drivers={drivers} hiddenOrderIds={hiddenOrderIds} onOrderVisibilityChange={handleOrderVisibilityChange} chatOpen={showActivityPopover} onCloseChat={() => setShowActivityPopover(false)} focusVersion={planFocusVersion} jobs={jobs} timeZone={monitorTimeZone}
               allOrders={{ href: pathForPage('jobs', location.pathname) ?? '#', open: () => setActiveTab('jobs') }}
               attentionIds={new Set(jobs.filter(job => needsAttentionItems.some(item => item.jobNumber === job.jobNumber)).map(job => job.id))}
               loading={orderQuery.isPending || settingsQuery.isPending || monitorQuery.isPending}
@@ -711,8 +706,6 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
             <MonitorActions
               active={activeTab === 'monitor'}
               metrics={activeTab === 'monitor' && <TopMetrics
-                {...reviewAttention}
-                onOpenReview={() => setReviewOpen(true)}
                 drivers={drivers}
                 availableDriversCount={availableDriversCount}
                 needsAttentionCount={needsAttentionItems.length}
@@ -735,7 +728,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
               onSelectReference={reference => {
                 if (reference.kind === 'ORDER' && reference.order_number) {
                   if (jobs.some(job => job.id === reference.id)) handleSelectJob(reference.order_number);
-                  else void operations.getOrder(slug, reference.id).then(row => setDossierJob(orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], rateQuery.data ?? [], undefined, orderAttentionReasons.get(row.id)))).catch(error => showToast(error instanceof Error ? error.message : 'Order details are unavailable.', 'error'));
+                  else void operations.getOrder(slug, reference.id).then(row => setDossierJob(orderToUi(row, shipperQuery.data ?? [], catalogQuery.data ?? [], undefined, orderAttentionReasons.get(row.id)))).catch(error => showToast(error instanceof Error ? error.message : 'Order details are unavailable.', 'error'));
                 } else if (reference.kind === 'DRIVER') {
                   if (drivers.some(driver => driver.id === reference.id)) handleSelectDriver(reference.id);
                   else openRecordOverlay('driver', reference.id);
@@ -743,13 +736,12 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
                 else if (reference.kind === 'VEHICLE') openRecordOverlay('vehicle', reference.id);
                 else if (reference.kind === 'SHIPPER') openRecordOverlay('shipper', reference.id);
               }}
-              timeZone={settingsQuery.data?.data.time_zone ?? loadPricingContext().billing.general.timeZone}
+              timeZone={settingsQuery.data?.data.time_zone ?? loadWorkspaceContext().billing.general.timeZone}
               showActivityPopover={showActivityPopover}
               setShowActivityPopover={setShowActivityPopover}
               showNotificationPopover={showNotificationPopover}
               setShowNotificationPopover={setShowNotificationPopover}
               onSelectJob={jobNum => { const job = jobs.find(row => row.jobNumber === jobNum); if (job) handleOpenJobDossier(job); }}
-              onOpenEmailDrafts={() => setReviewOpen(true)}
               jobs={jobs}
               selectedOrderId={showJobDetail ? activeJob.id : dossierJob?.id ?? null}
               selectedDriverId={showDriverPopover ? activeDriver.id : null}
@@ -770,12 +762,9 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
 
       {activeTab === 'monitor' && fleetPlanOpen && <FleetPlanDialog slug={slug} orderNumber={id => jobs.find(job => job.id === id)?.jobNumber ?? 'Order'} onClose={() => setFleetPlanOpen(false)}
         onFinished={(assigned, failed) => { if (assigned || failed) showToast(failed ? `Assigned ${assigned}; ${failed} could not be assigned.` : `Assigned ${assigned} ${assigned === 1 ? 'order' : 'orders'}.`, failed ? 'error' : 'success'); return refreshDispatch(); }} />}
-      {activeTab === 'monitor' && reviewOpen && <MonitorReviewDialog slug={slug} review={review} timeZone={settingsQuery.data?.data.time_zone}
-        onClose={() => setReviewOpen(false)} onOpenDraft={id => openRecordOverlay('draft', id)} />}
       {activeTab === 'monitor' && recordOverlay && <div key={recordOverlay.key} className="contents">
-        {(['draft', 'order'] as string[]).includes(recordOverlay.kind) && <JobsPage dialogsOnly onDialogsClose={() => setRecordOverlay(null)}
+        {recordOverlay.kind === 'order' && <JobsPage dialogsOnly onDialogsClose={() => setRecordOverlay(null)}
           jobs={jobs} drivers={drivers} onSelectJob={handleLocateJobOnMap} onNotification={showToast}
-          draftId={recordOverlay.kind === 'draft' ? recordOverlay.id : undefined} onDraftHandled={recordOpened}
           editJobId={recordOverlay.kind === 'order' ? recordOverlay.id : undefined} onEditHandled={recordOpened} />}
         {recordOverlay.kind === 'vehicle' && <VehiclesPage dialogsOnly onDialogsClose={() => setRecordOverlay(null)} drivers={drivers} onNotification={showToast}
           openVehicleId={recordOverlay.id} onOpenHandled={recordOpened} onLocateVehicle={id => { setRecordOverlay(null); handleSelectVehicle(id); }} />}
@@ -796,8 +785,6 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         onOrderVisibilityChange={handleOrderVisibilityChange}
         needsAttentionItems={needsAttentionItems}
         onResolveIssue={resolveIssue}
-        {...reviewAttention}
-        onOpenReview={() => setReviewOpen(true)}
         timeZone={settingsQuery.data?.data.time_zone}
         onMessageDriver={driver => openDispatcherChat({ driverId: driver.id })}
         onEditDriver={driver => { handleCloseModal(); if (activeTab === 'monitor') openRecordOverlay('driver', driver.id); else { setOpenDriverId(driver.id); setActiveTab('drivers'); } }}
@@ -812,5 +799,6 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         onActionNotification={showToast}
       />
     </div>
+    </DialogPageHost.Provider>
   );
 }

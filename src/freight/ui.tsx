@@ -1,28 +1,20 @@
-import { APIProvider, Map as GoogleMap } from '@vis.gl/react-google-maps';
-import { useEffect, useState, type ReactNode } from 'react';
-import { CLEAN_MAP_STYLE } from '../components/map/mapStyle';
-import { GoogleOverlayMarker } from '../components/monitor/GoogleOverlayMarker';
-import { VehicleMarkerCircle } from '../components/map/VehicleMarkerCircle';
-import { MapMarkerLabel } from '../components/map/MapMarkerLabel';
+import type React from 'react';
+import type { ReactNode } from 'react';
+import { StatusBadge, type StatusTone } from '../components/ui/StatusBadge';
 
-/** Path state for the preview pages: pushState links without a full reload. */
-export function usePath() {
-  const [path, setPath] = useState(() => location.pathname.replace(/\/+$/, ''));
-  useEffect(() => { const sync = () => setPath(location.pathname.replace(/\/+$/, '')); addEventListener('popstate', sync); return () => removeEventListener('popstate', sync); }, []);
-  const go = (href: string) => { if (href !== location.pathname) history.pushState(null, '', href); setPath(href); scrollTo(0, 0); };
-  return [path, go] as const;
-}
-
-export function Table({ head, rows, label }: { head: string[]; rows: ReactNode[][]; label: string }) {
+/** A list table. With `onOpen`, clicking a row (not a link or button in it) opens that record. */
+export function Table({ head, rows, label, onOpen }: { head: string[]; rows: ReactNode[][]; label: string; onOpen?: (index: number) => void }) {
+  const open = onOpen && ((index: number) => (event: React.MouseEvent) => { if (!(event.target as HTMLElement).closest('a, button, input, select, label')) onOpen(index); });
   return <div className="app-table-shell overflow-x-auto bg-white"><table aria-label={label} className="app-table w-full text-left">
     <thead><tr>{head.map(cell => <th key={cell} scope="col">{cell}</th>)}</tr></thead>
-    <tbody>{rows.map((row, index) => <tr key={index}>{row.map((cell, column) => <td key={column}>{cell}</td>)}</tr>)}</tbody>
+    <tbody>{rows.map((row, index) => <tr key={index} onClick={open?.(index)} className={open ? 'cursor-pointer hover:bg-slate-50/80' : undefined}>{row.map((cell, column) => <td key={column} data-label={column > 0 ? head[column] : undefined}>{cell}</td>)}</tr>)}</tbody>
   </table></div>;
 }
 
-const TONE: Record<string, string> = { green: 'bg-emerald-50 text-emerald-700', amber: 'bg-amber-50 text-amber-700', red: 'bg-rose-50 text-rose-700', blue: 'bg-sky-50 text-sky-700', grey: 'bg-slate-100 text-slate-600' };
+/** Freight colour names onto the shared status tones, so freight and dispatch chips look the same. */
+const TONE = { green: 'success', amber: 'warning', red: 'danger', blue: 'info', grey: 'neutral' } as const satisfies Record<string, StatusTone>;
 export function Chip({ tone = 'grey', children }: { tone?: keyof typeof TONE; children: ReactNode }) {
-  return <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${TONE[tone]}`}>{children}</span>;
+  return <StatusBadge tone={TONE[tone]}>{children}</StatusBadge>;
 }
 
 export function Tabs({ value, options, onChange, label }: { value: string; options: string[]; onChange: (value: string) => void; label: string }) {
@@ -31,26 +23,5 @@ export function Tabs({ value, options, onChange, label }: { value: string; optio
 }
 
 export function Row({ label, children }: { label: string; children: ReactNode }) {
-  return <div className="flex items-start justify-between gap-4 border-b border-app-border py-3 text-sm last:border-0"><span className="text-app-muted">{label}</span><span className="text-right font-medium text-slate-900">{children}</span></div>;
-}
-
-export function SampleNote() {
-  return <span className="pointer-events-auto rounded-full border border-app-border bg-white px-3 py-1 text-xs text-app-muted shadow-sm">Preview · sample data</span>;
-}
-
-export type MapTruck = { id: string; label: string; lat: number; lng: number; driver?: string; status?: string; meta?: string };
-
-/** Full-bleed map of trucks with a floating panel on the left, like today's Monitor. */
-export function TruckMap({ trucks, panel, label }: { trucks: MapTruck[]; panel: ReactNode; label: string }) {
-  const apiKey = import.meta.env?.VITE_GOOGLE_MAPS_API_KEY?.trim();
-  return <div className="absolute inset-0">
-    {apiKey ? <APIProvider apiKey={apiKey} language="en" region="CA">
-      <GoogleMap defaultCenter={{ lat: 43.9, lng: -78.6 }} defaultZoom={7} styles={CLEAN_MAP_STYLE} disableDefaultUI clickableIcons={false} gestureHandling="greedy" aria-label={label} className="h-full w-full">
-        {trucks.map(truck => <GoogleOverlayMarker key={truck.id} position={{ lat: truck.lat, lng: truck.lng }} label={truck.label}>
-          <div className="group/marker relative"><VehicleMarkerCircle driver={truck.driver ? { name: truck.driver } : undefined} /><MapMarkerLabel title={truck.label} status={truck.status} meta={truck.meta} /></div>
-        </GoogleOverlayMarker>)}
-      </GoogleMap>
-    </APIProvider> : <div className="grid h-full place-items-center bg-slate-100 text-sm text-app-muted">Map unavailable without a Google Maps key.</div>}
-    <aside aria-label="Panel" style={{ left: 'var(--workspace-content-left, 1rem)' }} className="absolute top-20 z-20 flex max-h-[calc(100%-6rem)] w-[min(380px,calc(100%-2rem))] flex-col overflow-hidden rounded-2xl border border-app-border bg-white shadow-lg">{panel}</aside>
-  </div>;
+  return <div className="flex items-start justify-between gap-4 py-2 text-sm"><span className="shrink-0 whitespace-nowrap text-app-muted">{label}</span><span className="min-w-0 text-right font-medium text-slate-900 [overflow-wrap:anywhere]">{children}</span></div>;
 }

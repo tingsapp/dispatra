@@ -12,9 +12,9 @@ export function ProofOfDelivery({ slug, orderId, timeZone }: { slug: string; ord
   return <section className="rounded-xl border border-slate-200 p-5 space-y-3 text-sm" aria-label="Proof of delivery">
     <h4 className="app-section-title">Proof of delivery</h4>
     {proof.isPending && <p role="status" className="text-slate-500">Loading proof of delivery…</p>}
-    {proof.error && <p role="alert" className="text-red-700">{proof.error instanceof Error ? proof.error.message : 'Could not load proof of delivery.'}</p>}
+    {proof.error && <p role="alert" className="text-app-danger">{proof.error instanceof Error ? proof.error.message : 'Could not load proof of delivery.'}</p>}
     {proof.data?.length === 0 && <p className="text-slate-500">No proof of delivery recorded.</p>}
-    {proof.data?.map(stop => <div key={stop.stop_id} className="space-y-2 border-t border-slate-100 pt-3 first-of-type:border-0 first-of-type:pt-0">
+    {proof.data?.map(stop => <div key={stop.stop_id} className="space-y-2 pt-3 first-of-type:pt-0">
       <div><p className="font-medium text-slate-900">{stop.address.text}</p><p className="text-xs text-slate-500">Delivered {formatWhen(stop.completed_at, timeZone)}</p></div>
       <p className="text-slate-700">{stop.completed_by_dispatcher ? 'Completed by dispatcher – no proof of delivery' : stop.unattended ? 'Unattended – left at a safe place' : `Received by ${stop.recipient_name || 'recipient'}`}</p>
       {stop.labels_scanned != null && <p className={stop.labels_scanned < stop.labels ? 'text-amber-700' : 'text-slate-700'}>Labels scanned {stop.labels_scanned}/{stop.labels}{stop.labels_scanned < stop.labels ? ' · some labels were not scanned' : ''}</p>}

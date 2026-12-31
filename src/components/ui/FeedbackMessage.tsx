@@ -3,9 +3,9 @@ import { cn } from '../../lib/utils';
 import type { FeedbackTone } from './popupFeedback';
 
 const TONES: Record<FeedbackTone, { icon: typeof Info; className: string }> = {
-  success: { icon: CheckCircle2, className: 'border-emerald-200 bg-emerald-50 text-emerald-800' },
-  error: { icon: XCircle, className: 'border-red-200 bg-red-50 text-red-700' },
-  warning: { icon: AlertTriangle, className: 'border-amber-200 bg-amber-50 text-amber-800' },
+  success: { icon: CheckCircle2, className: 'border-app-success-line bg-app-success-soft text-app-success' },
+  error: { icon: XCircle, className: 'border-app-danger-line bg-app-danger-soft text-app-danger' },
+  warning: { icon: AlertTriangle, className: 'border-app-warning-line bg-app-warning-soft text-app-warning' },
   info: { icon: Info, className: 'border-slate-200 bg-slate-50 text-slate-700' },
 };
 

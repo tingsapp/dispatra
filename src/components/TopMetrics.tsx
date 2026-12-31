@@ -12,12 +12,11 @@ import {
 import { Driver, NeedsAttentionItem } from '../types';
 import { MonitorBadge } from './monitor/MonitorBadge';
 import { attentionEntries } from './monitor/attentionEntries';
-import { ReviewAttentionItem, hasReviewAttention, type ReviewAttentionProps } from './monitor/ReviewAttentionItem';
 import { ResolveIssue, type ResolveIssueHandler } from './monitor/ResolveIssue';
 import { IssuePhotos } from './monitor/IssuePhotos';
 import { companySlugForCurrentPath } from '../lib/pageRoutes';
 
-interface TopMetricsProps extends ReviewAttentionProps {
+interface TopMetricsProps {
   drivers: Driver[];
   availableDriversCount: number;
   needsAttentionCount: number;
@@ -33,7 +32,6 @@ interface TopMetricsProps extends ReviewAttentionProps {
 }
 
 export const TopMetrics: React.FC<TopMetricsProps> = ({
-  reviewCount = 0, reviewLatestAt, reviewCapped = false, reviewPending = false, reviewFailed = false, onOpenReview,
   drivers,
   availableDriversCount,
   needsAttentionCount,
@@ -113,31 +111,25 @@ export const TopMetrics: React.FC<TopMetricsProps> = ({
                 <button
                   onClick={() => setDriverFilterTab('all')}
                   aria-pressed={driverFilterTab === 'all'}
-                  className={`app-tab ${
-                    driverFilterTab === 'all'
-                      ? 'bg-app-selected text-app-text'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
+                  aria-label={`All (${drivers.length})`}
+                  className="app-tab app-tab-compact inline-flex items-center gap-2"
                 >
-                  All ({drivers.length})
+                  All<span className="app-tab-count">{drivers.length}</span>
                 </button>
                 <button
                   onClick={() => setDriverFilterTab('available')}
                   aria-pressed={driverFilterTab === 'available'}
-                  className={`app-tab ${
-                    driverFilterTab === 'available'
-                      ? 'bg-app-selected text-app-text'
-                      : 'text-slate-600 hover:bg-slate-100'
-                  }`}
+                  aria-label={`Available (${availableDriversCount})`}
+                  className="app-tab app-tab-compact inline-flex items-center gap-2"
                 >
-                  Available ({availableDriversCount})
+                  Available<span className="app-tab-count">{availableDriversCount}</span>
                 </button>
               </div>
 
               {/* Driver List */}
               <div className="mt-2 max-h-72 overflow-y-auto pr-1">
                 {filteredDrivers.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-400">
+                  <div className="app-empty">
                     No matching drivers found
                   </div>
                 ) : (
@@ -185,7 +177,7 @@ export const TopMetrics: React.FC<TopMetricsProps> = ({
 
       <FloatingPanel open={showNeedsAttentionPopover} onOpenChange={changeNeedsAttention}
         label="Needs attention menu" role="region" size="rich" className="app-map-menu p-3"
-        trigger={<MetricTrigger data-tone="warning" icon={AlertTriangle} count={`${needsAttentionCount + reviewCount}${reviewCapped ? '+' : ''}`} label="Needs attention" title="Click to view needs attention items" />}>
+        trigger={<MetricTrigger data-tone="warning" icon={AlertTriangle} count={needsAttentionCount} label="Needs attention" title="Click to view needs attention items" />}>
               {/* Header with Close Icon */}
               <div className="flex items-center justify-between pb-3">
                 <div className="flex items-center gap-2">
@@ -193,7 +185,7 @@ export const TopMetrics: React.FC<TopMetricsProps> = ({
                     <AlertTriangle className="w-3.5 h-3.5 stroke-[2.5]" />
                   </div>
                   <span className="font-medium text-slate-900 text-sm">Needs attention</span>
-                  <MonitorBadge>{needsAttentionItems.length + reviewCount}{reviewCapped ? '+' : ''}</MonitorBadge>
+                  <MonitorBadge>{needsAttentionItems.length}</MonitorBadge>
                 </div>
                 <button
                   onClick={() => setShowNeedsAttentionPopover(false)}
@@ -204,10 +196,10 @@ export const TopMetrics: React.FC<TopMetricsProps> = ({
                 </button>
               </div>
 
-              {!needsAttentionItems.length && !hasReviewAttention({ reviewCount, reviewPending, reviewFailed }) && <p className="py-4 text-center text-xs text-slate-500">No alerts requiring attention.</p>}
+              {!needsAttentionItems.length && <p className="py-4 text-center text-xs text-slate-500">No alerts requiring attention.</p>}
               {/* Items List */}
               <div className="">
-                {attentionEntries(needsAttentionItems, reviewLatestAt, hasReviewAttention({reviewCount,reviewPending,reviewFailed})).map(({id,item}) => !item ? <ReviewAttentionItem key={id} reviewCount={reviewCount} reviewCapped={reviewCapped} reviewPending={reviewPending} reviewFailed={reviewFailed} onOpenReview={() => {setShowNeedsAttentionPopover(false);onOpenReview?.();}} /> : (
+                {attentionEntries(needsAttentionItems).map(({item}) => (
                   <div
                     key={item.id}
                       role="button"

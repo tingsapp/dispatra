@@ -20,7 +20,8 @@ function DimensionInput({ label, value, onChange, units }: { label: string; valu
 }
 
 /** Name, the load sizes it is offered for, payload, pallets and inside cargo dimensions. Pricing fields the form does not show are kept as they are. */
-export function VehicleTypeModal({ initialVehicle, onSave, onClose }: { initialVehicle: VehicleType | null; onSave: (vehicle: VehicleType) => void | Promise<void>; onClose: () => void }) {
+export function VehicleTypeModal({ initialVehicle, onSave, onClose, freight = false }: { initialVehicle: VehicleType | null; onSave: (vehicle: VehicleType) => void | Promise<void>; onClose: () => void; freight?: boolean }) {
+  const noun = freight ? 'equipment' : 'vehicle type';
   const [units] = useState(() => loadBillingConfig().general);
   useEntityDialog(true, onClose);
   const [draft, setDraft] = useState<Partial<VehicleType>>(() => ({ ...initialVehicle, loadSizes: initialVehicle?.loadSizes ?? VEHICLE_LOAD_SIZES, truckRouting: initialVehicle?.truckRouting ?? { lengthM: 0, widthM: 0, heightM: 0, grossWeightKg: 0 } }));
@@ -48,25 +49,29 @@ export function VehicleTypeModal({ initialVehicle, onSave, onClose }: { initialV
     });
   };
   return <Dialog size="form" onClose={onClose}>
-    <DialogHeader onClose={onClose} closeLabel="Close vehicle type form" title={initialVehicle ? 'Edit vehicle type' : 'Add vehicle type'} description="Capacity, cargo size and outside dimensions." />
+    <DialogHeader onClose={onClose} closeLabel={`Close ${noun} form`} backLabel={freight ? 'Settings' : undefined} title={initialVehicle ? `Edit ${noun}` : `Add ${noun}`} description={freight ? 'Loads are matched to trucks by this size and payload.' : 'Capacity, cargo size and outside dimensions.'} />
     <form onSubmit={event => { event.preventDefault(); void saveAction.run(() => submit(event)); }} noValidate className="app-dialog-body space-y-4">
+      <section aria-label="Name and load sizes" className="app-detail-panel space-y-4">
       <label className="block"><span className="app-label">Name</span><input className="app-input w-full" aria-label="Name" required value={draft.name ?? ''} onChange={event => patch({ name: event.target.value })} placeholder="e.g. 16ft Cube Truck" /></label>
       <fieldset><legend className="app-label">Offered for</legend><div className="flex flex-wrap gap-x-5 gap-y-2">
         {LOAD_SIZE_OPTIONS.filter(option => VEHICLE_LOAD_SIZES.some(size => size === option.value)).map(option => <label key={option.value} className="inline-flex items-center gap-2 text-sm text-slate-800 cursor-pointer">
           <input type="checkbox" className="app-checkbox" checked={loadSizes.some(size => size === option.value)}
             onChange={event => patch({ loadSizes: VEHICLE_LOAD_SIZES.filter(size => size === option.value ? event.target.checked : loadSizes.includes(size)) })} />{option.label}</label>)}
-      </div><span className="mt-1 block text-xs text-slate-500">Orders of these load sizes can require this vehicle type.</span></fieldset>
+      </div><span className="mt-1 block text-xs text-slate-500">{freight ? 'Loads of these sizes can ask for this equipment.' : 'Orders of these load sizes can require this vehicle type.'}</span></fieldset>
+      </section>
+      <section aria-label="Cargo space" className="app-detail-panel space-y-4"><h2 className="app-section-title">Cargo space</h2>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <label className="block"><span className="app-label">Max payload ({units.weightUnit})</span><WeightInput value={draft.payloadCapacityKg ?? null} units={units} label="Max payload" labelWithUnit min={0.000001} required className="app-input w-full" onChange={weight => patch({ payloadCapacityKg: weight ?? undefined })} /></label>
         <label className="block"><span className="app-label">Pallet capacity</span><input className="app-input w-full" aria-label="Pallet capacity" type="number" min="0" step="1" required value={draft.palletCapacity ?? ''} onChange={event => patch({ palletCapacity: event.target.value === '' ? undefined : Number(event.target.value) })} /></label>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        {DIMENSIONS.map(([key, label]) => <DimensionInput key={key} label={label} units={units} value={draft[key]} onChange={cm => patch({ [key]: cm })} />)}
+        {DIMENSIONS.map(([key, label]) => <DimensionInput key={key} label={freight ? label.replace('Box', 'Inside') : label} units={units} value={draft[key]} onChange={cm => patch({ [key]: cm })} />)}
       </div>
-      <TruckRoutingFields value={draft.truckRouting!} onChange={truckRouting => patch({ truckRouting })} units={units} />
-      <label className="block sm:max-w-xs"><span className="app-label">Surcharge ($)</span><input className="app-input w-full" aria-label="Surcharge ($)" type="number" min="0" step="0.01" value={draft.baseSurcharge ?? 0} onChange={event => patch({ baseSurcharge: event.target.value === '' ? 0 : Number(event.target.value) })} /><span className="mt-1 block text-xs text-slate-500">Added to the quote when an order requires this vehicle type and its rate card applies vehicle surcharges.</span></label>
+      </section>
+      <div className="app-detail-panel"><TruckRoutingFields value={draft.truckRouting!} onChange={truckRouting => patch({ truckRouting })} units={units} /></div>
+      {!freight && <label className="app-detail-panel block"><span className="app-label">Surcharge ($)</span><input className="app-input w-full" aria-label="Surcharge ($)" type="number" min="0" step="0.01" value={draft.baseSurcharge ?? 0} onChange={event => patch({ baseSurcharge: event.target.value === '' ? 0 : Number(event.target.value) })} /><span className="mt-1 block text-xs text-slate-500">Added to the quote when an order requires this vehicle type and its rate card applies vehicle surcharges.</span></label>}
       {error && <p role="alert" className="text-xs text-rose-700">{error}</p>}
-      <div data-popup-actions className="flex flex-wrap items-center justify-end gap-2 pt-2"><Button loading={saveAction.pending} type="submit">{initialVehicle ? 'Save changes' : 'Add vehicle type'}</Button></div>
+      <div data-popup-actions className="flex flex-wrap items-center justify-end gap-2 pt-2"><Button loading={saveAction.pending} type="submit">{initialVehicle ? 'Save changes' : `Add ${noun}`}</Button></div>
     </form>
   </Dialog>;
 }

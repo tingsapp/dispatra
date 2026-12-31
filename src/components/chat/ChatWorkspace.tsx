@@ -21,7 +21,7 @@ function ConversationButton({ title, unread, label, detail, last, at, current, t
     <span className="flex items-center justify-between gap-2"><span className="truncate text-sm font-medium">{title}</span>{unread > 0 && <span className="rounded-full bg-rose-100 px-1.5 text-xs text-rose-700">{unread}</span>}</span>
     <span className="mt-1 block truncate text-xs text-app-muted">{detail}</span>
     {last && <span className="mt-2 block truncate text-xs text-slate-600">{last.body}</span>}
-    {at && <time title={timeZone} className="mt-1 block text-[10px] text-app-muted">{dateTime(at, timeZone)}</time>}
+    {at && <time title={timeZone} className="mt-1 block text-xs text-app-muted">{dateTime(at, timeZone)}</time>}
   </button></li>;
 }
 
@@ -71,7 +71,7 @@ export function ChatWorkspace({ slug, initialTarget, timeZone, onOpenOrder, ship
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {inbox.isPending && <p role="status" className="p-5 text-sm text-app-muted">Loading conversations…</p>}
-        {inbox.error && <p role="alert" className="p-4 text-sm text-red-700">Conversations could not be loaded. <ActionButton className="underline" onClick={() => inbox.refetch()}>Try again</ActionButton></p>}
+        {inbox.error && <p role="alert" className="p-4 text-sm text-app-danger">Conversations could not be loaded. <ActionButton className="underline" onClick={() => inbox.refetch()}>Try again</ActionButton></p>}
         {!inbox.isPending && !inbox.error && !rows.length && !pinned && <p className="p-5 text-sm text-app-muted">{query || admin && filter !== 'all' ? 'No matching conversations.' : shipperId ? 'No driver chats yet. Use + to message the driver of an order.' : 'No conversations yet. Start a new chat.'}</p>}
         <ul>
           {pinned && <ConversationButton title={pinTitle} unread={pinnedChannel.data?.unread ?? 0} label={`${pinTitle}, always open${pinnedChannel.data?.unread ? `, ${pinnedChannel.data.unread} unread` : ''}`}
@@ -93,7 +93,7 @@ export function ChatWorkspace({ slug, initialTarget, timeZone, onOpenOrder, ship
             {channel?.order_id && onOpenOrder && <Button variant="outline" size="sm" onClick={() => onOpenOrder(channel.order_id!)}>Open order<ArrowUpRight className="size-4" /></Button>}
           </header>
           <div className="flex min-h-0 flex-1 flex-col p-4 md:p-6">
-            {current.isPending ? <p role="status">Loading conversation…</p> : current.error ? <p role="alert" className="text-sm text-red-700">This conversation could not be opened. <ActionButton type="button" className="underline" onClick={() => current.refetch()}>Try again</ActionButton></p> : channel &&
+            {current.isPending ? <p role="status">Loading conversation…</p> : current.error ? <p role="alert" className="text-sm text-app-danger">This conversation could not be opened. <ActionButton type="button" className="underline" onClick={() => current.refetch()}>Try again</ActionButton></p> : channel &&
               <ChatThread key={JSON.stringify(target)} slug={slug} orderId={channel.order_id ?? undefined} driverId={channel.driver_id ?? undefined} shipperId={channel.shipper_id ?? undefined} channel={channel} fullHeight page={!!shipperId} timeZone={timeZone} />}
           </div>
         </>}

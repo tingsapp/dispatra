@@ -6,14 +6,11 @@ export type Shipper = components['schemas']['ShipperView'];
 export type Driver = components['schemas']['DriverView'];
 export type Vehicle = components['schemas']['VehicleView'];
 export type CatalogItem = components['schemas']['CatalogView'];
-export type RateCard = components['schemas']['RateView'];
 export type Order = components['schemas']['OrderView'];
 export type Route = components['schemas']['RouteView'];
-export type Quote = components['schemas']['QuoteView'];
 export type ShipperInput = components['schemas']['ShipperData'];
 export type DriverInput = components['schemas']['DriverData'];
 export type VehicleInput = components['schemas']['VehicleData-Input'];
-export type RateInput = components['schemas']['RateData-Input'];
 export type CatalogInput = components['schemas']['CatalogData-Input'];
 export type Booking = components['schemas']['Booking-Input'];
 export type SyncView = components['schemas']['SyncView'];
@@ -26,24 +23,15 @@ export type BriefingTotals = components['schemas']['BriefingTotals'];
 export type AssistantReference = components['schemas']['AssistantReference'];
 export type AssistantAction = components['schemas']['AssistantAction'];
 export type AssistantChange = components['schemas']['AssistantChange'];
-export type Mailbox = components['schemas']['MailboxView'];
-export type MailboxInput = components['schemas']['MailboxInput'];
-export type EmailIntake = components['schemas']['IntakeView'];
-export type EmailIntakeDetail = components['schemas']['IntakeDetail'];
-export type EmailIntakeStatus = EmailIntake['status'];
-export type DraftBooking = components['schemas']['DraftBooking'];
-export type DraftShipment = components['schemas']['DraftShipment-Input'];
-export type ShipperDraft = components['schemas']['ShipperDraftView'];
 export type DispatchDecision = components['schemas']['DecisionView'];
-export type TmsView = components['schemas']['TmsView'];
-export type TmsInput = components['schemas']['TmsInput'];
-export type FleetSyncResult = components['schemas']['FleetSyncResult'];
 export type FeeInvoice = components['schemas']['FeeInvoiceView'];
 export type CarrierDocument = components['schemas']['CarrierDocumentView'];
 export type CarrierDocumentInput = components['schemas']['CarrierDocumentInput'];
-export type TmsInboxItem = components['schemas']['InboxView'];
-export type ApiWebhookView = components['schemas']['ApiWebhookView'];
-export type ApiWebhookInput = components['schemas']['ApiWebhookInput'];
+export type LoadPaperFile = components['schemas']['LoadPaperView'];
+export type LoadPaperInput = components['schemas']['LoadPaperInput'];
+export type CarrierInvoice = components['schemas']['CarrierInvoiceView'];
+export type Mailbox = components['schemas']['MailboxView'];
+export type MailboxInput = components['schemas']['MailboxInput'];
 
 const key = () => crypto.randomUUID();
 const company = (slug: string) => ({ slug });
@@ -90,7 +78,6 @@ export const operations = {
   carrierVehicleTypes: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shipper/vehicle-types', { params: { path: company(slug) } })) as { id: string; name: string }[],
   bookingPreferences: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/booking-preferences', { params: { path: company(slug) } })),
   bookingDrivers: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/booking-drivers', { params: { path: company(slug) } })),
-  bookingOptions: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/booking-options', { params: { path: company(slug) } })),
   shippers: async (slug: string, after?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/shippers', { params: { path: company(slug), query: { limit: 200, after } } })),
   createShipper: async (slug: string, data: ShipperInput) => unwrap(await client.POST('/api/v1/companies/{slug}/shippers', { body: data, params: { path: company(slug), header: mutation() } })),
   updateShipper: async (slug: string, shipper: Shipper, data: ShipperInput, status?: 'ACTIVE' | 'ON_HOLD' | 'INACTIVE') => unwrap(await client.PUT('/api/v1/companies/{slug}/shippers/{identity}', { body: { version: shipper.version, data, status }, params: { path: entity(slug, shipper.id), header: mutation() } })),
@@ -106,17 +93,7 @@ export const operations = {
   updateVehicle: async (slug: string, vehicle: Vehicle, data: VehicleInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/vehicles/{identity}', { body: { version: vehicle.version, data }, params: { path: entity(slug, vehicle.id), header: mutation() } })),
   archiveVehicle: async (slug: string, vehicle: Vehicle) => unwrap(await client.POST('/api/v1/companies/{slug}/vehicles/{identity}/archive', { body: { version: vehicle.version }, params: { path: entity(slug, vehicle.id), header: mutation() } })),
   catalog: async (slug: string, after?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/catalog', { params: { path: company(slug), query: { limit: 200, after } } })),
-  createCatalog: async (slug: string, kind: 'SERVICE' | 'ACCESSORIAL' | 'VEHICLE_TYPE' | 'PACKAGE_TYPE', code: string, data: CatalogInput) => unwrap(await client.POST('/api/v1/companies/{slug}/catalog', { body: { kind, code, data }, params: { path: company(slug), header: mutation() } })),
-  updateCatalog: async (slug: string, item: CatalogItem, data: CatalogInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/catalog/{identity}', { body: { version: item.version, data }, params: { path: entity(slug, item.id), header: mutation() } })),
-  deleteCatalog: async (slug: string, item: CatalogItem) => unwrap(await client.DELETE('/api/v1/companies/{slug}/catalog/{identity}', { body: { version: item.version }, params: { path: entity(slug, item.id), header: mutation() } })),
-  rates: async (slug: string, after?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/rate-cards', { params: { path: company(slug), query: { limit: 200, after } } })),
-  createRate: async (slug: string, code: string, data: RateInput, isDefault: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/rate-cards', { body: { code, data, is_default: isDefault }, params: { path: company(slug), header: mutation() } })),
-  updateRate: async (slug: string, rate: RateCard, data: RateInput, isDefault: boolean, active = true) => unwrap(await client.PUT('/api/v1/companies/{slug}/rate-cards/{identity}', { body: { version: rate.version, data, is_default: isDefault, active }, params: { path: entity(slug, rate.id), header: mutation() } })),
-  archiveRate: async (slug: string, rate: RateCard) => unwrap(await client.POST('/api/v1/companies/{slug}/rate-cards/{identity}/archive', { body: { version: rate.version }, params: { path: entity(slug, rate.id), header: mutation() } })),
   routes: async (slug: string, after?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/routes', { params: { path: company(slug), query: { limit: 100, after } } })),
-  preview: async (slug: string, booking: Booking) => unwrap(await client.POST('/api/v1/companies/{slug}/pricing/preview', { body: booking, params: { path: company(slug) } })),
-  createQuote: async (slug: string, booking: Booking) => unwrap(await client.POST('/api/v1/companies/{slug}/quotes', { body: booking, params: { path: company(slug), header: mutation() } })),
-  sendQuote: async (slug: string, quote: Quote, recipient: string) => unwrap(await client.POST('/api/v1/companies/{slug}/quotes/{identity}/send', { body: { version: quote.version, recipient }, params: { path: entity(slug, quote.id), header: mutation() } })),
   orderTracking: async (slug: string, identity: string) => unwrap(await client.GET('/api/v1/companies/{slug}/orders/{identity}/tracking', { params: { path: entity(slug, identity) } })),
   deliveryProof: async (slug: string, identity: string) => unwrap(await client.GET('/api/v1/companies/{slug}/orders/{identity}/delivery-proof', { params: { path: entity(slug, identity) } })),
   progressUpdates: async (slug: string, identity: string) => unwrap(await client.GET('/api/v1/companies/{slug}/orders/{identity}/progress-updates', { params: { path: entity(slug, identity) } })),
@@ -143,12 +120,23 @@ export const operations = {
   feeInvoices: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/fee-invoices', { params: { path: { slug } } })),
   sendFeeInvoice: async (slug: string, carrierId: string, weekStart: string) => unwrap(await client.POST('/api/v1/companies/{slug}/fee-invoices', { body: { carrier_id: carrierId, week_start: weekStart }, params: { path: { slug }, header: mutation() } })),
   markFeeInvoicePaid: async (slug: string, invoice: { id: string; version: number }, paid: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/fee-invoices/{identity}/paid', { body: { version: invoice.version, paid }, params: { path: entity(slug, invoice.id), header: mutation() } })),
+  emailFeeInvoice: async (slug: string, invoice: { id: string; version: number }) => unwrap(await client.POST('/api/v1/companies/{slug}/fee-invoices/{identity}/email', { body: { version: invoice.version }, params: { path: entity(slug, invoice.id), header: mutation() } })),
+  feeInvoicePdfUrl: (slug: string, id: string) => `/api/v1/companies/${slug}/fee-invoices/${id}/pdf`,
+  requestCarrierDocuments: async (slug: string, carrierId: string, kinds: CarrierDocument['kind'][]) => unwrap(await client.POST('/api/v1/companies/{slug}/shippers/{identity}/documents/request', { body: { kinds }, params: { path: entity(slug, carrierId), header: mutation() } })),
   cancelFeeInvoice: async (slug: string, invoice: { id: string; version: number }) => unwrap(await client.DELETE('/api/v1/companies/{slug}/fee-invoices/{identity}', { body: { version: invoice.version }, params: { path: entity(slug, invoice.id), header: mutation() } })),
   markPaper: async (slug: string, order: { id: string; version: number }, paper: 'rate_con' | 'bol' | 'pod', received: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/papers', { body: { version: order.version, paper, received }, params: { path: entity(slug, order.id), header: mutation() } })),
+  paperFiles: async (slug: string, orderId: string) => unwrap(await client.GET('/api/v1/companies/{slug}/orders/{identity}/paper-files', { params: { path: entity(slug, orderId) } })),
+  uploadPaper: async (slug: string, orderId: string, body: LoadPaperInput) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/paper-files', { body, params: { path: entity(slug, orderId), header: mutation() } })),
+  paperFileUrl: (slug: string, orderId: string, paper: 'rate_con' | 'bol' | 'pod') => `/api/v1/companies/${slug}/orders/${orderId}/paper-files/${paper}`,
+  carrierInvoice: async (slug: string, orderId: string) => unwrap(await client.GET('/api/v1/companies/{slug}/orders/{identity}/carrier-invoice', { params: { path: entity(slug, orderId) } })),
+  carrierInvoicePdfUrl: (slug: string, orderId: string) => `/api/v1/companies/${slug}/orders/${orderId}/carrier-invoice/pdf`,
+  sendCarrierInvoice: async (slug: string, orderId: string) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/carrier-invoice/send', { params: { path: entity(slug, orderId), header: mutation() } })),
+  mailbox: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/email-intake/mailbox', { params: { path: company(slug) } })),
+  saveMailbox: async (slug: string, data: MailboxInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/email-intake/mailbox', { body: data, params: { path: company(slug), header: mutation() } })),
+  mailboxSignIn: async (slug: string, provider: 'microsoft' | 'google') => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/mailbox/sign-in/{provider}', { params: { path: { ...company(slug), provider } } })),
+  testMailbox: async (slug: string, data: Pick<MailboxInput, 'host' | 'port' | 'username' | 'password' | 'folder' | 'smtp_host' | 'smtp_port'>) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/mailbox/test', { body: data, params: { path: company(slug) } })),
   cancelOrder: async (slug: string, order: Order) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/cancel', { body: { version: order.version }, params: { path: entity(slug, order.id), header: mutation() } })),
   completeOrder: async (slug: string, order: Order, outcome: 'DELIVERED' | 'NOT_DELIVERED' = 'DELIVERED') => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/complete', { body: { version: order.version, outcome }, params: { path: entity(slug, order.id), header: mutation() } })),
-  /** Waives or charges one stop's Extra time on a completed Order; the API reprices it and keeps the previous price. */
-  decideExtraTime: async (slug: string, order: { id: string; version: number }, stopId: string, charge: boolean) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/extra-time', { body: { version: order.version, stop_id: stopId, charge }, params: { path: entity(slug, order.id), header: mutation() } })),
   /** The Order's unresolved reports; completing the Order resolves them. */
   openIssues: async (slug: string, orderId: string) => unwrap(await client.GET('/api/v1/companies/{slug}/issues', { params: { path: company(slug), query: { order_id: orderId, resolved: false, limit: 100 } } })),
   /** Closes a reported issue with the dispatcher's note; an order whose stops are all done completes with it. */
@@ -157,35 +145,7 @@ export const operations = {
   unassignOrder: async (slug: string, order: Order) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/unassign', { body: { version: order.version }, params: { path: entity(slug, order.id), header: mutation() } })),
   orders: async (slug: string, after?: string, archived = false) => unwrap(await client.GET('/api/v1/companies/{slug}/orders', { params: { path: company(slug), query: { limit: 200, after, archived } } })),
   restoreOrder: async (slug: string, order: Order) => unwrap(await client.POST('/api/v1/companies/{slug}/orders/{identity}/restore', { body: { version: order.version }, params: { path: entity(slug, order.id), header: mutation() } })),
-  quotes: async (slug: string, after?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/quotes', { params: { path: company(slug), query: { limit: 200, after } } })),
   driverActivity: async (slug: string, identity: string) => unwrap(await client.GET('/api/v1/companies/{slug}/drivers/{identity}/activity', { params: { path: entity(slug, identity) } })),
-  tms: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/integrations/tms', { params: { path: company(slug) } })),
-  saveTms: async (slug: string, data: TmsInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/integrations/tms', { body: data, params: { path: company(slug), header: mutation() } })),
-  testTms: async (slug: string) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/tms/test', { params: { path: company(slug) } })),
-  syncTms: async (slug: string) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/tms/sync', { params: { path: company(slug) } })),
-  tmsInbox: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/integrations/tms/inbox', { params: { path: company(slug), query: { status: 'open' } } })),
-  retryTmsOrder: async (slug: string, id: string) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/tms/inbox/{identity}/retry', { params: { path: entity(slug, id), header: mutation() } })),
-  apiKey: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/integrations/api-key', { params: { path: company(slug) } })),
-  createApiKey: async (slug: string) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/api-key', { params: { path: company(slug), header: mutation() } })),
-  apiWebhook: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/integrations/webhooks', { params: { path: company(slug) } })),
-  saveApiWebhook: async (slug: string, data: ApiWebhookInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/integrations/webhooks', { body: data, params: { path: company(slug), header: mutation() } })),
-  dismissTmsOrder: async (slug: string, id: string) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/tms/inbox/{identity}/dismiss', { params: { path: entity(slug, id), header: mutation() } })),
-  mailbox: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/email-intake/mailbox', { params: { path: company(slug) } })),
-  saveMailbox: async (slug: string, data: MailboxInput) => unwrap(await client.PUT('/api/v1/companies/{slug}/email-intake/mailbox', { body: data, params: { path: company(slug), header: mutation() } })),
-  mailboxSignIn: async (slug: string, provider: 'microsoft' | 'google') => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/mailbox/sign-in/{provider}', { params: { path: { ...company(slug), provider } } })),
-  testMailbox: async (slug: string, data: Pick<MailboxInput, 'host' | 'port' | 'username' | 'password' | 'folder' | 'smtp_host' | 'smtp_port'>) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/mailbox/test', { body: data, params: { path: company(slug) } })),
-  emailIntakes: async (slug: string, status?: EmailIntakeStatus[]) => unwrap(await client.GET('/api/v1/companies/{slug}/email-intake/messages', { params: { path: company(slug), query: { status, limit: 200 } } })),
-  importOrders: async (slug: string, data: { shipper_id: string; filename: string; content_base64: string }) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/import', { body: data, params: { path: company(slug), header: mutation() } })),
-  emailIntake: async (slug: string, identity: string) => unwrap(await client.GET('/api/v1/companies/{slug}/email-intake/messages/{identity}', { params: { path: entity(slug, identity) } })),
-  orderEmail: async (slug: string, orderId: string) => unwrap(await client.GET('/api/v1/companies/{slug}/email-intake/orders/{identity}', { params: { path: entity(slug, orderId) } })),
-  saveEmailDraft: async (slug: string, row: { id: string; version: number }, draft: DraftBooking) => unwrap(await client.PUT('/api/v1/companies/{slug}/email-intake/messages/{identity}/draft', { body: { version: row.version, draft }, params: { path: entity(slug, row.id), header: mutation() } })),
-  requestEmailDraftDetails: async (slug: string, row: { id: string; version: number }) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/messages/{identity}/request-details', { body: { version: row.version }, params: { path: entity(slug, row.id), header: mutation() } })),
-  shipperDraft: async (slug: string, identity: string) => unwrap(await client.GET('/api/v1/companies/{slug}/email-intake/drafts/{identity}', { params: { path: entity(slug, identity) } })),
-  submitShipperDraft: async (slug: string, row: { id: string; version: number }, draft: DraftShipment, key: string) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/drafts/{identity}/submit', { body: { version: row.version, draft }, params: { path: entity(slug, row.id), header: { 'Idempotency-Key': key } } })),
-  discardEmailIntake: async (slug: string, row: EmailIntake) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/messages/{identity}/discard', { body: { version: row.version }, params: { path: entity(slug, row.id), header: mutation() } })),
-  retryEmailIntake: async (slug: string, row: EmailIntake) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/messages/{identity}/retry', { body: { version: row.version }, params: { path: entity(slug, row.id), header: mutation() } })),
-  linkEmailIntakeShipper: async (slug: string, row: EmailIntake, shipperId: string) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/messages/{identity}/shipper', { body: { version: row.version, shipper_id: shipperId }, params: { path: entity(slug, row.id), header: mutation() } })),
-  createOrderFromEmail: async (slug: string, row: { id: string; version: number }, booking: Booking) => unwrap(await client.POST('/api/v1/companies/{slug}/email-intake/messages/{identity}/order', { body: { version: row.version, booking }, params: { path: entity(slug, row.id), header: mutation() } })),
   orderAttention: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/order-attention', { params: { path: company(slug) } })),
   monitor: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/monitor', { params: { path: company(slug) } })),
   activity: async (slug: string, before?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/activity', { params: { path: company(slug), query: { before, limit: 30 } } })),
@@ -210,9 +170,7 @@ export const allOperations = {
   drivers: (slug: string) => allPages(after => operations.drivers(slug, after)),
   vehicles: (slug: string) => allPages(after => operations.vehicles(slug, after)),
   catalog: (slug: string) => allPages(after => operations.catalog(slug, after)),
-  rates: (slug: string) => allPages(after => operations.rates(slug, after)),
   routes: (slug: string) => allPages(after => operations.routes(slug, after), 100),
   orders: (slug: string) => allPages(after => operations.orders(slug, after)),
   archivedOrders: (slug: string) => allPages(after => operations.orders(slug, after, true)),
-  quotes: (slug: string) => allPages(after => operations.quotes(slug, after)),
 };

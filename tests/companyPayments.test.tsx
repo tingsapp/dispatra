@@ -73,7 +73,7 @@ test('unconfigured provider is explicit and prevents card entry', async () => {
 test('expired-trial login retains account access and Subscription under Settings without loading operations', async () => {
   history.replaceState(null,'','/acme/');
   let settings=0;
-  api.me = async () => ({id:'dispatcher',login_id:'desk@example.com',display_name:'Desk',role:'DISPATCHER',tms_workspace:false,organization:{id:'acme',slug:'acme',name:'Acme',active:false,payment_required:true}});
+  api.me = async () => ({id:'dispatcher',login_id:'desk@example.com',display_name:'Desk',role:'DISPATCHER',organization:{id:'acme',slug:'acme',name:'Acme',active:false,payment_required:true}});
   api.companySettings = async () => { settings++; throw new Error('Operational settings must not load'); };
   render(<PortalApp />);
   await screen.findByRole('heading',{level:1,name:'Profile'});
@@ -104,11 +104,10 @@ test('owner payment method deep links round trip', () => {
 
 
 test('expired trial sign-in opens Profile and Subscription has a direct company URL', async () => {
-  const { accountWorkspace, dispatcherPageAvailable } = await import('../src/lib/workspaceEntry');
+  const { accountWorkspace } = await import('../src/lib/workspaceEntry');
   const { pageForPath } = await import('../src/lib/pageRoutes');
-  assert.equal(accountWorkspace({role:'DISPATCHER',tms_workspace:true,organization:{slug:'acme',payment_required:true}} as never),'/acme/profile');
+  assert.equal(accountWorkspace({role:'DISPATCHER',organization:{slug:'acme',payment_required:true}} as never),'/acme/profile');
   assert.equal(pageForPath('/acme/subscription'),'subscription');
-  assert.equal(dispatcherPageAvailable('subscription',true),true);
 });
 
 

@@ -29,7 +29,7 @@ export function OrderTracking({ slug, orderId, timeZone, version, onOpenMap, tit
   const { query, now } = useOrderTracking(slug, orderId);
   const t = query.data;
   if (query.isPending) return <section className="rounded-xl border border-slate-200 p-5 text-sm"><h4 className="app-section-title">{title}</h4><p role="status" className="mt-2 text-slate-500">Loading tracking…</p></section>;
-  if (!t) return <section className="rounded-xl border border-slate-200 p-5 text-sm"><h4 className="app-section-title">{title}</h4><p role="alert" className="mt-2 text-red-700">{query.error instanceof Error ? query.error.message : 'Tracking is unavailable.'}</p></section>;
+  if (!t) return <section className="rounded-xl border border-slate-200 p-5 text-sm"><h4 className="app-section-title">{title}</h4><p role="alert" className="mt-2 text-app-danger">{query.error instanceof Error ? query.error.message : 'Tracking is unavailable.'}</p></section>;
   return <section className="rounded-xl border border-slate-200 p-5 space-y-4 text-sm" aria-label="Tracking">
     <TrackingSummary tracking={t} timeZone={timeZone} title={title} />
     {t.stage !== 'BOOKED' && t.stage !== 'CANCELLED' && <TrackingMap slug={slug} tracking={t} version={version} onOpenMap={onOpenMap} />}

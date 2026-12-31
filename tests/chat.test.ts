@@ -213,7 +213,7 @@ test('shipper sidebar company badge excludes driver messages and opens the pinne
   assert.equal(screen.queryByRole('searchbox',{name:'Search your orders'}),null);
   assert.ok(screen.getByRole('button',{name:/Notifications/}));
   await user.click(screen.getByRole('link',{name:'Loads, 3 unread'}));
-  assert.ok(await screen.findByRole('button',{name:/New order/}));
+  assert.ok(await screen.findByLabelText('Search loads'));
   assert.equal(screen.queryByRole('searchbox',{name:'Search your orders'}),null);
   await user.click(screen.getByRole('link',{name:'Chat, 2 unread'}));
   assert.ok(await screen.findByRole('button',{name:'Company, always open, 2 unread'}));
@@ -224,7 +224,7 @@ test('dispatcher shipper details uses a Messages tab instead of Chat with shippe
   const { CustomersPage } = await import('../src/pages/CustomersPage');
   history.replaceState(null,'','/acme/shippers');
   allOperations.shippers = async () => [{id:'s1',number:'S01',name:'Alice Shipper',company_name:'Fresh Test',kind:'BUSINESS',email:'alice@example.com',phone:'6045550101',warehouse:{text:'350 West Georgia Street, Vancouver, BC V6B 6B1',city:'Vancouver',province:'BC',postal_code:'V6B 6B1',country:'CA'},status:'ACTIVE',assigned_driver_id:null,assigned_driver_name:null,rate_card_id:null,discount:{kind:'NONE',value:'0'},instructions:'',created_at:'2026-10-20T00:00:00Z',email_updates:true}] as never;
-  allOperations.rates = async () => [];allOperations.drivers = async () => [];
+  allOperations.drivers = async () => [];
   let channelLoads = 0;
   chat.shipperCompanyChannel = async (_slug, id) => { channelLoads += 1; assert.equal(id, 's1'); return channel('DISPATCH_SHIPPER','Fresh Test',null,{shipper_id:'s1',unread:2}); };
   mount(React.createElement(CustomersPage,{}));
@@ -284,7 +284,7 @@ test('dispatcher driver details displays Save driver only in the Details tab', a
 test('dispatcher order details displays footer action buttons only in the Details tab', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
   const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
-  const { loadPricingContext } = await import('../src/lib/orderPricing');
+  const { loadPricingContext } = await import('./fixtures/orderInput');
   history.replaceState(null, '', '/acme/orders');
   operations.progressUpdates = async () => [] as never;
   chat.shipperCompanyChannel = async () => channel('DISPATCH_SHIPPER', 'Fresh Test', null, { shipper_id: 's1' });

@@ -7,7 +7,7 @@ import { loadDrivers, saveDrivers, normalizeDriver, syncDriver, connectivity } f
 import { loadVehicles, saveVehicles, INITIAL_VEHICLES_FLEET, normalizeVehicle, syncVehicle } from '../src/lib/vehicleStorage';
 import { DEFAULT_SHIPPERS, loadCustomers, saveCustomers, normalizeCustomer } from '../src/lib/customerStorage';
 import { INITIAL_DRIVERS, INITIAL_JOBS } from './fixtures/mockData';
-import { createDefaultOrderInput, createStop, loadPricingContext, priceOrder, loadSavedOrders, saveOrders } from '../src/lib/orderPricing';
+import { createDefaultOrderInput, createStop, loadPricingContext, priceOrder } from './fixtures/orderInput';
 import { validateAssignment } from '../src/lib/organizationWorkflows';
 const store = new Map<string,string>();
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (k:string) => store.get(k) ?? null, setItem: (k:string,v:string) => store.set(k,v), removeItem: (k:string) => store.delete(k), clear: () => store.clear() } });
@@ -135,10 +135,6 @@ test('dangerous goods packages require a DG-qualified driver in local assignment
 test('dispatchers can edit orders at every lifecycle stage; risk is independent of lifecycle', () => {
   const order={...INITIAL_JOBS[0],status:'at_risk' as const,lifecycleStatus:'ASSIGNED' as const}; assert.equal(orderLifecycle(order),'ASSIGNED'); assert.equal(orderEditable({...order,lifecycleStatus:'IN_PROGRESS'}),true); assert.equal(orderLifecycle({...order,lifecycleStatus:'IN_EXECUTION' as any}),'IN_PROGRESS'); assert.equal(orderLifecycle({...order,lifecycleStatus:'READY_FOR_DISPATCH' as any}),'NEW'); assert.deepEqual(orderAttention(order).map(a=>a.flag),['AT_RISK']); assert.equal(orderEditable({...order,status:'completed',lifecycleStatus:'COMPLETED'}),true);
 });
-test('saved order operational fields and frozen amounts survive a roundtrip', () => {
-  store.clear(); const input=facts(); const order={...INITIAL_JOBS[0],pricingInput:input,pricing:priceOrder(input),priority:'URGENT' as const,referenceNumbers:'PO-42',customerSnapshot:snapshotCustomer(DEFAULT_SHIPPERS[0]),version:2}; saveOrders([order]); const loaded=loadSavedOrders([])[0]; assert.equal(loaded.referenceNumbers,'PO-42'); assert.deepEqual(loaded.pricing,JSON.parse(JSON.stringify(order.pricing))); assert.deepEqual(loaded.customerSnapshot,JSON.parse(JSON.stringify(order.customerSnapshot)));
-});
-
 test('legacy Preferred customer status becomes an active account with a stable classification tag', () => {
   const c=normalizeCustomer({...DEFAULT_SHIPPERS[0],status:'Preferred'}); assert.equal(c.status,'Active'); assert.deepEqual(c.tags,['Preferred']); assert.deepEqual(normalizeCustomer(c),c);
 });
@@ -154,18 +150,6 @@ test('driver limits validate whole positive counts and preserve legacy defaults 
   assert.deepEqual(validateDriver({ ...driver, maxActiveOrders: 1 }, [driver]), []);
   saveDrivers([{ ...driver, maxActiveOrders: 8 }]);
   assert.equal(loadDrivers([])[0].maxActiveOrders, 8);
-});
-
-test('legacy invoiced orders read as completed without changing their saved price', () => {
-  store.clear();
-  const input=facts(); const pricing=priceOrder(input);
-  const old={...INITIAL_JOBS[0],lifecycleStatus:'INVOICED',pricingInput:input,pricing,completedAt:'2026-09-20T12:00:00Z'} as any;
-  saveOrders([old]);
-  const restored=loadSavedOrders([])[0];
-  assert.equal(restored.lifecycleStatus,'COMPLETED');
-  assert.equal(orderEditable(restored),true);
-  assert.equal(restored.completedAt,old.completedAt);
-  assert.deepEqual(restored.pricing,JSON.parse(JSON.stringify(pricing)));
 });
 
 test('order action rules distinguish booking edits from driver changes', async () => {

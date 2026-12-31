@@ -6,6 +6,7 @@ export const monthlyPlanKey = ['platform', 'billing', 'plan'] as const;
 export const subscriptionKey = (id: string) => ['platform', 'subscription', id] as const;
 export const subscriptionsKey = (filter?: SubscriptionFilter) => filter ? ['platform', 'subscriptions', filter] as const : ['platform', 'subscriptions'] as const;
 export const revenueKey = ['platform', 'revenue'] as const;
+export const equipmentKey = ['platform', 'equipment'] as const;
 export const auditKey = (id: string) => ['platform', 'audit', id] as const;
 export const dispatchersKey = (id: string) => ['platform', 'dispatchers', id] as const;
 export const agentKeys = ['platform', 'agents'] as const;

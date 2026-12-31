@@ -1,8 +1,6 @@
-import type { LoadSize } from './loadSize';
 import { scopedStorageKey } from './scopedStorage';
 import { CustomerOperations } from '../domain/operations';
-import { Discount, PricingStopInput } from '../types/pricing';
-import { loadPricingConfig, NO_DISCOUNT } from './pricingStorage';
+import { PricingStopInput } from '../types/pricing';
 
 export interface Customer extends CustomerOperations {
   id: string;
@@ -21,20 +19,11 @@ export interface Customer extends CustomerOperations {
   defaultRequirements: string[];
   /** Retained for older saved records; the shipper's single `email` is used for quotes and delivery updates. */
   billingEmail: string;
-  // ---- Pricing relationship (see types/pricing.ts) ----
-  /** Customer-specific default Rate Card (the first attached card). `null` = inherit from organization. */
-  rateCardId: string | null;
-  /** Every attached Rate Card, at most one per load size, default first; absent on older records, which use `rateCardId`. */
-  rateCardIds?: string[];
-  /** Load size of each attached card (API), same order; the Shipper portal cannot read the cards themselves. */
-  rateCardLoadSizes?: LoadSize[];
   /** Standing driver for new Orders; absent on older records. */
   assignedDriverId?: string | null;
   assignedDriverName?: string | null;
   /** Legacy quote context only; ignored for new pricing. */
   customerGroupId?: string | null;
-  /** Negotiated discount applied to this shipper across all rate cards. */
-  discount: Discount;
   /** `null` = organization default tax profile. */
   taxProfileId: string | null;
   taxExempt: boolean;
@@ -47,11 +36,9 @@ export interface Customer extends CustomerOperations {
 /** Defaults merged over stored records so older saves pick up new fields. */
 export const EMPTY_PRICING_RELATIONSHIP: Pick<
   Customer,
-  'billingEmail' | 'rateCardId' | 'discount' | 'taxProfileId' | 'taxExempt'
+  'billingEmail' | 'taxProfileId' | 'taxExempt'
 > = {
   billingEmail: '',
-  rateCardId: null,
-  discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
   taxProfileId: null,
   taxExempt: false
 };
@@ -70,8 +57,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'Preferred',
     defaultRequirements: ['Reefer / Cold Chain', 'Liftgate Required', 'Dock Access'],
     billingEmail: 'ap@pacificfresh.ca',
-    rateCardId: 'rc_pacific_fresh',
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: false,
     totalShipments: 148,
@@ -92,8 +77,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'Active',
     defaultRequirements: ['Temperature Controlled', 'Signature Required', 'Inside Delivery'],
     billingEmail: '',
-    rateCardId: 'rc_nordic_direct',
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: false,
     totalShipments: 89,
@@ -114,8 +97,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'Preferred',
     defaultRequirements: ['Liftgate Required', 'Pallet Jack', 'Appointment Needed'],
     billingEmail: '',
-    rateCardId: null,
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: false,
     totalShipments: 312,
@@ -136,8 +117,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'Active',
     defaultRequirements: ['Heavy Cargo (5T)', 'Reefer / Cold Chain', 'Dock Access'],
     billingEmail: '',
-    rateCardId: null,
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: false,
     totalShipments: 204,
@@ -158,8 +137,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'Active',
     defaultRequirements: ['Flatbed / Heavy Lift', 'Jobsite Access', 'Tailgate Assist'],
     billingEmail: '',
-    rateCardId: null,
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: false,
     totalShipments: 67,
@@ -180,8 +157,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'Active',
     defaultRequirements: ['Dock Access', 'High Value Proof-of-Delivery'],
     billingEmail: '',
-    rateCardId: null,
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: false,
     totalShipments: 43,
@@ -202,8 +177,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'Preferred',
     defaultRequirements: ['Medical Courier', 'Chain of Custody', 'Strict Temperature'],
     billingEmail: '',
-    rateCardId: null,
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: true,
     totalShipments: 122,
@@ -224,8 +197,6 @@ export const DEFAULT_SHIPPERS: Customer[] = [
     status: 'On Hold',
     defaultRequirements: ['Liftgate Required', 'Commercial Loading Bay'],
     billingEmail: '',
-    rateCardId: null,
-    discount: { type: 'NONE', value: 0, scope: 'TRANSPORT_ONLY' },
     taxProfileId: null,
     taxExempt: false,
     totalShipments: 28,
@@ -245,15 +216,7 @@ export function loadCustomers(): Customer[] {
       const records = Array.isArray(parsed) ? parsed : parsed.customers;
       if (Array.isArray(records)) {
         const legacy = Array.isArray(parsed) || (parsed.schemaVersion ?? 0) < 3;
-        const pricing = legacy ? loadPricingConfig() : null;
-        const customers = records.map((c: Partial<Customer>) => {
-          const card = pricing?.rateCards.find(card => card.id === c.rateCardId && card.status === 'ACTIVE')
-            ?? pricing?.rateCards.find(card => card.scope === 'ORGANIZATION' && card.status === 'ACTIVE');
-          const discount = legacy ? card?.discount ?? NO_DISCOUNT : c.discount ?? NO_DISCOUNT;
-          return normalizeCustomer({ ...EMPTY_PRICING_RELATIONSHIP, ...c, discount: {
-            ...discount, type: discount.type === 'INHERIT' ? 'NONE' : discount.type, scope: 'TRANSPORT_ONLY'
-          } } as Customer);
-        });
+        const customers = records.map((c: Partial<Customer>) => normalizeCustomer({ ...EMPTY_PRICING_RELATIONSHIP, ...c } as Customer));
         if (legacy || records.some((record: object) => 'paymentTerms' in record)) {
           try { saveCustomers(customers); } catch { /* Return the existing records even if migration cannot be persisted. */ }
         }
@@ -263,19 +226,9 @@ export function loadCustomers(): Customer[] {
   } catch (err) {
     console.warn('Could not load customers from localStorage:', err);
   }
-  const pricing = loadPricingConfig();
-  const customers = DEFAULT_SHIPPERS.map(customer => {
-    const card = pricing.rateCards.find(card => card.id === customer.rateCardId && card.status === 'ACTIVE')
-      ?? pricing.rateCards.find(card => card.scope === 'ORGANIZATION' && card.status === 'ACTIVE');
-    return normalizeCustomer({ ...customer, discount: { ...(card?.discount ?? NO_DISCOUNT), scope: 'TRANSPORT_ONLY' } });
-  });
+  const customers = DEFAULT_SHIPPERS.map(normalizeCustomer);
   try { saveCustomers(customers); } catch { /* Keep demo data usable when browser storage is unavailable. */ }
   return customers;
-}
-
-/** Attached Rate Cards in order; older records carry only `rateCardId`. */
-export function shipperRateCardIds(customer: Pick<Customer, 'rateCardId' | 'rateCardIds'>): string[] {
-  return customer.rateCardIds?.length ? customer.rateCardIds : customer.rateCardId ? [customer.rateCardId] : [];
 }
 
 export function saveCustomers(customers: Customer[]): void {
@@ -291,7 +244,7 @@ export function warehouseAddress(customer: Pick<Customer, 'address' | 'city'>): 
 }
 
 export function normalizeCustomer(stored: Customer): Customer {
-  const { customerGroupId: _retiredGroup, ...c } = stored;
+  const { customerGroupId: _retiredGroup, rateCardId: _card, rateCardIds: _cards, rateCardLoadSizes: _sizes, discount: _discount, ...c } = stored as Customer & Record<string, unknown>;
   const address = warehouseAddress(c);
   const primaryId = `${c.id}-primary`;
   const primary = c.addresses?.find(item => item.id === primaryId);

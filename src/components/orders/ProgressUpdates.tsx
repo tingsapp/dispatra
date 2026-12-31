@@ -5,13 +5,14 @@ import { operations } from '../../operations/api';
 import { evidenceUrl } from './ProofOfDelivery';
 import { formatWhen } from './OrderDossierSections';
 import { PhotoThumbnails } from '../ui/PhotoViewer';
+import { StatusBadge, type StatusTone } from '../ui/StatusBadge';
 
 type Update = components['schemas']['ProgressUpdateView'];
 
 const RESPONSIBILITY = { SHIPPER: 'Shipper responsible', CARRIER: 'Carrier responsible', UNDECIDED: 'Responsibility undecided' } as const;
-const STATUS: Record<Update['kind'], Partial<Record<Update['status'], [string, string]>>> = {
-  QUESTION: { OPEN: ['Waiting for driver', 'border-amber-200 bg-amber-50 text-amber-800'], ANSWERED: ['Answered', 'border-slate-200 bg-white text-slate-700'], CLOSED: ['Closed', 'border-slate-200 bg-white text-slate-500'] },
-  REPORT: { OPEN: ['Open', 'border-amber-200 bg-amber-50 text-amber-800'], RESOLVED: ['Resolved', 'border-slate-200 bg-white text-slate-500'] },
+const STATUS: Record<Update['kind'], Partial<Record<Update['status'], [string, StatusTone]>>> = {
+  QUESTION: { OPEN: ['Waiting for driver', 'warning'], ANSWERED: ['Answered', 'neutral'], CLOSED: ['Closed', 'neutral'] },
+  REPORT: { OPEN: ['Open', 'warning'], RESOLVED: ['Resolved', 'neutral'] },
 };
 const place = (row: Update) => row.stop_kind ? `${row.stop_kind === 'PICKUP' ? 'Pickup' : 'Drop-off'}${row.address ? ` · ${row.address}` : ''}` : 'Whole order';
 
@@ -20,24 +21,24 @@ const place = (row: Update) => row.stop_kind ? `${row.stop_kind === 'PICKUP' ? '
 export function ProgressUpdates({ slug, orderId, timeZone }: { slug: string; orderId: string; timeZone: string }) {
   const feed = useQuery({ queryKey: ['progress-updates', slug, orderId], queryFn: () => operations.progressUpdates(slug, orderId) });
   if (feed.isPending) return <p role="status" className="text-sm text-slate-500">Loading progress updates…</p>;
-  if (feed.error) return <p role="alert" className="text-sm text-red-700">{feed.error instanceof Error ? feed.error.message : 'Could not load progress updates.'}</p>;
-  if (!feed.data.length) return <p className="text-sm text-slate-500">No progress updates yet. Questions sent to the driver and stop reports appear here.</p>;
+  if (feed.error) return <p role="alert" className="text-sm text-app-danger">{feed.error instanceof Error ? feed.error.message : 'Could not load progress updates.'}</p>;
+  if (!feed.data.length) return <p className="app-detail-panel px-6 py-12 text-center text-sm text-slate-500">No progress updates yet. Questions sent to the driver and stop reports appear here.</p>;
   return <ol className="space-y-3" aria-label="Progress updates">
     {feed.data.map(row => {
-      const [status, tone] = STATUS[row.kind][row.status] ?? [row.status, 'border-slate-200 bg-white text-slate-600'];
+      const [status, tone] = STATUS[row.kind][row.status] ?? [row.status, 'neutral' as StatusTone];
       const question = row.kind === 'QUESTION';
       const Icon = question ? MessageCircleQuestion : ClipboardList;
       const answered = !question || !!row.replied_at;
-      return <li key={row.id} className="rounded-xl border border-slate-200 p-4 text-sm space-y-3">
+      return <li key={row.id} className="app-detail-panel text-sm space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 flex-1 items-start gap-3">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-700"><Icon className="h-4 w-4" aria-hidden /></span>
+            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-slate-700"><Icon className="h-4 w-4" aria-hidden /></span>
             <div className="min-w-0">
               <p className="font-medium text-slate-900">{question ? 'Progress question' : 'Stop report'}</p>
               <p className="truncate text-xs text-slate-500">{place(row)} · {question ? 'Asked' : 'Reported'} {formatWhen(row.at, timeZone)}{row.replied_at ? ` · Replied ${formatWhen(row.replied_at, timeZone)}` : ''}</p>
             </div>
           </div>
-          <span className={`shrink-0 rounded-full border px-2 py-0.5 text-xs ${tone}`}>{status}</span>
+          <StatusBadge tone={tone}>{status}</StatusBadge>
         </div>
         {question && <p className="text-slate-700">{row.prompt}</p>}
         {answered && row.reasons.length > 0 && <div className={question ? 'rounded-lg bg-slate-50 p-3 space-y-2' : 'space-y-2'}>

@@ -1,15 +1,16 @@
 import { RecordDialogBoundary } from '../components/monitor/RecordDialogBoundary';
 import { ActionButton } from '../components/ui/button';
+import { DetailsButton } from '../components/ui/DetailsButton';
 import { usePendingAction } from '../components/ui/usePendingAction';
 import { dateTime } from '../lib/dateTimeFormat';
 import { ORDER_LIFECYCLE_LABELS } from '../domain/operations';
 import { CompanyChatPanel } from '../components/chat/CompanyChatDialog';
 import { useWorkspaceAccount } from '../portal/WorkspaceAccount';
 import { Tabs } from '../components/ui/Tabs';
+import { StatusBadge } from '../components/ui/StatusBadge';
 import { ListSummary } from '../components/layout/ListSummary';
 import { Button } from '../components/ui/button';
 import { Dialog, DialogBody, DialogFooter, DialogHeader } from '../components/ui/Dialog';
-import { DiscountEditor } from '../components/pricing/RateCardFields';
 import { FormSection, ReadFields } from '../components/entities/Fields';
 import {
 Truck,
@@ -17,7 +18,6 @@ Package,
 CirclePause,
 Building2,
 Edit2,
-Ellipsis,
 ExternalLink,
 Plus
 } from 'lucide-react';
@@ -31,12 +31,9 @@ import { PageHeader } from '../components/layout/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { AddressAutocomplete, type SelectedAddress } from '../components/ui/AddressAutocomplete';
 import { Select } from '../components/ui/Select';
-import { MultiSelect } from '../components/ui/MultiSelect';
 import { validateCustomer } from '../domain/validation';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
-import { Customer,EMPTY_PRICING_RELATIONSHIP,loadCustomers,normalizeCustomer,saveCustomers,shipperRateCardIds } from '../lib/customerStorage';
-import { cardLoadSize, LOAD_SIZE_OPTIONS, loadSizeShort } from '../lib/loadSize';
-import { loadPricingConfig } from '../lib/pricingStorage';
+import { Customer,EMPTY_PRICING_RELATIONSHIP,loadCustomers,normalizeCustomer,saveCustomers } from '../lib/customerStorage';
 import { Job } from '../types';
 import { ContactInput } from '../components/ui/ContactInput';
 import { formatPhone, phoneHref } from '../lib/phone';
@@ -73,7 +70,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   const queryClient = useQueryClient();
   const shipperQuery = useQuery({ queryKey: ['operations', slug, 'shippers'], queryFn: () => allOperations.shippers(slug!), enabled: !!slug });
   const companyQuery = useQuery({ queryKey: companySettingsKey(slug ?? ''), queryFn: () => api.companySettings(slug!), enabled: !!slug });
-  const ratesQuery = useQuery({ queryKey: ['operations', slug, 'rates'], queryFn: () => allOperations.rates(slug!), enabled: !!slug });
   const driverQuery = useQuery({ queryKey: ['operations', slug, 'drivers'], queryFn: () => allOperations.drivers(slug!), enabled: !!slug });
   const vehicleQuery = useQuery({ queryKey: ['operations', slug, 'vehicles'], queryFn: () => allOperations.vehicles(slug!), enabled: !!slug });
   // Freight: every carrier owns its drivers and trucks.
@@ -89,18 +85,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
   const [warehouseCoordinates, setWarehouseCoordinates] = useState<SelectedAddress | undefined>();
   const timeZone = useWorkspaceAccount()?.settings.data.time_zone;
   const [initialCredential, setInitialCredential] = useState<{ name: string; email: string; password: string } | null>(null);
-  // Pricing lookups for the relationship section, read-only here, edited under Organization Settings.
-  const [pricing] = useState(() => loadPricingConfig());
-  const customerCards = slug ? (ratesQuery.data ?? []).filter(c => c.active).map(c => ({ id: c.id, name: c.data.name, loadSize: c.data.load_size })) : pricing.rateCards.filter(c => c.status === 'ACTIVE');
-  // Imported cards price only orders that carry an external price, so they cannot be attached to a shipper yet.
-  const importedCardIds = new Set(slug ? (ratesQuery.data ?? []).filter(c => c.data.method === 'IMPORTED').map(c => c.id) : pricing.rateCards.filter(c => c.pricingMethod === 'IMPORTED').map(c => c.id));
-  const defaultCard = slug ? customerCards.find(c => c.id === ratesQuery.data?.find(r => r.active && r.is_default)?.id) : pricing.rateCards.find(c => c.status === 'ACTIVE' && c.scope === 'ORGANIZATION');
-  const defaultCardName = defaultCard?.name ?? 'Default';
-  // A deleted card no longer names the customer's pricing; the Default applies.
-  const cardName = (id: string | null) => customerCards.find((c) => c.id === id)?.name ?? null;
-  const cardSize = (id: string) => loadSizeShort(cardLoadSize(customerCards.find(c => c.id === id)));
-  /** Attached cards in order with their load size, or the company Default for shippers without one. */
-  const cardNames = (customer: Customer) => shipperRateCardIds(customer).filter(id => cardName(id)).map(id => `${cardName(id)} (${cardSize(id)})`).join(', ') || null;
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | Customer['status']>('ALL');
 
@@ -132,18 +116,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
     notes: '',
     ...EMPTY_PRICING_RELATIONSHIP
   });
-  const formCardIds = shipperRateCardIds({ rateCardId: formData.rateCardId ?? null, rateCardIds: formData.rateCardIds });
-  const chosenCardIds = formCardIds.length ? formCardIds : defaultCard ? [defaultCard.id] : [];
-  /** One card per load size: picking a card replaces the attached card of the same size. */
-  const pickCards = (picked: string[]) => { const added = picked.find(id => !chosenCardIds.includes(id)); return added ? picked.filter(id => id === added || cardSize(id) !== cardSize(added)) : picked; };
-  /** Cards grouped under their load size, one pick per group; a size without cards says so. */
-  const cardGroups = LOAD_SIZE_OPTIONS.flatMap(({ value: size, label: group }) => {
-    const cards = customerCards.filter(c => cardLoadSize(c) === size && (!importedCardIds.has(c.id) || chosenCardIds.includes(c.id)));
-    return cards.length ? cards.map(c => ({ value: c.id, group, label: c.id === defaultCard?.id ? `${c.name} · Company default` : c.name }))
-      : [{ value: `none-${size}`, group, label: 'No cards for this size yet', disabled: true }];
-  });
-  /** The shipper's default card goes first; it prices load sizes without their own card. */
-  const withDefaultCard = (ids: string[], first?: string) => first && ids.includes(first) ? [first, ...ids.filter(id => id !== first)] : ids;
 
   // Filtering
   const filteredCustomers = useMemo(() => {
@@ -268,9 +240,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
         status: formData.status || 'Active',
         defaultRequirements: formData.defaultRequirements || [],
         billingEmail: '',
-        rateCardId: chosenCardIds[0] ?? null,
-        rateCardIds: chosenCardIds,
-        discount: formData.discount ?? EMPTY_PRICING_RELATIONSHIP.discount,
         taxProfileId: formData.taxProfileId ?? null,
         taxExempt: !!formData.taxExempt,
         totalShipments: 0,
@@ -378,13 +347,13 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                   <th scope="col">Drivers and trucks</th>
                   <th scope="col" className="text-center">Active loads</th>
                   <th scope="col" className="text-center">Status</th>
-                  <th scope="col" className="text-right">Details</th>
+                  <th scope="col" className="text-right"><span className="sr-only">Details</span></th>
                 </tr>
               </thead>
               <tbody>
                 {filteredCustomers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-12 text-center text-slate-400">
+                    <td colSpan={7} className="app-empty app-empty-lg text-sm">
                       <Building2 className="w-8 h-8 mx-auto mb-2 text-slate-300" />
                       <p className="font-medium">No carriers found matching your criteria</p>
                       <p className="text-xs mt-1 text-slate-400">Try adjusting your search query or filters</p>
@@ -422,7 +391,7 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
 
                       {/* Address */}
                       <td>
-                        <span className="block max-w-xs truncate" title={customer.address}>{customer.address}</span>
+                        <span className="line-clamp-2 min-w-[9rem] whitespace-normal max-w-[12rem]" title={customer.address}>{customer.address}</span>
                       </td>
 
                       {/* Carrier fleet */}
@@ -433,29 +402,17 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
 
                       {/* Active Orders */}
                       <td className="text-center tabular-nums">
-                        {activeOrderCount(customer.id) > 0 ? activeOrderCount(customer.id) : <span className="text-slate-400">-</span>}
+                        {activeOrderCount(customer.id) > 0 ? <>{activeOrderCount(customer.id)}<span className="md:hidden"> active {activeOrderCount(customer.id) === 1 ? 'load' : 'loads'}</span></> : <span className="text-slate-400"><span className="max-md:hidden">-</span><span className="md:hidden">No active loads</span></span>}
                       </td>
 
                       {/* Status */}
                       <td className="text-center">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium border ${
-                            customer.status === 'Preferred'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : customer.status === 'Active'
-                              ? 'bg-app-accent-soft text-app-accent border-app-accent/20'
-                              : customer.status === 'On Hold'
-                              ? 'bg-amber-50 text-amber-700 border-amber-200'
-                              : 'bg-slate-100 text-slate-700 border-slate-200'
-                          }`}
-                        >
-                          {customer.status}
-                        </span>
+                        <StatusBadge tone={customer.status === 'Active' || customer.status === 'Preferred' ? 'success' : customer.status === 'On Hold' ? 'warning' : 'neutral'}>{customer.status}</StatusBadge>
                       </td>
 
                       {/* Details */}
                       <td className="text-right" onClick={(e) => e.stopPropagation()}>
-                        <button type="button" onClick={() => view(customer)} className="app-icon-button" title="Open details" aria-label={`Open ${customer.name} details`}><Ellipsis className="w-4 h-4" /></button>
+                        <DetailsButton name={customer.name} onClick={() => view(customer)} />
                       </td>
                     </tr>
                   ))
@@ -510,12 +467,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
             <section className="space-y-3" aria-label="Driver assignment">
               <h4 className="app-section-title">Driver assignment</h4>
               <ReadFields values={{ 'Assigned driver': selectedCustomerForView.assignedDriverId ? driverOptions.find(d => d.value === selectedCustomerForView.assignedDriverId)?.label ?? selectedCustomerForView.assignedDriverName ?? 'Saved driver (unavailable)' : 'No assigned driver' }} />
-            </section>
-
-            <section className="space-y-3" aria-label="Pricing relationship">
-              <h4 className="app-section-title">Pricing relationship</h4>
-              <ReadFields values={{ 'Rate cards': cardNames(selectedCustomerForView) ?? `Default (${defaultCardName})`,
-                'Default rate card': cardName(shipperRateCardIds(selectedCustomerForView)[0] ?? null) ?? defaultCardName }} />
             </section>
 
             {selectedCustomerForView.notes && (
@@ -590,11 +541,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                 <div className="sm:col-span-2"><label htmlFor="shipper-warehouse-address" className="app-label">Warehouse address</label><AddressAutocomplete id="shipper-warehouse-address" aria-label="Warehouse address" placeholder="e.g. 1420 Derwent Way, Delta, BC V3M 6M7" value={formData.address || ''} includeCoordinates onChange={(address, selected) => { setFormData(current => ({ ...current, address })); setWarehouseCoordinates(selected); }} className="app-input w-full" /></div>
               </FormSection>
 
-              <FormSection title="Billing" description={chosenCardIds.length > 1 ? 'One rate card per load size. The default prices any other size and can be changed per order.' : 'One rate card per load size. Set a card’s size in Settings → Rate cards.'}>
-                <div className="sm:col-span-2"><span className="app-label">Rate cards</span><MultiSelect aria-label="Carrier rate cards" className="w-full" value={chosenCardIds} onValueChange={(picked) => { const ids = withDefaultCard(pickCards(picked), chosenCardIds[0]); setFormData({ ...formData, rateCardIds: ids, rateCardId: ids[0] ?? null }); }} options={cardGroups} /></div>
-                {chosenCardIds.length > 1 && <div className="sm:col-span-2"><span className="app-label">Default rate card</span><Select aria-label="Default rate card" className="w-full" value={chosenCardIds[0]} onValueChange={(id) => { const ids = withDefaultCard(chosenCardIds, id); setFormData({ ...formData, rateCardIds: ids, rateCardId: ids[0] ?? null }); }} options={chosenCardIds.map(id => ({ value: id, label: `${cardName(id) ?? defaultCardName} (${cardSize(id)})` }))} /></div>}
-              </FormSection>
-
               <FormSection title="Driver assignment" description="New orders go to this driver; auto dispatch waits until they’re available.">
                 <div className="sm:col-span-2">
                   <span className="app-label">Assigned driver</span>
@@ -607,10 +553,6 @@ export const CustomersPage: React.FC<CustomersPageProps> = ({
                   {slug && driverQuery.isPending && <p role="status" className="mt-1 text-xs text-slate-500">Loading drivers…</p>}
                   {slug && driverQuery.error && <p role="alert" className="mt-1 text-xs text-rose-700">Could not load drivers. <ActionButton type="button" className="underline" onClick={() => driverQuery.refetch()}>Retry</ActionButton></p>}
                 </div>
-              </FormSection>
-
-              <FormSection title="Discount" description="Applies to freight, service charge, minimum and vehicle surcharge. Never to fuel, accessorials, fees or tax.">
-                <div className="sm:col-span-2"><DiscountEditor value={formData.discount ?? EMPTY_PRICING_RELATIONSHIP.discount} onChange={discount => setFormData({ ...formData, discount })} /></div>
               </FormSection>
 
               <FormSection title="Instructions">

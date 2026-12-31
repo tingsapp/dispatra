@@ -31,6 +31,21 @@
   --color-app-border: #e5e5e5;
   --color-app-accent: #4285F4;
   --color-app-accent-soft: #eff6ff;
+  /* Semantic status tones: text on white / soft fill / soft border / solid dot. */
+  --color-app-success: var(--color-emerald-700);
+  --color-app-success-soft: var(--color-emerald-50);
+  --color-app-success-line: var(--color-emerald-200);
+  --color-app-success-dot: var(--color-emerald-600);
+  --color-app-warning: var(--color-amber-800);
+  --color-app-warning-soft: var(--color-amber-50);
+  --color-app-warning-line: var(--color-amber-200);
+  --color-app-warning-dot: var(--color-amber-500);
+  --color-app-danger: var(--color-rose-700);
+  --color-app-danger-soft: var(--color-rose-50);
+  --color-app-danger-line: var(--color-rose-200);
+  --color-app-danger-dot: var(--color-rose-600);
+  /* Accent text on the soft accent fill; plain accent there is below 4.5:1. */
+  --color-app-info: #1d5fcc;
   --spacing-sidebar: 205px;
   --spacing-sidebar-rail: 64px;
   /* Compact type scale; keep the rem baseline and control hit areas intact. */
@@ -64,7 +79,7 @@
   --app-table-row-height: 3.75rem;
   --app-table-radius: .75rem;
   --app-table-cell-padding: 1rem;
-  --app-table-divider: #ececec;
+  --app-table-divider: #f2f2f2;
   --app-table-divider-inset: 1rem;
   --app-table-hover: #f5f5f5;
   --app-panel-padding: 1.5rem;
@@ -188,6 +203,10 @@
     background: var(--color-app-surface);
     box-shadow: none;
   }
+
+  /* Empty and loading placeholders inside lists, menus and threads; -lg for page-level lists. */
+  .app-empty { padding: 1.5rem 1rem; text-align: center; font-size: var(--text-xs); line-height: var(--text-xs--line-height); color: var(--color-app-muted); }
+  .app-empty-lg { padding-block: 2.5rem; }
 
   .app-panel.app-panel-plain {
     padding: 0;

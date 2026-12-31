@@ -18,14 +18,14 @@ test('every public website page has its own short title, description and heading
 });
 
 test('built page HTML carries the page title, description, canonical URL and no-JavaScript heading', () => {
-  const page = PUBLIC_PAGES.find(item => item.path === '/docs/integrations')!;
+  const page = PUBLIC_PAGES.find(item => item.path === '/help')!;
   const doc = new JSDOM(renderPageHtml(indexHtml, page)).window.document;
   assert.equal(doc.title, page.title);
   assert.equal(head(doc, 'meta[name="description"]'), page.description);
-  assert.equal(head(doc, 'link[rel="canonical"]', 'href'), 'https://dispatra.com/docs/integrations');
-  assert.equal(head(doc, 'meta[property="og:url"]'), 'https://dispatra.com/docs/integrations');
+  assert.equal(head(doc, 'link[rel="canonical"]', 'href'), 'https://dispatra.com/help');
+  assert.equal(head(doc, 'meta[property="og:url"]'), 'https://dispatra.com/help');
   assert.equal(head(doc, 'meta[property="og:title"]'), page.title);
-  assert.match(doc.querySelector('noscript')!.innerHTML, /<h1>Integrations &amp; API<\/h1>/);
+  assert.match(doc.querySelector('noscript')!.innerHTML, /<h1>Get to know your AI dispatcher<\/h1>/);
   assert.doesNotThrow(() => JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!));
   assert.equal(renderPageHtml(indexHtml, PUBLIC_PAGES[0]), renderPageHtml(renderPageHtml(indexHtml, PUBLIC_PAGES[1]), PUBLIC_PAGES[0]));
 });

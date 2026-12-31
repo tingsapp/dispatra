@@ -66,7 +66,7 @@ test('shows one direct order list with status and customer; a click opens detail
   const list = screen.getByRole('list', { name: 'Today’s loads' });
   assert.equal(within(list).getAllByRole('listitem').length, 2);
   const button = within(list).getByRole('button', { name: /#completed/ });
-  assert.ok(within(button).getByText('Completed'));
+  assert.ok(within(button).getByText('Delivered'));
   assert.ok(within(button).getByText(job.customerName));
   assert.equal(button.getAttribute('aria-haspopup'), 'dialog');
   assert.ok(within(list).getByText('New'));
@@ -226,8 +226,8 @@ test('tabs filter orders and Assign opens assignment without opening details', (
   assert.equal(assigned, jobs[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Reassign #assigned' }));
   assert.equal(assigned, jobs[1]);
-  assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['All', 'New', 'Assigned', 'In progress', 'Completed', 'At risk']);
-  fireEvent.click(screen.getByRole('tab', { name: 'Assigned' }));
+  assert.deepEqual(screen.getAllByRole('tab').map(tab => tab.textContent), ['All', 'New', 'Dispatched', 'In transit', 'Delivered', 'At risk']);
+  fireEvent.click(screen.getByRole('tab', { name: 'Dispatched' }));
   assert.equal(within(screen.getByRole('list')).getAllByRole('listitem').length, 1);
   assert.equal(screen.queryByRole('button', { name: 'Assign #new' }), null);
   fireEvent.click(screen.getByRole('tab', { name: 'At risk' }));
@@ -320,7 +320,7 @@ test('In progress tab shows only started orders and keeps search filtering', () 
   const moving = order('moving-filter', 'IN_PROGRESS', `${today}T09:00`);
   const assigned = order('assigned-filter', 'ASSIGNED', `${today}T09:00`);
   render(<TodaysPlan jobs={[moving, assigned]} attentionIds={new Set()} timeZone={zone} onRetry={() => {}} onSelectOrder={() => {}} />);
-  fireEvent.click(screen.getByRole('tab', { name: 'In progress' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'In transit' }));
   const list = screen.getByRole('list', { name: 'Today’s loads' });
   assert.equal(within(list).getAllByRole('listitem').length, 1);
   assert.ok(within(list).getByText('#moving-filter'));
@@ -335,7 +335,7 @@ test('Completed tab shows only completed orders', () => {
   const done = order('done-filter', 'COMPLETED', `${today}T09:00`);
   const moving = order('moving-filter', 'IN_PROGRESS', `${today}T09:00`);
   render(<TodaysPlan jobs={[done, moving]} attentionIds={new Set()} timeZone={zone} onRetry={() => {}} onSelectOrder={() => {}} />);
-  fireEvent.click(screen.getByRole('tab', { name: 'Completed' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Delivered' }));
   const list = screen.getByRole('list', { name: 'Today’s loads' });
   assert.equal(within(list).getAllByRole('listitem').length, 1);
   assert.ok(within(list).getByText('#done-filter'));
@@ -343,12 +343,12 @@ test('Completed tab shows only completed orders', () => {
 });
 
 
-test('attention alerts and incoming requests share newest-first ordering without mutating input', async () => {
+test('attention alerts sort newest first without mutating input', async () => {
   const { attentionEntries } = await import('../src/components/monitor/attentionEntries');
   const rows = [
     {id:'old',at:'2026-11-18T09:00:00Z'},
     {id:'new',at:'2026-11-18T12:00:00Z'},
   ] as import('../src/types').NeedsAttentionItem[];
-  assert.deepEqual(attentionEntries(rows,'2026-11-18T10:00:00Z',true).map(row=>row.id), ['new','request-review','old']);
+  assert.deepEqual(attentionEntries(rows).map(row=>row.id), ['new','old']);
   assert.deepEqual(rows.map(row=>row.id),['old','new']);
 });

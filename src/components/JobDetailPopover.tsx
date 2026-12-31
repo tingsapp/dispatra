@@ -6,7 +6,7 @@ import { PersonContactActions } from './contact/PersonContactActions';
 import type { ChatKind } from '../chat/api';
 import { DriverAvatar } from './DriverAvatar';
 import { useOverlayMotion } from './ui/useOverlayMotion';
-import { lifecycleLabel, orderAttention } from '../domain/validation';
+import { orderAttention } from '../domain/validation';
 import { formatWhen } from './orders/OrderDossierSections';
 import { clockTime } from '../lib/dateTimeFormat';
 import type { PricingStopInput } from '../types/pricing';
@@ -23,9 +23,10 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { Job, Driver, EligibleDriver } from '../types';
-import { describePrice } from '../lib/orderPricing';
+import { describePrice } from '../lib/workspaceContext';
 import { driverNote } from '../operations/orderAdapters';
 import { useMapPopupPlacement } from './monitor/useMapPopupPlacement';
+import { OrderStatusBadge } from './orders/OrderStatusBadge';
 
 const visitLabel = (status?: string) => status ? status.charAt(0) + status.slice(1).toLowerCase().replace(/_/g, ' ') : 'Not started';
 
@@ -178,9 +179,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
               <span className="font-medium text-slate-900 text-lg">
                 {job.jobNumber}
               </span>
-              <span className={`inline-flex items-center text-xs font-medium px-2.5 py-0.5 rounded-full border ${attention.length ? 'bg-rose-50 text-rose-600 border-rose-200/60' : 'bg-slate-100 text-slate-700 border-slate-200'}`}>
-                {lifecycleLabel(job)}
-              </span>
+              <OrderStatusBadge order={job} attention={attention.length > 0} />
             </div>
             <div className="flex items-center gap-1">
               {onOpenFullDetails && (
@@ -335,7 +334,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                         <DriverAvatar name={driver.name} avatar={driver.avatar} alt={driver.name} className="w-7 h-7 rounded-full object-cover shrink-0 ring-1 ring-slate-200" referrerPolicy="no-referrer" />
                         <div className="min-w-0">
                           <div className="truncate text-xs font-medium text-slate-900" title={driver.name}>{driver.name}</div>
-                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-[14px]">
+                          <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                             <span className="text-slate-500">{driver.code}</span>
                             <span
                               className={`font-medium ${
@@ -347,7 +346,7 @@ export const JobDetailPopover: React.FC<JobDetailPopoverProps> = ({
                               {isCurrent ? 'Assigned' : driver.unavailableReason || (driver.status === 'available' ? 'Available' : driver.status === 'assigned' ? 'Assigned · awaiting start' : 'On route')}
                             </span>
                           </div>
-                          {driver.distance && driver.distance !== '-' && <p className="mt-0.5 text-[11px] leading-[14px] text-slate-500">{driver.distance}</p>}
+                          {driver.distance && driver.distance !== '-' && <p className="mt-0.5 text-xs text-slate-500">{driver.distance}</p>}
                         </div>
                       </div>
 

@@ -6,6 +6,7 @@ import { motion } from 'motion/react';
 import { X, Maximize2 } from 'lucide-react';
 import { Driver } from '../types';
 import { useMapPopupPlacement } from './monitor/useMapPopupPlacement';
+import { StatusBadge } from './ui/StatusBadge';
 
 interface DriverPopoverProps {
   driver: Driver;
@@ -55,9 +56,7 @@ export const DriverPopover: React.FC<DriverPopoverProps> = ({
                 </span>
               </div>
               <div className="mt-1">
-                <span className={`inline-flex items-center text-xs font-medium px-2 py-0.5 rounded-full border ${driver.status === 'offline' ? 'bg-slate-50 text-slate-600 border-slate-200' : driver.status === 'available' ? 'bg-emerald-50 text-emerald-600 border-emerald-200/60' : 'bg-blue-50 text-blue-700 border-blue-200'}`}>
-                  {driver.statusLabel}
-                </span>
+                <StatusBadge tone={driver.status === 'offline' ? 'neutral' : driver.status === 'available' ? 'success' : 'info'}>{driver.statusLabel}</StatusBadge>
               </div>
             </div>
           </div>

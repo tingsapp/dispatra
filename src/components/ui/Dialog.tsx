@@ -1,5 +1,6 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { ArrowLeft, X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { FeedbackMessage } from './FeedbackMessage';
 import type { FeedbackTone } from './popupFeedback';
@@ -10,6 +11,15 @@ import type { FeedbackTone } from './popupFeedback';
  * Sizes: `form` = single-column forms, `md` = record details, `lg` = monitor dossiers, `xl` = two-column editors.
  */
 const SIZE = { form: 'app-form-dialog', md: 'max-w-2xl', lg: 'max-w-3xl', xl: 'max-w-6xl' } as const;
+const PAGE_SIZE = { form: 'max-w-3xl', md: 'max-w-3xl', lg: 'max-w-4xl', xl: 'max-w-6xl' } as const;
+
+/**
+ * Where modal dialogs open as pages. Outside the Monitor the workspace provides its content area here, and every
+ * modal (forms and details) fills that area like a page: a Back link instead of the X, the page title, and the
+ * actions in a bar at the bottom. The Monitor provides nothing, so its dialogs stay popups over the map.
+ */
+export const DialogPageHost = createContext<HTMLElement | null>(null);
+const InPage = createContext(false);
 
 /** Icon-only dismissal shared by modal and rich-popup headers. */
 export const DialogCloseButton = React.forwardRef<HTMLButtonElement, Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { label?: string }>(
@@ -43,12 +53,24 @@ export function Dialog({ onClose, size = 'md', children, className, entity = tru
     window.addEventListener('scroll', update, true);
     return () => { observer.disconnect(); window.removeEventListener('resize', update); window.removeEventListener('scroll', update, true); };
   }, [anchor, modal]);
+  const host = useContext(DialogPageHost);
+  const asPage = !!host && modal && !anchor;
   useEffect(() => {
     const panel = surface.current;
     const receive = (event: Event) => { const detail = (event as CustomEvent<{ message: string; tone: FeedbackTone }>).detail; setMessage(detail.message); setMessageTone(detail.tone); };
     panel?.addEventListener('popup-feedback', receive);
     return () => panel?.removeEventListener('popup-feedback', receive);
   }, []);
+  if (asPage) return createPortal(<InPage.Provider value>
+    <div {...(entity ? { 'data-entity-dialog': true } : {})} data-dialog-page className="app-dialog-page">
+      <div ref={surface} aria-label={label} data-popup-feedback className={cn('app-dialog-page-surface page-content', className)}>
+        <div className={cn('app-dialog-page-column app-list-page', PAGE_SIZE[size])}>
+          {children}
+          {message && <FeedbackMessage message={message} tone={messageTone} onDismiss={() => setMessage('')} className="mb-3 shrink-0" />}
+        </div>
+      </div>
+    </div>
+  </InPage.Provider>, host);
   return <div {...(entity ? { 'data-entity-dialog': true } : {})} className={cn('fixed inset-0 flex items-center justify-center p-4 animate-in fade-in duration-150', modal ? 'app-dialog-backdrop' : 'pointer-events-none', zIndex)} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
     <div ref={surface} style={anchorStyle} role={!modal ? "dialog" : undefined} aria-label={label} aria-modal={!modal ? false : undefined} data-popup-feedback className={cn('app-dialog-surface pointer-events-auto w-full max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 fade-in duration-150', SIZE[size], className)} onMouseDown={e => e.stopPropagation()}>
       {children}
@@ -57,9 +79,22 @@ export function Dialog({ onClose, size = 'md', children, className, entity = tru
   </div>;
 }
 
-export function DialogHeader({ title, description, onClose, leading, children, closeLabel = 'Close dialog', closeDisabled = false }: {
-  title: React.ReactNode; description?: React.ReactNode; onClose: () => void; leading?: React.ReactNode; children?: React.ReactNode; closeLabel?: string; closeDisabled?: boolean;
+export function DialogHeader({ title, description, onClose, leading, children, closeLabel = 'Close dialog', closeDisabled = false, backLabel = 'Back' }: {
+  title: React.ReactNode; description?: React.ReactNode; onClose: () => void; leading?: React.ReactNode; children?: React.ReactNode; closeLabel?: string; closeDisabled?: boolean; backLabel?: string;
 }) {
+  if (useContext(InPage)) return <div className="app-dialog-page-header">
+    <button type="button" onClick={onClose} disabled={closeDisabled} className="app-dialog-page-back"><ArrowLeft className="h-4 w-4" aria-hidden="true" />{backLabel}</button>
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex min-w-0 items-center gap-3">
+        {leading}
+        <div className="min-w-0">
+          <h1 className="app-page-title flex flex-wrap items-center gap-2">{title}</h1>
+          {description && <p className="mt-2 text-base leading-6 text-app-muted">{description}</p>}
+        </div>
+      </div>
+      {children && <div className="flex shrink-0 items-center gap-2">{children}</div>}
+    </div>
+  </div>;
   return <div className="app-dialog-header">
     <div className="flex min-w-0 items-center gap-3">
       {leading}
@@ -73,9 +108,9 @@ export function DialogHeader({ title, description, onClose, leading, children, c
 }
 
 export function DialogBody({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('app-dialog-body', className)}>{children}</div>;
+  return <div className={cn(useContext(InPage) ? 'app-dialog-page-body' : 'app-dialog-body', className)}>{children}</div>;
 }
 
 export function DialogFooter({ children, note, className }: { children: React.ReactNode; note?: React.ReactNode; className?: string }) {
-  return <div className={cn('app-dialog-footer', className)}>{note && <span className="mr-auto text-xs text-slate-500">{note}</span>}{children}</div>;
+  return <div className={cn(useContext(InPage) ? 'app-dialog-page-footer' : 'app-dialog-footer', className)}>{note && <span className="mr-auto text-xs text-slate-500">{note}</span>}{children}</div>;
 }

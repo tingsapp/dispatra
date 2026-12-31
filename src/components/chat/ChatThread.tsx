@@ -11,9 +11,9 @@ const MAX_LENGTH = 2000;
 const time = (iso: string) => new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(iso));
 
 function Bubble({ message, timeZone }: { message: ChatMessage; timeZone?: string }) {
-  return <li className={`flex flex-col ${message.mine ? 'items-end' : 'items-start'}`}>
-    <span className="mb-0.5 max-w-full break-words [overflow-wrap:anywhere] text-[10px] text-slate-400">{message.mine ? 'You' : message.sender_name} · <time dateTime={message.created_at}>{timeZone ? dateTime(message.created_at, timeZone) : time(message.created_at)}</time></span>
-    <p className={`max-w-[88%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2.5 text-sm leading-6 ${message.mine ? 'rounded-br-md bg-slate-900 text-white' : 'rounded-bl-md border border-slate-200/80 bg-white text-slate-800'}`}>{message.body}</p>
+  return <li className={`flex flex-col gap-1 ${message.mine ? 'items-end' : 'items-start'}`}>
+    <p className={`max-w-[80%] whitespace-pre-wrap break-words [overflow-wrap:anywhere] rounded-2xl px-3.5 py-2 text-sm leading-6 ${message.mine ? 'rounded-br-md bg-app-accent text-white' : 'rounded-bl-md bg-slate-100 text-slate-800'}`}>{message.body}</p>
+    <span className="max-w-full break-words [overflow-wrap:anywhere] px-1 text-xs text-slate-400">{message.mine ? 'You' : message.sender_name} · <time dateTime={message.created_at}>{timeZone ? dateTime(message.created_at, timeZone) : time(message.created_at)}</time></span>
   </li>;
 }
 
@@ -47,13 +47,13 @@ export function ChatThread({ slug, orderId, driverId, shipperId, channel, fullHe
   return <div className={page ? `chat-page ${intro ? 'chat-page--intro' : ''}` : 'flex min-h-0 flex-1 flex-col gap-3'}>
     {intro ? <h2 className="mb-5 px-4 text-center text-lg font-medium text-app-text">{channel.kind === 'DRIVER_SHIPPER' ? `Message ${channel.title}` : 'How can we help you?'}</h2> : <ol ref={list} role="log" tabIndex={0} aria-live="polite" aria-label={`Messages with ${channel.title}`} onScroll={event => { const node = event.currentTarget; setAtBottom(node.scrollHeight - node.scrollTop - node.clientHeight < 40); }} className={`chat-message-list ${fullHeight || page ? 'flex-1' : 'h-[min(42vh,360px)]'} min-h-0 space-y-4 overflow-y-auto overscroll-contain px-1 py-2`}>
       {thread.canShowEarlier && <li className="text-center"><ActionButton type="button" className="text-xs font-medium text-slate-600 hover:text-slate-900" disabled={thread.loadingEarlier} onClick={() => { const node = list.current; const height = node?.scrollHeight ?? 0; const top = node?.scrollTop ?? 0; return thread.showEarlier().then(() => requestAnimationFrame(() => { if (node) node.scrollTop = top + node.scrollHeight - height; })); }}>Show earlier messages</ActionButton></li>}
-      {!channel.conversation_id ? <li className="py-10 text-center text-xs text-slate-500">{channel.can_send ? `No messages yet. Write to ${channel.title} below.` : 'No messages.'}</li>
-        : thread.isPending ? <li role="status" className="py-10 text-center text-xs text-slate-500">Loading messages…</li>
-        : thread.error && !messages ? <li className="py-10 text-center"><p role="alert" className="text-xs text-red-700">Messages could not be loaded.</p><ActionButton type="button" className="mt-2 text-xs underline" onClick={() => thread.refetch()}>Try again</ActionButton></li>
+      {!channel.conversation_id ? <li className="app-empty app-empty-lg">{channel.can_send ? `No messages yet. Write to ${channel.title} below.` : 'No messages.'}</li>
+        : thread.isPending ? <li role="status" className="app-empty app-empty-lg">Loading messages…</li>
+        : thread.error && !messages ? <li className="py-10 text-center"><p role="alert" className="text-xs text-app-danger">Messages could not be loaded.</p><ActionButton type="button" className="mt-2 text-xs underline" onClick={() => thread.refetch()}>Try again</ActionButton></li>
         : messages?.length ? messages.map(message => <Bubble key={message.id} message={message} timeZone={timeZone} />)
-        : <li className="py-10 text-center text-xs text-slate-500">No messages.</li>}
+        : <li className="app-empty app-empty-lg">No messages.</li>}
     </ol>}
-    {thread.error && messages && <p role="alert" className="text-xs text-red-700">Messages could not be refreshed. <ActionButton type="button" className="underline" onClick={() => thread.refetch()}>Try again</ActionButton></p>}
+    {thread.error && messages && <p role="alert" className="text-xs text-app-danger">Messages could not be refreshed. <ActionButton type="button" className="underline" onClick={() => thread.refetch()}>Try again</ActionButton></p>}
     <div className={page ? 'chat-page-dock' : 'contents'}>
     {channel.can_send ? <form className="public-chat-composer app-message-composer" onSubmit={event => { event.preventDefault(); submit(); }}>
       <label className="sr-only" htmlFor={composerId}>Message {channel.title}</label>
@@ -64,7 +64,7 @@ export function ChatThread({ slug, orderId, driverId, shipperId, channel, fullHe
       <Button type="submit" size="icon-sm" className="public-chat-send" disabled={!body || send.isPending} aria-busy={send.isPending}
         aria-label={send.isPending ? 'Sending message' : 'Send message'} title="Send (Enter)"><ArrowUp className="size-5" strokeWidth={2.5} aria-hidden="true" /></Button>
     </form> : <p className="text-xs text-slate-500">{channel.closed_reason}</p>}
-    {send.error && <p role="alert" className={`${page ? 'mt-2 ' : ''}text-xs text-red-700`}>{send.error.message || 'Message not sent. Try again.'}</p>}
+    {send.error && <p role="alert" className={`${page ? 'mt-2 ' : ''}text-xs text-app-danger`}>{send.error.message || 'Message not sent. Try again.'}</p>}
     </div>
   </div>;
 }

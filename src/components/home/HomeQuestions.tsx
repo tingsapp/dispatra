@@ -1,7 +1,7 @@
 import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react';
 import { faqs } from '../../pages/publicInformation';
 import { Button } from '../ui/button';
-const selectedQuestions = [7, 4, 0, 3, 2, 1];
+const selectedQuestions = [6, 3, 0, 2, 1];
 export function HomeQuestions() {
   return <section id="home-questions" aria-labelledby="home-questions-title" className="home-section home-questions">
     <div className="home-question-intro"><p className="home-eyebrow">FAQs</p><h2 id="home-questions-title">Get to know Dispatra</h2><p>Your questions about automation, plans, and getting started, answered.</p><a href="/contact" className="home-text-link">Ask Dispatra<ArrowRight size={14} aria-hidden="true" /></a></div>

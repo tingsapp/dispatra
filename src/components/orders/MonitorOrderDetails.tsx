@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { OrderDetailsDialog } from './OrderDetailsDialog';
-import { useCompanyPricingContext, useOrderAssignment, useOrderCancellation, useOrderCompletion, useOrderNotDelivered } from './useOrderDetails';
+import { useCompanyWorkspaceContext, useOrderAssignment, useOrderCancellation, useOrderCompletion, useOrderNotDelivered } from './useOrderDetails';
 import { companySlugForCurrentPath } from '../../lib/pageRoutes';
-import { loadPricingContext } from '../../lib/orderPricing';
+import { loadWorkspaceContext } from '../../lib/workspaceContext';
 import { useEntityDialog } from '../entities/useEntityDialog';
 import type { Driver, Job } from '../../types';
 import type { Notify } from '../ui/popupFeedback';
@@ -13,8 +13,8 @@ export function MonitorOrderDetails({ job, jobs, drivers, onClose, onEdit, onUpd
   onUpdateJob?: (job: Job) => void; onNotification: Notify;
 }) {
   const slug = companySlugForCurrentPath();
-  const { ctx } = useCompanyPricingContext(slug);
-  const [localCtx] = useState(() => loadPricingContext());
+  const { ctx } = useCompanyWorkspaceContext(slug);
+  const [localCtx] = useState(() => loadWorkspaceContext());
   const reassign = useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotification });
   const complete = useOrderCompletion({ slug, onUpdateJob, onNotification });
   const cancel = useOrderCancellation({ slug, onUpdateJob, onNotification });

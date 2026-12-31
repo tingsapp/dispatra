@@ -45,7 +45,7 @@ export function EmailVerificationForm() {
         <form className="mt-6 space-y-4" onSubmit={event=>{event.preventDefault();if(!busy&&!expired)confirmation.mutate();}}>
           <Field label="Verification code" type="text" inputMode="numeric" autoComplete="one-time-code" required pattern="[0-9]{6}" minLength={6} maxLength={6} value={code} disabled={busy} onChange={event=>{setCode(event.target.value.replace(/[^0-9]/g,''));confirmation.reset();}} />
           {!confirming && <Notice error={confirmation.error ?? resend.error} />}
-          {expired && !confirming && <p role="alert" className="text-sm text-red-700">Your code expired. Request a new code.</p>}
+          {expired && !confirming && <p role="alert" className="text-sm text-app-danger">Your code expired. Request a new code.</p>}
           <Button loading={confirmation.isPending} className="w-full" disabled={busy || !!expired}>{confirmation.isPending?'Verifying…':'Verify email'}</Button>
         </form>
         <div className="mt-5 text-center"><Button loading={resend.isPending} type="button" variant="ghost" disabled={busy || remaining>0} onClick={()=>resend.mutate()}>{resend.isPending?'Sending…':remaining>0?`Resend code in ${remaining}s`:'Resend code'}</Button></div>

@@ -40,7 +40,7 @@ export function MonitorNotificationPanel({slug,inbox,onOpen,onClose}:{slug:strin
     const failed=results.find(row=>row.status==='rejected');
     if(failed?.status==='rejected') throw failed.reason;
   }});
-  return <div><p className="mb-2 text-[11px] text-app-muted">Today only · newest first</p><NotificationInbox rows={inbox.rows} unread={inbox.unread} loading={inbox.isPending} loadError={inbox.error}
+  return <div><NotificationInbox rows={inbox.rows} unread={inbox.unread} loading={inbox.isPending} loadError={inbox.error}
     readError={read.error||readAll.error} readingAll={readAll.isPending} onMarkAllRead={()=>readAll.mutate()}
-    onOpen={row=>{if(!row.read_at)read.mutate(row);onOpen(row);}} onClose={onClose} emptyMessage="No notifications for today."/></div>;
+    onOpen={row=>{if(!row.read_at)read.mutate(row);onOpen(row);}} onClose={onClose} emptyMessage="No notifications for today."/><p className="mt-2 text-xs text-app-muted">Today only · newest first</p></div>;
 }

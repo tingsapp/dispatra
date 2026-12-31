@@ -5,7 +5,7 @@
 import { PdfDocument, wrap, textWidth, PAGE_W } from './pdf';
 import { formatWeight, toDisplayDimension, Units } from './units';
 import { dateTime } from './dateTimeFormat';
-import type { PricingContext } from './pricingEngine';
+import type { WorkspaceContext } from './workspaceContext';
 import type { Job } from '../types';
 
 export interface ShippingStop { id: string; type: 'PICKUP' | 'DROPOFF'; address: string; contactName: string; contactPhone: string; reference: string; instructions: string }
@@ -26,7 +26,7 @@ export interface ShippingDocument {
 export const labelCode = (orderNumber: string, item: number, piece: number): string => `${orderNumber}-${item}-${piece}`;
 
 /** Null when the Order has no saved facts or no items, so there is nothing to label. */
-export const shippingDocument = (job: Job, ctx: PricingContext): ShippingDocument | null => {
+export const shippingDocument = (job: Job, ctx: WorkspaceContext): ShippingDocument | null => {
   const input = job.pricingInput;
   if (!input?.packages.length || !input.stops.length) return null;
   const stops: ShippingStop[] = input.stops.map(s => ({ id: s.id, type: s.type, address: s.label ?? '', contactName: s.contactName ?? '', contactPhone: s.contactPhone ?? '', reference: s.referenceNumber ?? '', instructions: s.instructions ?? '' }));
@@ -38,7 +38,7 @@ export const shippingDocument = (job: Job, ctx: PricingContext): ShippingDocumen
     orderNumber: job.jobNumber,
     company: { name: company.name, address: company.address, phone: company.phone },
     shipper: job.customerName || ctx.customers.find(c => c.id === input.customerId)?.name || '',
-    service: job.serviceLevel || ctx.catalogue.services.find(s => s.id === input.serviceId)?.name || '',
+    service: job.serviceLevel || '',
     scheduledAt: input.scheduledAt,
     timeZone: ctx.billing.general.timeZone,
     units: ctx.billing.general,

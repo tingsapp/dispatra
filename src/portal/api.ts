@@ -19,6 +19,8 @@ export type CompanySubscription = components['schemas']['CompanySubscriptionView
 export type CompanySubscriptionInput = components['schemas']['CompanySubscriptionUpdate'];
 export type CompanySubscriptionSummary = components['schemas']['CompanySubscriptionSummary'];
 export type PlatformRevenue = components['schemas']['PlatformRevenueView'];
+export type EquipmentType = components['schemas']['EquipmentTypeView'];
+export type EquipmentTypeInput = components['schemas']['EquipmentTypeSave'];
 export type SubscriptionFilter = { search?: string; status?: CompanySubscription['status'] };
 export type PlatformNotification = components['schemas']['PlatformNotificationView'];
 export type AgentMonitor = components['schemas']['AgentMonitorView'];
@@ -97,6 +99,10 @@ export const api = {
   updateCompanySubscription: async (id: string, body: CompanySubscriptionInput, key: string) => unwrap(await client.PATCH('/api/v1/platform/organizations/{organization_id}/subscription', { body, params: { path: { organization_id: id }, header: { 'Idempotency-Key': key } } })),
   companySubscriptions: async (filter: SubscriptionFilter = {}, after?: string) => unwrap(await client.GET('/api/v1/platform/billing/subscriptions', { params: { query: { ...filter, search: filter.search || undefined, after, limit: 50 } } })),
   platformRevenue: async () => unwrap(await client.GET('/api/v1/platform/billing/revenue')),
+  equipmentTypes: async () => unwrap(await client.GET('/api/v1/platform/equipment-types')),
+  saveEquipmentType: async (body: EquipmentTypeInput, key: string, id?: string) => unwrap(id
+    ? await client.PUT('/api/v1/platform/equipment-types/{identity}', { body, params: { path: { identity: id }, header: { 'Idempotency-Key': key } } })
+    : await client.POST('/api/v1/platform/equipment-types', { body, params: { header: { 'Idempotency-Key': key } } })),
   subscriptionPlan: async () => unwrap(await client.GET('/api/v1/subscription/plan')),
   updateMonthlyPlan: async (body: MonthlyPlanInput, key: string) => unwrap(await client.PATCH('/api/v1/platform/billing/plan', { body, params: { header: { 'Idempotency-Key': key } } })),
   createOrganization: async (body: OrganizationInput, key: string) => unwrap(await client.POST('/api/v1/platform/organizations', { body, params: { header: { 'Idempotency-Key': key } } })),

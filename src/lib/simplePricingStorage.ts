@@ -1,70 +1,8 @@
 import { scopedStorageKey } from './scopedStorage';
-import { SimplePricingConfig, DeliveryService, VehicleType, AccessorialItem } from '../types/simplePricing';
+import { SimplePricingConfig, VehicleType } from '../types/simplePricing';
 
 export const SIMPLE_PRICING_STORAGE_KEY = 'dispatra_simple_pricing_v4';
 
-/** Apply the approved starting charges to built-in services; custom premiums need review. */
-export function normalizeService(service: DeliveryService): DeliveryService {
-  return { ...service, additionalCharge: service.additionalCharge === undefined
-    ? (INITIAL_SERVICES.find(seed => seed.id === service.id && seed.code === service.code)?.additionalCharge ?? (service.defaultMultiplier === 1 ? 0 : null)) : service.additionalCharge };
-}
-
-export const INITIAL_SERVICES: DeliveryService[] = [
-  {
-    id: 'srv_same_day',
-    code: 'SAME_DAY',
-    name: 'Same-Day',
-    description: 'Economical scheduled delivery completed the same business day across Metro Vancouver.',
-    defaultMultiplier: 1.0,
-    additionalCharge: 0,
-    estimatedTime: 'Same-Day (by 17:00)',
-    bookingCutoffTime: '14:00',
-    exclusiveVehicle: false,
-    active: true
-  },
-  {
-    id: 'srv_rush_4h',
-    code: 'RUSH_4H',
-    name: 'Rush — 4 Hour',
-    description: 'Priority same-day pickup and delivery within a four-hour service window.',
-    defaultMultiplier: 1.2,
-    additionalCharge: 15,
-    estimatedTime: 'Within 4 Hours',
-    windowHours: 4,
-    bookingCutoffTime: '13:00',
-    exclusiveVehicle: false,
-    active: true
-  },
-  {
-    id: 'srv_priority_2h',
-    code: 'PRIORITY_2H',
-    name: 'Priority — 2 Hour',
-    description: 'Expedited pickup and delivery within a two-hour service window.',
-    defaultMultiplier: 1.4,
-    additionalCharge: 30,
-    estimatedTime: 'Within 2 Hours',
-    windowHours: 2,
-    bookingCutoffTime: '15:00',
-    exclusiveVehicle: false,
-    active: true
-  },
-  {
-    id: 'srv_direct',
-    code: 'DIRECT',
-    name: 'Direct',
-    description: 'Priority delivery kept on time. Other orders may share the truck on the way.',
-    defaultMultiplier: 1.5,
-    additionalCharge: 35,
-    estimatedTime: 'Immediate Direct',
-    bookingCutoffTime: '17:00',
-    exclusiveVehicle: true,
-    active: true
-  }
-];
-
-/** Vehicle kinds common in Canadian moving and transportation. Sizes are typical defaults the vehicle form prefills and each vehicle can override:
- * published fleet specs (Penske, U-Haul, Enterprise Canada, Ford Transit, 53 ft dry and reefer trailer guides); refrigerated van sizes allow ~3 in insulation;
- * flatbed height is the load height left under Canada's 4.15 m limit. Pallets are single-layer 40 × 48 in. */
 export const INITIAL_VEHICLES: VehicleType[] = [
   {
     id: 'veh_1_ton',
@@ -261,69 +199,18 @@ const withCurrentPreset = (vehicle: VehicleType): VehicleType => {
 /** Kinds added after a company saved its list appear once; deleted types stay as inactive records, so they are never re-added. */
 const withNewPresets = (vehicles: VehicleType[]): VehicleType[] => [...vehicles, ...structuredClone(INITIAL_VEHICLES.filter(preset => preset.active && !vehicles.some(vehicle => vehicle.id === preset.id)))];
 /** Fresh copies, so callers that edit a loaded config never change the built-in defaults. */
-const defaultConfig = (): SimplePricingConfig => structuredClone({ services: INITIAL_SERVICES, vehicles: INITIAL_VEHICLES, accessorials: INITIAL_ACCESSORIALS });
-
-const retiredSeedDescriptions: Record<string, string> = {
-  "Manual carry per flight of stairs navigated at pickup or delivery site.": "Carry items using stairs at pickup or delivery.",
-  "Site wait beyond the free allowance at each stop, billed in increments.": "Waiting at pickup or delivery.",
-  "Pickup or delivery outside 08:00\u201318:00. Added automatically.": "Pickup or delivery outside 08:00\u201318:00.",
-  "Saturday or Sunday service. Added automatically.": "Saturday or Sunday service.",
-  "Per item over 70 kg requiring special handling.": "Special handling for items over 150 lb.",
-  "Special handling for items over 70 kg.": "Special handling for items over 150 lb.",
-  "Cargo insurance charged as a percentage of declared value.": "Cargo insurance for the order.",
-  "Actual parking or toll cost incurred, passed through at cost.": "Parking or toll charge for the order."
-};
-
-/** Current catalogue rules; frozen quote catalogues bypass storage normalization. */
-export function normalizeAccessorial(item: AccessorialItem): AccessorialItem {
-  const packageCharge = item.code === 'FRAGILE' || item.code === 'DG';
-  return { ...item, description: retiredSeedDescriptions[item.description] ?? item.description, calculationType: packageCharge ? 'PER_UNIT' : 'FLAT', unitLabel: packageCharge ? 'per package' : 'per order', appliesAt: 'ORDER',
-    autoRule: 'NONE', fuelEligible: false, freeAllowance: null, incrementMinutes: null,
-    minimumCharge: null, maximumCharge: null };
-}
-
-export const INITIAL_ACCESSORIALS: AccessorialItem[] = [
-  {"taxable": true, "id": "acc_stairs", "code": "STAIRS", "name": "Stair Carry", "description": "Carry items using stairs at pickup or delivery.", "rate": 5},
-  {"taxable": true, "id": "acc_wait_time", "code": "WAIT", "name": "Waiting Time", "description": "Waiting at pickup or delivery.", "rate": 0.75},
-  {"taxable": true, "id": "acc_helper", "code": "HELPER", "name": "Additional Helper", "description": "Second crew member for heavy, bulky, or awkward pieces.", "rate": 35},
-  {"taxable": true, "id": "acc_liftgate", "code": "LIFTGATE", "name": "Power Liftgate at Pickup", "description": "Hydraulic tailgate required for palletized freight without a loading dock.", "rate": 25},
-  {"taxable": true, "id": "acc_liftgate_dropoff", "code": "LIFTGATE_DROPOFF", "name": "Power Liftgate at Drop-off", "description": "Hydraulic tailgate required for palletized freight without a loading dock.", "rate": 25},
-  {"taxable": true, "id": "acc_elevator", "code": "ELEVATOR", "name": "Elevator", "description": "Elevator reservation or freight-elevator handling at a stop.", "rate": 10},
-  {"taxable": true, "id": "acc_inside", "code": "INSIDE", "name": "Inside / Residential Delivery", "description": "Carry beyond the threshold into a residence, office, or suite.", "rate": 20},
-  {"taxable": true, "id": "acc_after_hours", "code": "AFTER_HOURS", "name": "After-Hours Service", "description": "Pickup or delivery outside 08:00\u201318:00.", "rate": 30},
-  {"taxable": true, "id": "acc_weekend", "code": "WEEKEND", "name": "Weekend Service", "description": "Saturday or Sunday service.", "rate": 20},
-  {"taxable": true, "id": "acc_heavy_item", "code": "HEAVY_ITEM", "name": "Heavy Item Handling", "description": "Special handling for items over 150 lb.", "rate": 15},
-  {"taxable": true, "id": "acc_fragile", "code": "FRAGILE", "name": "Fragile", "description": "Extra handling for fragile packages.", "rate": 15},
-  {"taxable": true, "id": "acc_dg", "code": "DG", "name": "DG", "description": "Dangerous goods handling for each flagged package.", "rate": 25},
-  {"taxable": false, "id": "acc_insurance", "code": "INSURANCE", "name": "Declared Value Insurance", "description": "Cargo insurance for the order.", "rate": 1.5},
-  {"taxable": false, "id": "acc_parking", "code": "PARKING", "name": "Parking / Toll Pass-through", "description": "Parking or toll charge for the order.", "rate": 1},
-].map(item => ({ ...item, calculationType: item.code === 'FRAGILE' || item.code === 'DG' ? 'PER_UNIT' : 'FLAT', unitLabel: item.code === 'FRAGILE' || item.code === 'DG' ? 'per package' : 'per order', appliesAt: 'ORDER',
-  autoRule: 'NONE', active: true, fuelEligible: false, freeAllowance: null,
-  incrementMinutes: null, minimumCharge: null, maximumCharge: null }));
-
+const defaultConfig = (): SimplePricingConfig => structuredClone({ vehicles: INITIAL_VEHICLES });
 
 export function loadSimplePricingConfig(): SimplePricingConfig {
   try {
     const raw = localStorage.getItem(scopedStorageKey(SIMPLE_PRICING_STORAGE_KEY));
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed.services) && Array.isArray(parsed.accessorials)) {
-        return {
-          services: parsed.services.map(normalizeService),
-          vehicles: Array.isArray(parsed.vehicles) && parsed.vehicles.length > 0 ? withNewPresets(parsed.vehicles.map(withCurrentPreset)) : structuredClone(INITIAL_VEHICLES),
-          accessorials: (() => {
-            const saved = parsed.accessorials.map(normalizeAccessorial) as AccessorialItem[];
-            if ((parsed.schemaVersion ?? 0) >= 5) return saved;
-            const updated = saved.map(item => item.code === 'FRAGILE' && item.name === 'Fragile Blanket Wrap'
-              ? { ...item, name: 'Fragile', description: 'Extra handling for fragile packages.' } : item);
-            return [...updated, ...INITIAL_ACCESSORIALS.filter(item =>
-              (item.code === 'FRAGILE' || item.code === 'DG') && !updated.some(existing => existing.code === item.code))];
-          })()
-        };
-      }
+      // Lists saved before 2026-12-31 also held services and add-ons; only the equipment is read.
+      if (Array.isArray(parsed.vehicles) && parsed.vehicles.length > 0) return { vehicles: withNewPresets(parsed.vehicles.map(withCurrentPreset)) };
     }
   } catch (err) {
-    console.warn('Could not read saved pricing config, using defaults:', err);
+    console.warn('Could not read saved equipment, using defaults:', err);
   }
 
   return defaultConfig();
@@ -331,9 +218,9 @@ export function loadSimplePricingConfig(): SimplePricingConfig {
 
 export function saveSimplePricingConfig(config: SimplePricingConfig): void {
   try {
-    localStorage.setItem(scopedStorageKey(SIMPLE_PRICING_STORAGE_KEY), JSON.stringify({ ...config, services: config.services.map(normalizeService), accessorials: config.accessorials.map(normalizeAccessorial), schemaVersion: 5 }));
+    localStorage.setItem(scopedStorageKey(SIMPLE_PRICING_STORAGE_KEY), JSON.stringify({ vehicles: config.vehicles, schemaVersion: 6 }));
   } catch (err) {
-    console.error('Could not save pricing config:', err);
+    console.error('Could not save equipment:', err);
   }
 }
 

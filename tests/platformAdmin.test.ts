@@ -10,15 +10,13 @@ const { render, screen, cleanup, waitFor, within, fireEvent } = await import('@t
 const { default: userEvent } = await import('@testing-library/user-event');
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const { api, ApiError } = await import('../src/portal/api');
-const { integrationAdmin } = await import('../src/integrations/admin');
-const originalIntegrations={...integrationAdmin};
 const { AdminPortal } = await import('../src/portal/admin/AdminPortal');
 const { adminRoute, isAdminPath } = await import('../src/portal/admin/adminRoutes');
 const { parsePortal, loginDestination, default: PortalApp } = await import('../src/portal/PortalApp');
 
 const ACME = '11111111-1111-4111-8111-111111111111';
 const owner = { id: '99999999-9999-4999-8999-999999999999', login_id: 'owner', display_name: '', role: 'ADMIN', organization: null } as never;
-const company = (overrides = {}) => ({ id: ACME, slug: 'acme', name: 'Acme Dispatch', logo_url: '', tms_workspace: false, active: true, payment_required: false, version: 1, phone: '(604) 555-0100', address: '123 Main Street, Vancouver, BC', settings_version: 1, created_at: '2026-09-01T10:00:00Z', updated_at: '2026-09-01T10:00:00Z',
+const company = (overrides = {}) => ({ id: ACME, slug: 'acme', name: 'Acme Dispatch', logo_url: '', active: true, payment_required: false, version: 1, phone: '(604) 555-0100', address: '123 Main Street, Vancouver, BC', settings_version: 1, created_at: '2026-09-01T10:00:00Z', updated_at: '2026-09-01T10:00:00Z',
   dispatcher_count: 1, active_dispatcher_count: 1, shipper_account_count: 2, driver_account_count: 3, active_session_count: 1, shipper_count: 5, driver_count: 7, order_count: 12, deletion_note: "", ...overrides, workspace_enabled: (overrides as { workspace_enabled?: boolean; active?: boolean }).workspace_enabled ?? (overrides as { active?: boolean }).active ?? true });
 const person = (overrides = {}) => ({ id: '22222222-2222-4222-8222-222222222222', login_id: 'dispatcher', display_name: 'First Desk', active: true, version: 1,
   created_at: '2026-09-01T10:00:00Z', updated_at: '2026-09-01T10:00:00Z', last_login_at: null, active_session_count: 0, ...overrides });
@@ -31,7 +29,6 @@ let cache: InstanceType<typeof QueryClient>;
 let calls: string[] = [];
 beforeEach(() => {
   calls = [];
-  integrationAdmin.providers=async()=>[];
   Object.assign(api, {
     paymentHistory: async () => ({ available: true, items: [], next_cursor: null }),
     paymentMethod: async () => ({ status: 'MISSING', required: false, setup_available: false, monthly_price:null,currency:'CAD',vehicle_count:0,monthly_total:null,terms_version:1,subscription_status:'NOT_SUBSCRIBED',sync_error:false,trial_ends_at: null }),
@@ -41,7 +38,7 @@ beforeEach(() => {
     platformNotifications: async () => ({ items: [], unread: 0 }), organizations: async () => [company()], company: async () => company(), companyAudit: async () => [], dispatchers: async () => [person()],
   });
 });
-afterEach(() => { cleanup(); Object.assign(api, original); Object.assign(integrationAdmin,originalIntegrations); localStorage.clear(); sessionStorage.clear(); history.replaceState(null, '', '/admin'); });
+afterEach(() => { cleanup(); Object.assign(api, original); localStorage.clear(); sessionStorage.clear(); history.replaceState(null, '', '/admin'); });
 
 function mount(path = '/admin') {
   history.replaceState(null, '', path);
@@ -203,7 +200,7 @@ test('companies list canonicalizes the URL, opens a company and supports Back', 
   const bell = within(header).getByRole('button', { name: 'Notifications' });
   assert.ok(bell.classList.contains('app-icon-button-surface'));
   assert.equal(within(header).queryByRole('button', { name: 'Add company' }), null);
-  await user.click(screen.getByRole('link', { name: 'Manage Acme Dispatch' }));
+  await user.click(screen.getByRole('link', { name: 'Open Acme Dispatch details' }));
   assert.equal(location.pathname, `/admin/companies/${ACME}`);
   await user.click(await screen.findByRole('tab', { name: 'Overview' }));
   await screen.findByRole('region', { name: 'Company details' });
@@ -346,29 +343,6 @@ test('company phone/address are prefilled and saved with the shared settings ver
   assert.equal(submitted?.address, '456 Saved Street');
   assert.equal(submitted?.settings_version, 1);
   await waitFor(() => assert.equal((screen.getByRole('button', { name: 'Save changes' }) as HTMLButtonElement).disabled, true));
-});
-
-test('Add company includes optional company phone and address in creation', async () => {
-  const user = userEvent.setup({ document });
-  let submitted: Parameters<typeof api.createOrganization>[0] | undefined;
-  api.createOrganization = async body => { submitted = body; return company({ name: body.name, slug: body.slug }); };
-  mount('/admin/companies');
-  await screen.findByRole('cell', { name: 'Acme Dispatch' });
-  await user.click(screen.getByRole('button', { name: 'Add company' }));
-  const form = within(screen.getByRole('form', { name: 'Add company' }));
-  const tms = form.getByRole('radio', { name: 'TMS + Smart Dispatching' }) as HTMLInputElement;
-  assert.equal(tms.checked, true);
-  await user.click(form.getByRole('radio', { name:'Smart Dispatching only' }));
-  await user.type(form.getByLabelText('Company name'), 'New company');
-  await user.type(form.getByLabelText('Company identifier'), 'new-company');
-  await user.type(form.getByLabelText('Phone number'), '6045550188');
-  await user.type(form.getByLabelText('Address'), '789 New Street');
-  await user.type(form.getByLabelText('Email'), 'first@example.com');
-  await user.click(form.getByRole('button', { name: 'Create company' }));
-  await screen.findByLabelText('Login details');
-  assert.equal(submitted?.phone, '(604) 555-0188');
-  assert.equal(submitted?.address, '789 New Street');
-  assert.equal(submitted?.tms_workspace, true);
 });
 
 test('a first dispatcher password is shown once and never persisted or used as a query key', async () => {
@@ -733,7 +707,6 @@ test('subscription money keeps exact cents for large platform sums', async () =>
   assert.equal(subscriptionMoney(null, 'CAD'), 'Not set');
 });
 
-
 test('company Subscription and billing displays the saved customer payment method', async () => {
   api.paymentMethod = async () => ({status:'SAVED',required:false,setup_available:true,recurring_authorized:true,monthly_price:'10.00',currency:'CAD',vehicle_count:0,monthly_total:'0.00',terms_version:1,subscription_status:'active',sync_error:false,trial_ends_at:null,brand:'visa',last4:'4242',exp_month:12,exp_year:2030});
   mount(`/admin/companies/${ACME}/subscription`);
@@ -776,7 +749,6 @@ test('both plan prices and currencies save independently and retain exact decima
   await waitFor(()=>assert.deepEqual(saved,{version:2,monthly_price:'99.95',currency:'CAD',dispatch_monthly_price:null,dispatch_currency:'USD',trial_enabled:true,trial_days:30}));
 });
 
-
 test('admin can disable the trial and save its duration without changing either plan price', async () => {
   const user=userEvent.setup({document});let saved:unknown;
   api.monthlyPlan=async()=>plan({monthly_price:'99.95',dispatch_monthly_price:'29.90',dispatch_currency:'CAD'}) as never;
@@ -793,76 +765,22 @@ test('admin can disable the trial and save its duration without changing either 
   assert.equal((days as HTMLInputElement).value,'14');
 });
 
-test('company list and details show the saved plan, including the legacy full-plan default', async () => {
-  const user = userEvent.setup({document});
-  api.organizations = async () => [company(),company({id:'33333333-3333-4333-8333-333333333333',slug:'dispatch-only',name:'Dispatch Only',tms_workspace:true})];
-  api.company = async () => company({tms_workspace:true});
+test('Add company includes optional company phone and address in creation', async () => {
+  const user = userEvent.setup({ document });
+  let submitted: Parameters<typeof api.createOrganization>[0] | undefined;
+  api.createOrganization = async body => { submitted = body; return company({ name: body.name, slug: body.slug }); };
   mount('/admin/companies');
-  const full = (await screen.findByRole('cell',{name:'Acme Dispatch'})).closest('tr')!;
-  const dispatch = screen.getByRole('cell',{name:'Dispatch Only'}).closest('tr')!;
-  assert.ok(within(full).getByRole('cell',{name:'TMS + Smart Dispatching'}));
-  assert.ok(within(dispatch).getByRole('cell',{name:'Smart Dispatching only'}));
-  assert.ok(screen.getByRole('columnheader',{name:'Plan'}));
-  await user.click(within(full).getByRole('link',{name:'Manage Acme Dispatch'}));
-  assert.equal((await screen.findByRole('radio',{name:'Smart Dispatching only'}) as HTMLInputElement).checked,true);
-  assert.equal(screen.getAllByText('Smart Dispatching only',{exact:true}).length,2);
-});
-
-test('Add company keeps the chosen plan on uncertain retries, changes the key when switching, and locks radios while pending', async () => {
-  const user = userEvent.setup({document});
-  const requests:{body:Parameters<typeof api.createOrganization>[0];key:string}[]=[];
-  let reject:(error:Error)=>void=()=>{};
-  api.createOrganization = (body,key) => {requests.push({body,key});return new Promise((_resolve,rejectPromise)=>{reject=rejectPromise;});};
-  mount('/admin/companies');await screen.findByRole('cell',{name:'Acme Dispatch'});
-  await user.click(screen.getByRole('button',{name:'Add company'}));
-  const form=within(screen.getByRole('form',{name:'Add company'}));
-  assert.equal((form.getByRole('radio',{name:'TMS + Smart Dispatching'}) as HTMLInputElement).checked,true);
-  await user.type(form.getByLabelText('Company name'),'Plan Test');
-  await user.type(form.getByLabelText('Company identifier'),'plan-test');
-  await user.type(form.getByLabelText('Email'),'plan-test@example.com');
-  await user.click(form.getByRole('radio',{name:'Smart Dispatching only'}));
-  await user.click(form.getByRole('button',{name:'Create company'}));
-  await waitFor(()=>assert.equal((form.getByRole('button',{name:'Creating…'}) as HTMLButtonElement).disabled,true));
-  assert.equal((form.getByRole('radio',{name:'Smart Dispatching only'}) as HTMLInputElement).matches(':disabled'),true);
-  reject(new ApiError(503,'Please retry.'));await screen.findByText('Please retry.');
-  assert.equal((form.getByRole('radio',{name:'Smart Dispatching only'}) as HTMLInputElement).checked,true);
-  await user.click(form.getByRole('button',{name:'Create company'}));
-  await waitFor(()=>assert.equal(requests.length,2));
-  assert.equal(requests[0].key,requests[1].key);assert.equal(requests[1].body.tms_workspace,true);
-  reject(new ApiError(503,'Please retry.'));await screen.findByText('Please retry.');
-  await user.click(form.getByRole('radio',{name:'TMS + Smart Dispatching'}));
-  await user.click(form.getByRole('button',{name:'Create company'}));
-  await waitFor(()=>assert.equal(requests.length,3));
-  assert.notEqual(requests[2].key,requests[1].key);assert.equal(requests[2].body.tms_workspace,false);
-  reject(new ApiError(503,'Please retry.'));await screen.findByText('Please retry.');
-});
-
-test('company overview switches plans through Save changes, retains conflict drafts and reloads the saved selection', async () => {
-  const user=userEvent.setup({document});
-  let current=company();let conflict=false;
-  const submitted:Parameters<typeof api.updateCompanyOverview>[1][]=[];
-  api.company=async()=>current;
-  api.updateCompanyOverview=async(_id,body)=>{
-    submitted.push(body);
-    if(conflict)throw new ApiError(409,'Company settings changed. Reload before continuing.');
-    current=company({tms_workspace:body.tms_workspace,version:body.version+1,settings_version:(body.settings_version??1)+1});
-    return {company:current,dispatcher:person()};
-  };
-  mount(`/admin/companies/${ACME}`);
-  await screen.findByRole('form',{name:'Company overview'});
-  const full=screen.getByRole('radio',{name:'TMS + Smart Dispatching'});
-  const dispatch=screen.getByRole('radio',{name:'Smart Dispatching only'});
-  assert.equal((full as HTMLInputElement).checked,true);
-  await user.click(dispatch);await user.click(screen.getByRole('button',{name:'Save changes'}));
-  await screen.findByText('Changes saved.');
-  assert.equal(submitted[0].tms_workspace,true);assert.equal(submitted[0].settings_version,1);
-  assert.equal((screen.getByRole('button',{name:'Save changes'}) as HTMLButtonElement).disabled,true);
-  conflict=true;await user.click(full);await user.click(screen.getByRole('button',{name:'Save changes'}));
-  await screen.findByText('Company settings changed. Reload before continuing.');
-  assert.equal((full as HTMLInputElement).checked,true);
-  await user.click(screen.getByRole('button',{name:'Reload latest'}));
-  await waitFor(()=>assert.equal((dispatch as HTMLInputElement).checked,true));
-  conflict=false;await user.click(full);await user.click(screen.getByRole('button',{name:'Save changes'}));
-  await screen.findByText('Changes saved.');
-  assert.equal(submitted.at(-1)?.tms_workspace,false);
+  await screen.findByRole('cell', { name: 'Acme Dispatch' });
+  await user.click(screen.getByRole('button', { name: 'Add company' }));
+  const form = within(screen.getByRole('form', { name: 'Add company' }));
+  await user.type(form.getByLabelText('Company name'), 'New company');
+  await user.type(form.getByLabelText('Company identifier'), 'new-company');
+  await user.type(form.getByLabelText('Phone number'), '6045550188');
+  await user.type(form.getByLabelText('Address'), '789 New Street');
+  await user.type(form.getByLabelText('Email'), 'first@example.com');
+  await user.click(form.getByRole('button', { name: 'Create company' }));
+  await screen.findByLabelText('Login details');
+  assert.equal(submitted?.phone, '(604) 555-0188');
+  assert.equal(submitted?.address, '789 New Street');
+  assert.equal('tms_workspace' in (submitted ?? {}), false);
 });

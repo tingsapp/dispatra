@@ -206,7 +206,7 @@ test('dispatcher order message tabs isolate recipients and preserve drafts on th
  const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
  const { DispatcherChatPopup } = await import('../src/components/chat/DispatcherChatPopup');
  const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
- const { loadPricingContext } = await import('../src/lib/orderPricing');
+ const { loadPricingContext } = await import('./fixtures/orderInput');
  const user = userEvent.setup({document});
  history.replaceState(null, '', '/acme/orders');
  let closes = 0;

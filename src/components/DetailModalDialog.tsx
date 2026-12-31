@@ -18,14 +18,13 @@ import { OrderMapCheckbox, type OrderMapVisibilityProps } from './monitor/OrderM
 import { isActiveMonitorOrder } from './monitor/orderVisibility';
 import { MonitorBadge } from './monitor/MonitorBadge';
 import { attentionEntries } from './monitor/attentionEntries';
-import { ReviewAttentionItem, hasReviewAttention, type ReviewAttentionProps } from './monitor/ReviewAttentionItem';
 import { DialogHeader, DialogBody } from './ui/Dialog';
 import { useEntityDialog } from './entities/useEntityDialog';
 import { ResolveIssue, type ResolveIssueHandler } from './monitor/ResolveIssue';
 import { IssuePhotos } from './monitor/IssuePhotos';
 import { companySlugForCurrentPath } from '../lib/pageRoutes';
 
-interface DetailModalDialogProps extends OrderMapVisibilityProps, ReviewAttentionProps {
+interface DetailModalDialogProps extends OrderMapVisibilityProps {
   isOpen?: boolean;
   type?: ModalDialogType | null;
   data?: any;
@@ -172,8 +171,6 @@ export const DetailModalDialog: React.FC<DetailModalDialogProps> = (props) => {
           {effectiveType === 'all_exceptions' && (
             <AllExceptionsView
               exceptions={effectiveExceptions}
-              reviewCount={props.reviewCount} reviewLatestAt={props.reviewLatestAt} reviewCapped={props.reviewCapped} reviewPending={props.reviewPending} reviewFailed={props.reviewFailed}
-              onOpenReview={() => { onClose(); props.onOpenReview?.(); }}
               onClose={onClose}
               onSelectJob={onSelectJob}
               onActionNotification={onActionNotification}
@@ -284,7 +281,7 @@ const AllJobsRosterView: React.FC<OrderMapVisibilityProps & {
       </div>
 
       <ul aria-label="Active loads" className="app-dialog-body divide-y divide-slate-100">
-        {filtered.length === 0 && <li className="py-10 text-center text-sm text-slate-500">{jobs.length ? 'No orders match your search or filter.' : 'No active orders.'}</li>}
+        {filtered.length === 0 && <li className="app-empty app-empty-lg text-sm">{jobs.length ? 'No orders match your search or filter.' : 'No active orders.'}</li>}
         {filtered.map((j) => {
           const driver = drivers.find(d => d.id === j.assignedDriverId);
           return <li key={j.id} className="flex items-start gap-1 py-1 first:pt-0 last:pb-0">
@@ -351,7 +348,7 @@ const AllDriversRosterView: React.FC<{
     </div>
     <DialogBody>
       <ul aria-label="Drivers" className="divide-y divide-slate-100">
-        {filtered.length === 0 && <li className="py-8 text-center text-sm text-slate-500">{drivers.length ? 'No drivers match your search or filter.' : 'No drivers yet.'}</li>}
+        {filtered.length === 0 && <li className="app-empty app-empty-lg text-sm">{drivers.length ? 'No drivers match your search or filter.' : 'No drivers yet.'}</li>}
         {filtered.map(driver => <li key={driver.id} className="py-1 first:pt-0 last:pb-0">
           <button type="button" aria-label={`${driver.driverNumber ?? driver.id} ${driver.name}`}
             onClick={() => { onSelectDriver?.(driver.id); onClose(); }}
@@ -381,7 +378,7 @@ const AllDriversRosterView: React.FC<{
 /* -------------------------------------------------------------------------- */
 /* SUB-VIEW 5: ALL OPERATIONAL EXCEPTIONS (NEEDS ATTENTION)                    */
 /* -------------------------------------------------------------------------- */
-const AllExceptionsView: React.FC<ReviewAttentionProps & {
+const AllExceptionsView: React.FC<{
   exceptions: NeedsAttentionItem[];
   onClose: () => void;
   onSelectJob?: (jobNumber: string) => void;
@@ -393,17 +390,16 @@ const AllExceptionsView: React.FC<ReviewAttentionProps & {
   onSelectJob,
   onActionNotification,
   onResolveIssue,
-  ...review
 }) => {
-  const count = exceptions.length + (review.reviewCount ?? 0);
+  const count = exceptions.length;
   return (
     <>
-      <DialogHeader title="Needs attention" description={`${count}${review.reviewCapped ? '+' : ''} ${count === 1 ? 'alert' : 'alerts'}`} onClose={onClose} />
+      <DialogHeader title="Needs attention" description={`${count} ${count === 1 ? 'alert' : 'alerts'}`} onClose={onClose} />
 
       <DialogBody>
         <ul aria-label="Alerts requiring attention" className="divide-y divide-slate-100">
-          {exceptions.length === 0 && !hasReviewAttention(review) && <li className="py-8 text-center text-sm text-slate-500">No alerts requiring attention.</li>}
-          {attentionEntries(exceptions, review.reviewLatestAt, hasReviewAttention(review)).map(({id,item}) => !item ? <li key={id}><ReviewAttentionItem {...review} /></li> : <li key={item.id} className="flex flex-col gap-3 px-2 py-4 first:pt-2 last:pb-2 sm:flex-row sm:items-start sm:gap-6 text-[13px] leading-5">
+          {exceptions.length === 0 && <li className="app-empty app-empty-lg text-sm">No alerts requiring attention.</li>}
+          {attentionEntries(exceptions).map(({item}) => <li key={item.id} className="flex flex-col gap-3 px-2 py-4 first:pt-2 last:pb-2 sm:flex-row sm:items-start sm:gap-6 text-[13px] leading-5">
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium text-slate-900 [overflow-wrap:anywhere]">{item.jobNumber}</span>

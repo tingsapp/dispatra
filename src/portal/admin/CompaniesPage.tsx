@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { Building2, CircleCheck, CirclePause } from 'lucide-react';
@@ -8,7 +9,6 @@ import { ListSummary } from '../../components/layout/ListSummary';
 import { QueryState, StatusBadge } from './QueryState';
 import { CompanyLogo } from './CompanyLogo';
 import { CreateCompanyDialog } from './CreateCompanyDialog';
-import { companyPlanLabel } from '../../lib/workspaceEntry';
 import { companyInactiveLabel, formatWhen } from './format';
 import { companiesKey } from './queryKeys';
 
@@ -46,16 +46,15 @@ export function CompaniesPage({ creating, onCreatingChange, onOpen }: { creating
     <QueryState query={query} loading="Loading companies…" />
     {rows.length > 0 && <div className="app-table-shell overflow-x-auto">
       <table className="app-table text-left" aria-label="Dispatch companies" aria-busy={query.isFetching}>
-        <thead><tr><th>Company</th><th>Workspace</th><th>Plan</th><th>Status</th><th>Dispatchers</th><th>Created</th><th>Action</th></tr></thead>
-        <tbody>{rows.map(org => <tr key={org.id}>
+        <thead><tr><th>Company</th><th>Workspace</th><th>Status</th><th>Dispatchers</th><th>Created</th><th><span className="sr-only">Actions</span></th></tr></thead>
+        <tbody>{rows.map(org => <tr key={org.id} className="cursor-pointer hover:bg-slate-50/80" onClick={event => { if (!(event.target as HTMLElement).closest('a, button')) onOpen(org.id); }}>
           <td className="font-medium"><div className="flex items-center gap-3"><CompanyLogo src={org.logo_url} /><span>{org.name}</span></div></td>
           <td className="text-app-muted">/{org.slug}/</td>
-          <td className="text-app-muted">{companyPlanLabel(org.tms_workspace)}</td>
           <td><StatusBadge active={org.active} inactiveLabel={companyInactiveLabel(org)} /></td>
           <td>{org.active_dispatcher_count} active{org.dispatcher_count > org.active_dispatcher_count ? ` · ${org.dispatcher_count - org.active_dispatcher_count} inactive` : ''}</td>
           <td className="text-app-muted">{formatWhen(org.created_at)}</td>
-          <td><a href={`/admin/companies/${org.id}`} className="text-app-text hover:underline underline-offset-4" aria-label={`Manage ${org.name}`}
-            onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onOpen(org.id); }}>Manage</a></td>
+          <td><a href={`/admin/companies/${org.id}`} className="app-icon-button" title="Open details" aria-label={`Open ${org.name} details`}
+            onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); onOpen(org.id); }}><ChevronRight className="size-4" aria-hidden="true" /></a></td>
         </tr>)}</tbody>
       </table>
     </div>}

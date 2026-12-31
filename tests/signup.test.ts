@@ -23,11 +23,10 @@ const fill = () => {
   }
   fireEvent.click(screen.getByRole('checkbox', {name:/I agree to the Terms and Conditions/}));
 };
-test('signup retains the company identifier and explains the built-in TMS choice', () => {
+test('signup retains the company identifier and offers no TMS choice', () => {
   view();
   assert.equal((screen.getByLabelText('Workspace') as HTMLInputElement).value, 'my-company');
-  assert.ok(screen.getByRole('checkbox', {name: /Use Dispatra's built-in TMS/}));
-  assert.ok(screen.getByText(/Manage your transport operations in Dispatra/));
+  assert.equal(screen.queryByRole('checkbox', {name: /built-in TMS/}), null);
   assert.equal(screen.queryByText(/authorize monthly automatic billing/), null);
   assert.equal(screen.queryByRole('radio'), null);
 });
@@ -103,7 +102,7 @@ test('password confirmation blocks requests and signup retries preserve their ke
     await screen.findByText('Try again.');
   }
   assert.equal(calls[0].key,calls[1].key);
-  assert.deepEqual(calls[0].body, {slug:'my-company',name:'My Company',full_name:'Jane Dispatcher',email:'jane@example.com',phone:'',address:'',password:'Exact-password-123! ',tms_workspace:false});
+  assert.deepEqual(calls[0].body, {slug:'my-company',name:'My Company',full_name:'Jane Dispatcher',email:'jane@example.com',phone:'',address:'',password:'Exact-password-123! '});
   assert.equal(localStorage.length,0); assert.equal(sessionStorage.length,0);
 });
 test('pending signup disables inputs and duplicate submission', async () => {
@@ -122,27 +121,7 @@ test('pending signup disables inputs and duplicate submission', async () => {
   await screen.findByText('That company is unavailable.');
   assert.equal((screen.getByLabelText('Workspace') as HTMLInputElement).value,'my-company');
 });
-test('TMS signup choice survives failed retries and changes the operation key when toggled', async () => {
-  const calls: { body: TrialSignupInput; key: string }[] = [];
-  api.signup = async (body, key) => { calls.push({ body, key }); throw new ApiError(503, 'Try again.'); };
-  view(); fill();
-  const tms = screen.getByRole('checkbox', { name: /Use Dispatra's built-in TMS/ }) as HTMLInputElement;
-  assert.equal(tms.checked, true);
-  fireEvent.click(tms);
-  for (let index = 0; index < 2; index++) {
-    fireEvent.click(screen.getByRole('button', { name: 'Start trial' }));
-    await waitFor(() => assert.equal(calls.length, index + 1));
-    await screen.findByText('Try again.');
-  }
-  assert.equal(tms.checked, false);
-  assert.equal(calls[0].body.tms_workspace, true);
-  assert.equal(calls[0].key, calls[1].key);
-  fireEvent.click(tms);
-  fireEvent.click(screen.getByRole('button', { name: 'Start trial' }));
-  await waitFor(() => assert.equal(calls.length, 3));
-  assert.equal(calls[2].body.tms_workspace, false);
-  assert.notEqual(calls[2].key, calls[0].key);
-});
+
 test('signup selects a resolved company address and submits the formatted address', async () => {
   const calls: TrialSignupInput[] = [];
   const address = '1420 Derwent Way, Delta, BC V3M 6M7, Canada';
@@ -185,7 +164,6 @@ test('trial requires explicit terms acceptance, links terms only and clears acce
   fireEvent.click(screen.getByRole('button', {name:'Close dialog'}));
   fireEvent.click(screen.getByRole('button', {name:'Start free trial'}));
   assert.equal((screen.getByRole('checkbox',{name:/I agree to the Terms and Conditions/}) as HTMLInputElement).checked,false);
-  assert.equal((screen.getByRole('checkbox',{name:/Use Dispatra's built-in TMS/}) as HTMLInputElement).checked,true);
 });
 test('untrusted query strings cannot prefill invalid or reserved identifiers', () => {
   history.replaceState(null,'','/signup?company=admin'); view();
@@ -194,7 +172,7 @@ test('untrusted query strings cannot prefill invalid or reserved identifiers', (
 
 const verification = () => ({verification_required:true as const,email:'user@example.com',expires_at:new Date(Date.now()+600000).toISOString(),resend_at:new Date(Date.now()-1000).toISOString(),delivery_status:'SENT' as const});
 const verificationView = (client = new QueryClient({defaultOptions:{queries:{retry:false,gcTime:0},mutations:{retry:false,gcTime:0}}})) => render(React.createElement(QueryClientProvider,{client},React.createElement(EmailVerificationForm)));
-const verifiedAccount: Account = {id:'dispatcher',login_id:'user@example.com',display_name:'Dispatcher',role:'DISPATCHER',tms_workspace:false,
+const verifiedAccount: Account = {id:'dispatcher',login_id:'user@example.com',display_name:'Dispatcher',role:'DISPATCHER',
   organization:{id:'company',slug:'my-company',name:'My Company',active:true,payment_required:false}};
 
 test('verification keeps the recipient and actions without redundant descriptions', async () => {
@@ -325,7 +303,6 @@ test('public plans display distinct configured prices and currencies, including 
   await screen.findByText('$0.00');
   assert.equal(screen.getAllByText('Contact us for pricing').length,1);
 });
-
 
 test('disabled trial has no public signup option while both plan enquiries remain', async () => {
   api.subscriptionPlan=async()=>({...plan,trial_enabled:false,trial_days:14});

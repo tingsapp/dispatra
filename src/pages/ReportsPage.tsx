@@ -26,7 +26,7 @@ export function ReportsPage({ today }: ReportsPageProps) {
   const loading = !failed && !data;
   const companyToday = today ?? new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   return <div className="app-page app-list-page h-full w-full flex flex-col overflow-hidden font-sans">
-    <PageHeader title="Analytics" description="A clear view of your delivery performance." actions={<>
+    <PageHeader title="Analytics" description="How your loads, drivers and carriers are doing over the dates you pick." actions={<>
       <OrderDateFilter value={dateFilter} onValueChange={setDateFilter} today={companyToday} subject="analytics" />
     </>} />
     <div className="page-content flex-1 overflow-y-auto py-5">
@@ -34,10 +34,10 @@ export function ReportsPage({ today }: ReportsPageProps) {
         : loading ? <div role="status" className="space-y-4"><span className="text-sm text-slate-500">Loading analytics…</span><div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[0, 1, 2, 3].map(i => <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-100" />)}</div><div className="h-72 animate-pulse rounded-2xl bg-slate-100" /></div>
         : data && <div className="space-y-5">
           <ListSummary label="Analytics summary" items={[
-            { label: 'Total', value: data.orders, icon: Package },
-            { label: 'In progress', value: data.statuses.IN_PROGRESS ?? 0, icon: Truck },
-            { label: 'Completed', value: data.completed_orders, icon: PackageCheck },
-            { label: 'Canceled', value: data.statuses.CANCELLED ?? 0, icon: PackageX },
+            { label: 'Total loads', value: data.orders, icon: Package },
+            { label: 'In transit', value: data.statuses.IN_PROGRESS ?? 0, icon: Truck },
+            { label: 'Delivered', value: data.completed_orders, icon: PackageCheck },
+            { label: 'Cancelled', value: data.statuses.CANCELLED ?? 0, icon: PackageX },
           ]} />
           {query.isFetching && <span role="status" className="sr-only">Updating analytics…</span>}
           <AnalyticsCharts data={data} filter={dateFilter} timeZone={timeZone} />

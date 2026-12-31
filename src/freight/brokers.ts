@@ -24,3 +24,11 @@ export function brokerDirectory(jobs: Job[]): BrokerRow[] {
   }
   return [...rows.values()].sort((a, b) => b.loads - a.loads || a.name.localeCompare(b.name));
 }
+
+/** "Calgary, AB → Vancouver, BC": first pickup and last drop-off cities, else their addresses. Shared by broker and carrier load lists. */
+export function loadLane(job: Job) {
+  const stops = job.pricingInput?.stops ?? [];
+  const place = (kind: 'PICKUP' | 'DROPOFF') => { const stop = kind === 'PICKUP' ? stops.find(row => row.type === kind) : [...stops].reverse().find(row => row.type === kind);
+    return stop?.city ? [stop.city, stop.provinceCode].filter(Boolean).join(', ') : kind === 'PICKUP' ? job.pickupAddress : job.dropoffAddress; };
+  return `${place('PICKUP')} → ${place('DROPOFF')}`;
+}

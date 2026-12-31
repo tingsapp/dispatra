@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, ChevronDown, ExternalLink, HelpCircle, Mail, MessageSquare } from 'lucide-react';
+import { CheckCircle2, ChevronDown, HelpCircle, Mail, MessageSquare } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { Button } from '../components/ui/button';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -64,10 +64,10 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
   const hasFilters = Boolean(searchQuery.trim() || selectedCategory !== 'all');
 
   return (
-    <div className="app-page app-page-reading h-full w-full flex flex-col overflow-hidden font-sans">
+    <div className="app-page h-full w-full flex flex-col overflow-hidden font-sans">
       <PageHeader
         title="Help & support"
-        description="Operational guides, common questions and ways to reach Dispatra."
+        description="Guides to everyday dispatch work and ways to reach the Dispatra team."
         actions={(
           <Button asChild>
             <a href="/contact">
@@ -83,7 +83,7 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
         <section aria-label="Support channels" className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <a
             href="/contact"
-            className="group rounded-xl border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 hover:bg-slate-50/50 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
+            className="group rounded-2xl bg-[var(--app-soft-surface)] p-4 text-left transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
           >
             <div className="mb-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
               <MessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -92,27 +92,10 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
             <p className="mt-1 text-xs leading-5 text-slate-500">Message the Dispatra team on our contact page.</p>
           </a>
 
-          <a
-            href="/docs/integrations"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group rounded-xl border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 hover:bg-slate-50/50 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
-          >
-            <div className="mb-2.5 flex items-center justify-between">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
-                <BookOpen className="h-4 w-4" aria-hidden="true" />
-              </span>
-              <ExternalLink className="h-3.5 w-3.5 text-slate-400" aria-hidden="true" />
-            </div>
-            <div className="text-sm font-medium text-slate-900">
-              Integrations &amp; API guide<span className="sr-only"> (opens in a new tab)</span>
-            </div>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Connect an external TMS, configure webhooks and review API docs.</p>
-          </a>
 
           <a
             href={`mailto:${DISPATRA_CONTACT_EMAIL}`}
-            className="group rounded-xl border border-slate-200/90 bg-white p-4 text-left transition-colors hover:border-slate-300 hover:bg-slate-50/50 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
+            className="group rounded-2xl bg-[var(--app-soft-surface)] p-4 text-left transition-colors hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-app-accent focus-visible:outline-offset-2"
           >
             <div className="mb-2.5 flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition-colors">
               <Mail className="h-4 w-4" aria-hidden="true" />
@@ -142,10 +125,10 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
             />
           </div>
 
-          <div className="rounded-xl border border-slate-200/90 bg-white overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+          <div>
+            <div className="flex items-center justify-between gap-3 pb-3">
               <h2 id="help-guides-heading" className="app-section-title text-slate-900">
-                Operational guides ({filteredFaqs.length})
+                Guides ({filteredFaqs.length})
               </h2>
               {hasFilters && (
                 <button
@@ -159,7 +142,7 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
             </div>
 
             {filteredFaqs.length === 0 ? (
-              <div className="px-5 py-10 text-center space-y-2">
+              <div className="app-detail-panel px-5 py-10 text-center space-y-2">
                 <HelpCircle className="w-7 h-7 text-slate-300 mx-auto" aria-hidden="true" />
                 <p className="text-sm font-medium text-slate-800">No matching articles found</p>
                 <p className="text-xs text-slate-500">
@@ -167,17 +150,17 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="app-detail-panel app-faq-list space-y-0.5">
                 {filteredFaqs.map(faq => {
                   const isExpanded = expandedFaqId === faq.id;
                   return (
-                    <div key={faq.id}>
+                    <div key={faq.id} className={`rounded-xl ${isExpanded ? 'bg-white' : ''}`}>
                       <button
                         type="button"
                         onClick={() => setExpandedFaqId(prev => (prev === faq.id ? null : faq.id))}
                         aria-expanded={isExpanded}
                         aria-controls={`help-answer-${faq.id}`}
-                        className="w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-50/70 transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-app-accent"
+                        className="w-full rounded-xl px-4 py-3.5 text-left flex items-center justify-between gap-4 hover:bg-white transition-colors focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-app-accent"
                       >
                         <span className="text-sm font-medium text-slate-900">{faq.question}</span>
                         <span className="flex items-center gap-3 shrink-0">
@@ -189,7 +172,7 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
                         </span>
                       </button>
                       {isExpanded && (
-                        <div id={`help-answer-${faq.id}`} className="px-5 pb-5 pt-0.5 text-sm leading-6 text-slate-600">
+                        <div id={`help-answer-${faq.id}`} className="px-4 pb-4 pt-0.5 text-sm leading-6 text-slate-600">
                           {faq.answer}
                         </div>
                       )}
@@ -202,7 +185,7 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
         </section>
 
         {/* CONTACT SUPPORT FORM */}
-        <section aria-labelledby="help-contact-heading" className="rounded-xl border border-slate-200/90 bg-white p-6 space-y-5">
+        <section aria-labelledby="help-contact-heading" className="app-detail-panel space-y-5">
           <div>
             <h2 id="help-contact-heading" className="app-section-title text-slate-900">Send a support request</h2>
             <p className="mt-1 text-xs text-slate-500">
@@ -268,7 +251,7 @@ export const HelpSupportPage: React.FC<HelpSupportPageProps> = ({ onNotification
                 rows={4}
                 value={details}
                 onChange={e => { setDetails(e.target.value); setDraftLink(null); }}
-                placeholder="Include order numbers, driver or vehicle IDs, and what you expected to happen."
+                placeholder="Include the load number, carrier or truck, and what you expected to happen."
                 className="app-input w-full resize-y"
               />
             </div>

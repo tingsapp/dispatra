@@ -5,7 +5,7 @@ import { ADMIN_CHAT, useAdminUnread } from '../../chat/api';
 import type { ChatTarget } from '../../chat/navigation';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Building2, CreditCard, CircleDollarSign, Plus, Wrench, Plug, MessageSquare } from 'lucide-react';
+import { Activity, Building2, CreditCard, CircleDollarSign, Plus, Wrench, MessageSquare, Truck } from 'lucide-react';
 import { api, type Account } from '../api';
 import { PortalShell } from '../PortalShell';
 import { Button, Notice } from '../ui';
@@ -15,13 +15,13 @@ import { CompanyDetailPage } from './CompanyDetailPage';
 import { OwnerProfilePage } from './OwnerProfilePage';
 import { SubscriptionBillingPage } from './SubscriptionBillingPage';
 import { PlatformRevenuePage } from './PlatformRevenuePage';
+import { EquipmentTypesPage } from './EquipmentTypesPage';
 import { companyKey, agentMonitorKey, agentKeys } from './queryKeys';
 import { AgentMonitorPage } from './AgentMonitorPage';
 import type { MonitorFocus } from './AgentDetailsDialog';
 import { AdminNotificationBell } from './AdminNotificationBell';
 import { StatusBadge } from './QueryState';
 import { companyInactiveLabel } from './format';
-import { AdminIntegrationsPage } from './AdminIntegrationsPage';
 
 /** Platform owner workspace. Every page is also enforced by ADMIN checks in the API. */
 export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { account: Account; onLogout: () => void; loggingOut: boolean; logoutError: unknown }) {
@@ -48,8 +48,8 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
   const companyId = route?.page === 'company' ? route.id : '';
   // Shares the detail page's cache entry so the header shows the company name.
   const company = useQuery({ queryKey: companyKey(companyId), queryFn: () => api.company(companyId), enabled: Boolean(companyId) }).data;
-  const title = !route ? 'Page not found' : route.page === 'chat' ? 'Chat' : route.page === 'integrations' ? 'Integrations' : route.page === 'revenue' ? 'Revenue' : route.page === 'billing' ? 'Subscription' : route.page === 'monitor' ? 'One connected machine.' : route.page === 'profile' ? 'Profile' : route.page === 'company' ? company?.name ?? 'Company' : 'Companies';
-  const description = !route ? 'This administration page does not exist.' : route.page === 'chat' ? 'Conversations with company dispatchers.' : route.page === 'integrations' ? 'Connected dispatchers by TMS.' : route.page === 'revenue' ? 'Expected recurring revenue.' : route.page === 'billing' ? 'Monthly pricing for both Dispatra plans.' : route.page === 'monitor' ? 'Live engines, agents and data flow.' : route.page === 'profile' ? 'Your owner account and password.' : route.page === 'company' ? 'Company details, subscription and dispatcher account.' : 'Dispatch companies on this Dispatra installation.';
+  const title = !route ? 'Page not found' : route.page === 'equipment' ? 'Equipment' : route.page === 'chat' ? 'Chat' : route.page === 'revenue' ? 'Revenue' : route.page === 'billing' ? 'Subscription' : route.page === 'monitor' ? 'One connected machine.' : route.page === 'profile' ? 'Profile' : route.page === 'company' ? company?.name ?? 'Company' : 'Companies';
+  const description = !route ? 'This administration page does not exist.' : route.page === 'equipment' ? 'The equipment types every company picks from for trucks and loads.' : route.page === 'chat' ? 'Conversations with company dispatchers.' : route.page === 'revenue' ? 'Expected recurring revenue.' : route.page === 'billing' ? 'Monthly pricing for both Dispatra plans.' : route.page === 'monitor' ? 'Live engines, agents and data flow.' : route.page === 'profile' ? 'Your owner account and password.' : route.page === 'company' ? 'Company details, subscription and dispatcher account.' : 'Dispatch companies on this Dispatra installation.';
   useEffect(() => { document.title = `${title} · Dispatra administration`; }, [title]);
   return <PortalShell canvas={route?.page === 'monitor'} monitorNav={false} homeOnExpand company="Platform administration" login={account.login_id} primary={title} icon={Activity} settings={false} description={description}
     titleBadge={route?.page === 'company' && company ? <StatusBadge active={company.active} inactiveLabel={companyInactiveLabel(company)} /> : undefined}
@@ -57,8 +57,8 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
     navigation={[{ label: 'Monitor', href: '/admin/monitor', icon: Activity, current: route?.page === 'monitor', badge: monitor.data?.needs_attention ?? 0,
       badgeLabel: monitor.data?.needs_attention === 1 ? 'report needs attention' : 'reports need attention' },
       { label: 'Companies', href: '/admin/companies', icon: Building2, current: route?.page === 'companies' || route?.page === 'company' },
+      { label: 'Equipment', href: '/admin/equipment', icon: Truck, current: route?.page === 'equipment' },
       { label: 'Chat', href: '/admin/chat', icon: MessageSquare, current: route?.page === 'chat', badge: unreadChat.data?.unread ?? 0 },
-      { label: 'Integrations', href: '/admin/integrations', icon: Plug, current: route?.page === 'integrations' },
       { label: 'Subscription', href: '/admin/billing', icon: CreditCard, current: route?.page === 'billing' },
       { label: 'Revenue', href: '/admin/revenue', icon: CircleDollarSign, current: route?.page === 'revenue' }]}
     onNavigate={href => go(adminRoute(href) ?? { page: 'monitor' })} onHome={() => go({ page: 'monitor' })} onSettings={() => go({ page: 'profile' })}
@@ -66,6 +66,7 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
     headerActions={<AdminNotificationBell onOpenChat={id => { setChatTarget({ conversationId: id }); go({ page: 'chat' }); }} accountId={account.id} platformAttention={monitor.data?.platform_attention ?? 0} onOpenCompany={id => go({ page: 'company', id })} onOpenMonitor={() => { setMonitorFocus('ALL'); go({ page: 'monitor' }); }} onOpenOperational={() => { setMonitorFocus('OPERATIONAL'); go({ page: 'monitor' }); }} />}
     actions={route?.page === 'monitor' ? <div className="flex flex-wrap items-center gap-2"><div className="machine-mode" role="group" aria-label="Machine display mode"><button type="button" aria-pressed={!machineDemo} onClick={() => setMachineDemo(false)}><span className="machine-live-dot" />Live system</button><button type="button" aria-pressed={machineDemo} onClick={() => setMachineDemo(true)}>Demo flow</button></div><Button loading={platformCheck.isPending} type="button" size="sm" disabled={platformCheck.isPending || Boolean(checking)} onClick={() => platformCheck.mutate()}><Wrench size={15} />{platformCheck.isPending || checking ? 'Checks queued or running' : 'Run checks'}</Button></div>
       : route?.page === 'companies' ? <Button onClick={() => setCreating(true)}><Plus size={16} />Add company</Button>
+      : route?.page === 'equipment' ? <Button onClick={() => setCreating(true)}><Plus size={16} />Add equipment</Button>
       : route?.page === 'company' ? <Button variant="outline" onClick={() => go({ page: 'companies' })}>All companies</Button> : undefined}>
 
     <LiveNotices<PlatformNotification> slug={ADMIN_CHAT} accountId={account.id} onOpen={row => {
@@ -80,8 +81,8 @@ export function AdminPortal({ account, onLogout, loggingOut, logoutError }: { ac
     {route?.page === 'companies' && <CompaniesPage creating={creating} onCreatingChange={setCreating} onOpen={id => go({ page: 'company', id })} />}
     {route?.page === 'company' && <CompanyDetailPage key={`${route.id}:${route.tab ?? 'overview'}`} id={route.id} initialTab={route.tab} onBack={() => go({ page: 'companies' })} />}
     {route?.page === 'profile' && <OwnerProfilePage account={account} />}
-    {route?.page === 'integrations' && <AdminIntegrationsPage />}
     {route?.page === 'billing' && <SubscriptionBillingPage />}
+    {route?.page === 'equipment' && <EquipmentTypesPage adding={creating} onAddingChange={setCreating} />}
     {route?.page === 'revenue' && <PlatformRevenuePage onOpenCompany={id => go({ page: 'company', id, tab: 'subscription' })} />}
     {route?.page === 'monitor' && <AgentMonitorPage demo={machineDemo} query={monitor} accountId={account.id} focus={monitorFocus} onFocusChange={setMonitorFocus} checkError={platformCheck.error} checkRequested={platformCheck.isSuccess} />}
   </PortalShell>;

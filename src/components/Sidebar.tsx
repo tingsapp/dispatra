@@ -17,9 +17,9 @@ import { useSidebarDrawer } from './layout/useSidebarDrawer';
 import { useWorkspaceAccount } from '../portal/WorkspaceAccount';
 import { SETTINGS_NAVIGATION_EVENT } from './settings/useSettingsGuard';
 import { Notice } from '../portal/ui';
+import { Switch } from './ui/Switch';
 
 interface SidebarProps {
-  tmsWorkspace?: boolean;
   unreadMessages?: number;
   ordersAttentionCount?: number;
   ordersAttentionCapped?: boolean;
@@ -45,7 +45,6 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
-  tmsWorkspace = false,
   unreadMessages = 0,
   ordersAttentionCount = 0,
   ordersAttentionCapped = false,
@@ -85,11 +84,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     if (window.dispatchEvent(new CustomEvent(SETTINGS_NAVIGATION_EVENT, { cancelable: true, detail: { proceed } }))) proceed();
   };
 
-  const navItems = tmsWorkspace ? [
-    { id: 'profile', label: 'Profile', icon: User },
-    ...(chatEnabled ? [{ id: 'messages', label: 'Chat', icon: MessageSquare }] : []),
-    { id: 'help', label: 'Help', icon: HelpCircle },
-  ] : [
+  const navItems = [
     { id: 'jobs', label: 'Loads', icon: ClipboardList },
     { id: 'vehicles', label: 'Trucks', icon: Truck },
     { id: 'customers', label: 'Carriers', icon: Building2 },
@@ -161,7 +156,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             collapsed={collapsed}
             activeTab={activeTab}
             onProfile={() => { setActiveTab('profile'); onOpenProfile?.(); }}
-            onPricing={tmsWorkspace ? undefined : () => { if (onOpenPricing) onOpenPricing(); else setActiveTab('rate-cards'); }}
+            onPricing={() => { if (onOpenPricing) onOpenPricing(); else setActiveTab('rate-cards'); }}
             onIntegration={() => setActiveTab('integrations')}
             onHelp={() => { setActiveTab('help'); onOpenHelp?.(); }}
             onLogout={logout}
@@ -196,6 +191,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
           />
 
           <Notice error={logoutError} />
+          <div className={`mt-1 flex items-center py-3 ${collapsed ? 'justify-center' : 'justify-between px-3'}`} title={collapsed ? `Auto dispatch: ${dispatchMode === 'AUTO' ? 'on' : 'off'}` : undefined}>
+            <span className={collapsed ? 'sr-only' : 'text-sm font-normal text-slate-700'}>Auto dispatch</span>
+            <Switch
+              checked={dispatchMode === 'AUTO'}
+              aria-disabled={dispatchModePending}
+              aria-busy={dispatchModePending}
+              aria-label="Auto dispatch"
+              onCheckedChange={checked => {
+                if (dispatchModePending) return;
+                onDispatchModeChange(checked ? 'AUTO' : 'MANUAL');
+              }}
+            />
+          </div>
         </div>
       </aside>
     </div>

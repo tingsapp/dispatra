@@ -10,75 +10,75 @@ export interface HelpGuide {
 
 export const HELP_TOPIC_OPTIONS = [
   { value: 'all', label: 'All topics' },
-  { value: 'optimization', label: 'Route optimization' },
-  { value: 'exceptions', label: 'Exceptions & delays' },
-  { value: 'fleet', label: 'Fleet & capacities' },
-  { value: 'tracking', label: 'Tracking & privacy' },
-  { value: 'drivers', label: 'Drivers & telemetry' },
+  { value: 'optimization', label: 'Loads & dispatch' },
+  { value: 'exceptions', label: 'Papers & delays' },
+  { value: 'fleet', label: 'Trucks & equipment' },
+  { value: 'tracking', label: 'Carriers & billing' },
+  { value: 'drivers', label: 'Drivers' },
 ] as const;
 
 export const SUPPORT_TOPIC_OPTIONS = [
-  { value: 'Dispatch & route optimization', label: 'Dispatch & route optimization' },
-  { value: 'Driver app & GPS connectivity', label: 'Driver app & GPS connectivity' },
-  { value: 'Pricing, rate cards & accessorials', label: 'Pricing, rate cards & accessorials' },
-  { value: 'Carrier portal & tracking', label: 'Carrier portal & tracking' },
-  { value: 'Integrations, mailbox & API', label: 'Integrations, mailbox & API' },
+  { value: 'Loads & dispatch', label: 'Loads & dispatch' },
+  { value: 'Carriers & trucks', label: 'Carriers & trucks' },
+  { value: 'Papers & fee invoices', label: 'Papers & fee invoices' },
+  { value: 'Driver app', label: 'Driver app' },
+  { value: 'Load boards & ELDs', label: 'Load boards & ELDs' },
   { value: 'Account & billing', label: 'Account & billing' },
 ] as const;
 
 export const SUPPORT_PRIORITY_OPTIONS = [
   { value: 'Normal', label: 'Normal — general question' },
-  { value: 'High', label: 'High — active delivery impacted' },
-  { value: 'Urgent', label: 'Urgent — dispatch blocked' },
+  { value: 'High', label: 'High — a load on the road is affected' },
+  { value: 'Urgent', label: 'Urgent — I can’t dispatch' },
 ] as const;
 
 export const HELP_GUIDES: HelpGuide[] = [
   {
     id: 'faq-1',
-    question: 'How do Auto and Manual dispatch and route optimization work?',
+    question: 'How do I add a load?',
     category: 'optimization',
-    categoryLabel: 'Route optimization',
+    categoryLabel: 'Loads & dispatch',
     answer:
-      'In Auto dispatch, Dispatra assigns ready orders to eligible on-duty drivers whose vehicles fit the load and equipment requirements. In Manual dispatch, orders wait for a dispatcher to assign them from Monitor or Orders. Both modes optimize stop order afterward and validate active route safety before saving changes.',
+      'Open Loads and select New load. Enter the broker, lane, pickup and delivery times, equipment, weight and agreed rate, then pick the carrier. Once the carrier confirms, assign a driver on the load page or from the Loads list.',
   },
   {
     id: 'faq-2',
-    question: 'How should dispatchers handle At risk or overdue alerts?',
+    question: 'What should I do when a load is running late?',
     category: 'exceptions',
-    categoryLabel: 'Exceptions & delays',
+    categoryLabel: 'Papers & delays',
     answer:
-      'Orders with missed pickup or delivery windows, overdue stops, or driver-reported issues appear in Needs attention on the Monitor. Open any alert to inspect the order, reschedule or reassign an unstarted order, or resolve a driver-reported issue with a short note so the order can continue or complete.',
+      'Loads that miss a pickup or delivery time show under Attention on Loads and on the Monitor. Open the load, check its progress updates, and message the carrier or driver from the load page so the conversation stays with the load.',
   },
   {
     id: 'faq-3',
-    question: 'Which vehicle types does Dispatra use?',
-    category: 'fleet',
-    categoryLabel: 'Fleet & capacities',
+    question: 'Which papers does each load need?',
+    category: 'exceptions',
+    categoryLabel: 'Papers & delays',
     answer:
-      'Vehicle types describe the kind of vehicle used in Canadian and US moving and transportation: Cargo Van, Refrigerated Van, Cube Van, Box Truck, Refrigerated Truck, Flatbed Truck, Dry Van Trailer, Refrigerated Trailer and Flatbed Trailer. Each type carries typical max payload, pallet capacity and cargo dimensions that a vehicle can override. Manage them under Settings → Vehicle types.',
+      'Every load tracks three papers: the rate con, signed before the truck rolls; the BOL, signed at pickup; and the POD, signed by the receiver. Mark each one received on the load page. The broker pays the carrier on the POD, so chase it as soon as the load is delivered.',
   },
   {
     id: 'faq-4',
-    question: 'How do carriers track orders, and what can they see?',
-    category: 'tracking',
-    categoryLabel: 'Tracking & privacy',
+    question: 'How are trucks matched to loads?',
+    category: 'fleet',
+    categoryLabel: 'Trucks & equipment',
     answer:
-      'Carriers sign in to their company portal and open Tracking below Orders, or select Track in order details. The map displays their active orders with progress, ETA, stops and timeline. On a dedicated route, live vehicle position can appear throughout the route; on a shared route, it appears only when heading to that order’s stop. Other carriers’ stops and internal notes are never exposed.',
+      'Every truck has a type, payload and inside size. Settings → Equipment holds the usual payload and size for each type, and each truck can set its own. Dispatra uses them to show which trucks fit a load.',
   },
   {
     id: 'faq-5',
-    question: 'What happens when a driver ends their shift or goes off duty?',
-    category: 'drivers',
-    categoryLabel: 'Drivers & telemetry',
+    question: 'What do carriers see, and how is my fee billed?',
+    category: 'tracking',
+    categoryLabel: 'Carriers & billing',
     answer:
-      'Drivers control their duty status in the driver app. When they go off duty after completing their stops, live GPS tracking stops immediately so personal device location is never monitored off duty. If uncompleted stops remain, Dispatra flags the order for dispatcher review.',
+      'Each carrier signs in to its own account and sees only its own loads, trucks, drivers, papers and fee invoices. Once a week, every carrier with delivered loads gets one invoice for your dispatch fee, the percentage set under Settings → Dispatch fee.',
   },
   {
     id: 'faq-6',
-    question: 'What is the Proof of Delivery (POD) policy for unattended deliveries?',
-    category: 'exceptions',
-    categoryLabel: 'Exceptions & delays',
+    question: 'What happens when a driver goes off duty?',
+    category: 'drivers',
+    categoryLabel: 'Drivers',
     answer:
-      'Every drop-off may be left unattended when nobody is available to receive it. The driver must confirm safe placement and capture a delivery photo; otherwise the recipient’s name and signature are required.',
+      'Drivers set their duty status in the driver app. When they go off duty, location sharing stops, so their phone is never tracked off duty. If a load is still open, it shows under Attention for you to check.',
   },
 ];

@@ -24,7 +24,7 @@ function ConversationPopup({ slug, target, timeZone, onClose }: {
   const channel = query.data;
   return <ChatPopup slug={slug} channel={channel} orderNumber={channel?.order_number ?? undefined} onClose={onClose}>
     {query.isPending ? <p role="status" className="m-auto text-sm text-app-muted">Loading conversation…</p>
-      : query.error ? <div className="m-auto text-center"><p role="alert" className="text-sm text-red-700">This conversation could not be opened.</p><Button variant="outline" className="mt-3" onClick={() => query.refetch()}>Try again</Button></div>
+      : query.error ? <div className="m-auto text-center"><p role="alert" className="text-sm text-app-danger">This conversation could not be opened.</p><Button variant="outline" className="mt-3" onClick={() => query.refetch()}>Try again</Button></div>
       : channel && <ChatThread slug={slug} channel={channel} orderId={channel.order_id ?? undefined} driverId={channel.driver_id ?? undefined} shipperId={channel.shipper_id ?? undefined} timeZone={timeZone} fullHeight />}
   </ChatPopup>;
 }

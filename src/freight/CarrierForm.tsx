@@ -6,6 +6,7 @@ import { Select } from '../components/ui/Select';
 import { operations, type Shipper, type ShipperInput } from '../operations/api';
 import { DirectoryPasswordForm } from '../components/entities/DirectoryPasswordForm';
 import type { components } from '../portal/schema';
+import { dispatchFeeError } from '../portal/CompanySettingsEditors';
 
 type Profile = components['schemas']['CarrierProfile-Input'];
 type Status = 'ACTIVE' | 'ON_HOLD' | 'INACTIVE';
@@ -20,7 +21,7 @@ const decimal = (text: string) => text.replace(/[^\d.]/g, '');
 const label = 'app-label';
 
 function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
-  return <section className="space-y-3" aria-label={title}>
+  return <section className="app-detail-panel space-y-4" aria-label={title}>
     <div><h3 className="app-section-title text-slate-900">{title}</h3>{description && <p className="mt-0.5 text-xs text-slate-500">{description}</p>}</div>
     <div className="grid gap-4 sm:grid-cols-2">{children}</div>
   </section>;
@@ -46,7 +47,8 @@ export function CarrierForm({ slug, carrier, standardFee, unit, onClose, onSaved
   const [dot, setDot] = useState(saved.dot_number ?? '');
   const [mc, setMc] = useState(saved.mc_number ?? '');
   const [nsc, setNsc] = useState(saved.nsc_number ?? '');
-  const [fee, setFee] = useState(saved.fee_percent != null ? String(Number(saved.fee_percent)) : '');
+  // Required (2026-12-31). A carrier saved before then charges the company's old standard fee, which prefills here until edited.
+  const [fee, setFee] = useState(saved.fee_percent != null ? String(Number(saved.fee_percent)) : standardFee != null ? String(Number(standardFee)) : '');
   const [factoring, setFactoring] = useState(saved.factoring_company ?? '');
   const [factoringEmail, setFactoringEmail] = useState(saved.factoring_email ?? '');
   const [cost, setCost] = useState(perUnit(saved.cost_per_km, unit));
@@ -61,7 +63,7 @@ export function CarrierForm({ slug, carrier, standardFee, unit, onClose, onSaved
   const check = () => [
     !company.trim() && 'Enter the company name.',
     !/^\S+@\S+\.\S+$/.test(email.trim()) && 'Enter a valid email.',
-    fee.trim() && !(Number(fee) > 0 && Number(fee) <= 50 && /^\d{1,2}(\.\d{1,2})?$/.test(fee)) && 'Enter a dispatch fee between 0.01 % and 50 %, or leave it empty.',
+    dispatchFeeError(fee, true),
     factoringEmail.trim() && !/^\S+@\S+\.\S+$/.test(factoringEmail.trim()) && 'Enter a valid factoring email, or leave it empty.',
     lanes.some(lane => !lane.origin.trim() || !lane.destination.trim()) && 'Each lane needs a from and a to, or remove it.',
   ].filter((text): text is string => !!text);
@@ -78,7 +80,6 @@ export function CarrierForm({ slug, carrier, standardFee, unit, onClose, onSaved
     };
     const input = {
       name: company.trim(), kind: 'BUSINESS', company_name: company.trim(), email: email.trim().toLowerCase(), phone: phone.trim(),
-      discount: carrier?.discount ?? { kind: 'NONE', value: '0' },
       instructions: notes.trim(), email_updates: carrier?.email_updates ?? true, freight,
     } as ShipperInput;
     setSaving(true);
@@ -93,9 +94,9 @@ export function CarrierForm({ slug, carrier, standardFee, unit, onClose, onSaved
   const patchLane = (index: number, change: Partial<Lane>) => setLanes(rows => rows.map((row, at) => at === index ? { ...row, ...change } : row));
 
   return <Dialog size="form" onClose={onClose} label={carrier ? `Edit ${carrier.name}` : 'New carrier'}>
-    <DialogHeader onClose={onClose} title={carrier ? `Edit ${carrier.name}` : 'New carrier'} />
-    <div className="app-dialog-body space-y-7 overflow-y-auto p-6 text-sm">
-    <form id="carrier-form" noValidate className="space-y-7" onSubmit={event => { event.preventDefault(); void save(); }}>
+    <DialogHeader onClose={onClose} backLabel={carrier ? 'Back' : 'All carriers'} title={carrier ? `Edit ${carrier.name}` : 'New carrier'} />
+    <div className="app-dialog-body space-y-4 overflow-y-auto p-6 text-sm">
+    <form id="carrier-form" noValidate className="space-y-4" onSubmit={event => { event.preventDefault(); void save(); }}>
       <Section title="Carrier">
         <Input label="Company" className="sm:col-span-2" value={company} onChange={e => setCompany(e.target.value)} />
         <Input label="Full name" value={contact} onChange={e => setContact(e.target.value)} />
@@ -110,7 +111,7 @@ export function CarrierForm({ slug, carrier, standardFee, unit, onClose, onSaved
         <Input label="NSC or CVOR number" value={nsc} onChange={e => setNsc(e.target.value)} />
       </Section>
       <Section title="Fee and factoring">
-        <Input label="Dispatch fee (%)" inputMode="decimal" value={fee} onChange={e => setFee(decimal(e.target.value))} placeholder={standardFee ? `Standard ${Number(standardFee)} %` : ''} />
+        <Input label="Dispatch fee (%)" required inputMode="decimal" value={fee} onChange={e => setFee(decimal(e.target.value))} placeholder="8" />
         <div className="hidden sm:block" />
         <Input label="Factoring company" value={factoring} onChange={e => setFactoring(e.target.value)} />
         <Input label="Factoring email" type="email" value={factoringEmail} onChange={e => setFactoringEmail(e.target.value)} />
@@ -122,7 +123,7 @@ export function CarrierForm({ slug, carrier, standardFee, unit, onClose, onSaved
         <div className="sm:col-span-2 space-y-2" role="group" aria-label="Preferred lanes">
           <span className={label}>Preferred lanes</span>
           {lanes.length === 0 && null}
-          {lanes.map((lane, index) => <div key={index} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 p-3 sm:grid-cols-[1fr_1fr_7rem_auto]">
+          {lanes.map((lane, index) => <div key={index} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_7rem_auto]">
             <input aria-label={`Lane ${index + 1} from`} className="app-input" placeholder="From" value={lane.origin} onChange={e => patchLane(index, { origin: e.target.value })} />
             <input aria-label={`Lane ${index + 1} to`} className="app-input" placeholder="To" value={lane.destination} onChange={e => patchLane(index, { destination: e.target.value })} />
             <input aria-label={`Lane ${index + 1} lowest rate ${per}`} className="app-input" inputMode="decimal" placeholder={`$ ${per}`} value={lane.rate} onChange={e => patchLane(index, { rate: decimal(e.target.value) })} />

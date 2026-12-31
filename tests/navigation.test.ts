@@ -110,10 +110,7 @@ test('Integrations retains company scope and restores through Back, Forward and 
   render(React.createElement(Navigation)); await at('/other/integrations', 'integrations');
 });
 
-test('dispatcher chat is available in full and external TMS workspaces', async () => {
-  const { dispatcherPageAvailable } = await import('../src/lib/workspaceEntry');
+test('dispatcher chat has its own page path', async () => {
   assert.equal(pageForPath('/acme/chat'), 'messages');
   assert.equal(pathForPage('messages', '/acme/orders'), '/acme/chat');
-  assert.equal(dispatcherPageAvailable('messages', false), true);
-  assert.equal(dispatcherPageAvailable('messages', true), true);
 });

@@ -19,8 +19,6 @@ interface MonitorActionsProps {
   showNotificationPopover?: boolean;
   setShowNotificationPopover?: React.Dispatch<React.SetStateAction<boolean>>;
   onSelectJob?: (jobNumber: string) => void;
-  /** Intake notifications open the persistent review queue over the map. */
-  onOpenEmailDrafts?: () => void;
   jobs?: Job[];
   selectedOrderId?: string | null;
   selectedDriverId?: string | null;
@@ -36,7 +34,6 @@ export const MonitorActions: React.FC<MonitorActionsProps> = ({
   showNotificationPopover: externalShowNotification,
   setShowNotificationPopover: externalSetShowNotification,
   onSelectJob,
-  onOpenEmailDrafts,
   jobs = [],
   selectedOrderId,
   selectedDriverId
@@ -93,7 +90,6 @@ export const MonitorActions: React.FC<MonitorActionsProps> = ({
           const job = jobs.find(item => item.id === row.order_id);
           if (row.conversation_id) openDispatcherChat({ conversationId: row.conversation_id });
           else if (job) onSelectJob?.(job.jobNumber);
-          else if (/^(intake|mailbox|tms)\./.test(row.kind)) onOpenEmailDrafts?.();
           setIsNotificationOpen(false);
         }} />}
       </FloatingPanel>

@@ -385,23 +385,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/companies/{slug}/pricing/seed": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Seed */
-        post: operations["seed_api_v1_companies__slug__pricing_seed_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/companies/{slug}/catalog": {
         parameters: {
             query?: never;
@@ -409,81 +392,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Catalog */
+        /**
+         * Catalog
+         * @description The company's equipment: the platform list (copied in on read) plus older company types its trucks still use.
+         */
         get: operations["catalog_api_v1_companies__slug__catalog_get"];
         put?: never;
-        /** Create Catalog */
-        post: operations["create_catalog_api_v1_companies__slug__catalog_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/catalog/{identity}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit Catalog */
-        put: operations["edit_catalog_api_v1_companies__slug__catalog__identity__put"];
         post?: never;
-        /** Delete Catalog */
-        delete: operations["delete_catalog_api_v1_companies__slug__catalog__identity__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/rate-cards": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Rates */
-        get: operations["rates_api_v1_companies__slug__rate_cards_get"];
-        put?: never;
-        /** Create Rate */
-        post: operations["create_rate_api_v1_companies__slug__rate_cards_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/rate-cards/{identity}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Edit Rate */
-        put: operations["edit_rate_api_v1_companies__slug__rate_cards__identity__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/rate-cards/{identity}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Archive Rate */
-        post: operations["archive_rate_api_v1_companies__slug__rate_cards__identity__archive_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -835,6 +750,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{slug}/shippers/{identity}/documents/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Carrier Documents
+         * @description Ask the carrier to upload these documents in its portal: a notification, emailed too when it keeps email updates on.
+         */
+        post: operations["request_carrier_documents_api_v1_companies__slug__shippers__identity__documents_request_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{slug}/carrier-documents/{identity}/file": {
         parameters: {
             query?: never;
@@ -933,23 +868,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/companies/{slug}/booking-options": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Options */
-        get: operations["options_api_v1_companies__slug__booking_options_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/companies/{slug}/booking-drivers": {
         parameters: {
             query?: never;
@@ -964,75 +882,6 @@ export interface paths {
         get: operations["booking_drivers_api_v1_companies__slug__booking_drivers_get"];
         put?: never;
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/pricing/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Preview */
-        post: operations["preview_api_v1_companies__slug__pricing_preview_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/quotes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Quotes */
-        get: operations["list_quotes_api_v1_companies__slug__quotes_get"];
-        put?: never;
-        /** Quote */
-        post: operations["quote_api_v1_companies__slug__quotes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/quotes/{identity}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Quote */
-        get: operations["get_quote_api_v1_companies__slug__quotes__identity__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/quotes/{identity}/send": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Send Quote */
-        post: operations["send_quote_api_v1_companies__slug__quotes__identity__send_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1152,6 +1001,101 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{slug}/orders/{identity}/paper-files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Paper Files */
+        get: operations["list_paper_files_api_v1_companies__slug__orders__identity__paper_files_get"];
+        put?: never;
+        /**
+         * Upload Paper File
+         * @description Upload a load's rate con, BOL or POD (PDF, JPG or PNG, up to 5 MB): marks it received. The POD may send the carrier invoice.
+         */
+        post: operations["upload_paper_file_api_v1_companies__slug__orders__identity__paper_files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/orders/{identity}/paper-files/{paper}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paper File
+         * @description The paper file itself, shown inline in the browser.
+         */
+        get: operations["paper_file_api_v1_companies__slug__orders__identity__paper_files__paper__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/orders/{identity}/carrier-invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carrier Invoice */
+        get: operations["carrier_invoice_api_v1_companies__slug__orders__identity__carrier_invoice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/orders/{identity}/carrier-invoice/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Carrier Invoice Pdf */
+        get: operations["carrier_invoice_pdf_api_v1_companies__slug__orders__identity__carrier_invoice_pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/orders/{identity}/carrier-invoice/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Carrier Invoice
+         * @description Email the carrier's invoice with the load's papers to the broker or factoring company, from the company mailbox.
+         */
+        post: operations["send_carrier_invoice_api_v1_companies__slug__orders__identity__carrier_invoice_send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{slug}/fee-invoices": {
         parameters: {
             query?: never;
@@ -1167,7 +1111,7 @@ export interface paths {
         put?: never;
         /**
          * Send Fee Invoice
-         * @description Freeze a finished week's draft for one carrier as a sent invoice.
+         * @description Freeze a finished week's draft for one carrier as a sent invoice and email it, with its PDF, from the company mailbox.
          */
         post: operations["send_fee_invoice_api_v1_companies__slug__fee_invoices_post"];
         delete?: never;
@@ -1187,6 +1131,46 @@ export interface paths {
         put?: never;
         /** Mark Fee Invoice Paid */
         post: operations["mark_fee_invoice_paid_api_v1_companies__slug__fee_invoices__identity__paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/fee-invoices/{identity}/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Email Fee Invoice
+         * @description Email a sent invoice to the carrier again after its email failed.
+         */
+        post: operations["email_fee_invoice_api_v1_companies__slug__fee_invoices__identity__email_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/fee-invoices/{identity}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Invoice Pdf
+         * @description The invoice as the carrier receives it.
+         */
+        get: operations["fee_invoice_pdf_api_v1_companies__slug__fee_invoices__identity__pdf_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1275,26 +1259,6 @@ export interface paths {
         put?: never;
         /** Complete */
         post: operations["complete_api_v1_companies__slug__orders__identity__complete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/orders/{identity}/extra-time": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Extra Time
-         * @description Waive or charge one stop's Extra time on a completed Order.
-         */
-        post: operations["extra_time_api_v1_companies__slug__orders__identity__extra_time_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2255,6 +2219,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/equipment-types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Types */
+        get: operations["list_types_api_v1_platform_equipment_types_get"];
+        put?: never;
+        /** Create Type */
+        post: operations["create_type_api_v1_platform_equipment_types_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/equipment-types/{identity}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Edit Type */
+        put: operations["edit_type_api_v1_platform_equipment_types__identity__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/billing/plan": {
         parameters: {
             query?: never;
@@ -2666,226 +2665,6 @@ export interface paths {
         put?: never;
         /** Test Mailbox */
         post: operations["test_mailbox_api_v1_companies__slug__email_intake_mailbox_test_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Messages */
-        get: operations["messages_api_v1_companies__slug__email_intake_messages_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/import": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Import Orders
-         * @description Queue an uploaded CSV/XLSX of a Shipper's orders for the Order agent, as if the Shipper had emailed it.
-         *     Needs no connected mailbox; results and drafts appear in the email intake list.
-         */
-        post: operations["import_orders_api_v1_companies__slug__email_intake_import_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages/{identity}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Message */
-        get: operations["message_api_v1_companies__slug__email_intake_messages__identity__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/orders/{identity}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Order Message
-         * @description The email an order was created from, for the order's source link.
-         */
-        get: operations["order_message_api_v1_companies__slug__email_intake_orders__identity__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages/{identity}/discard": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Discard */
-        post: operations["discard_api_v1_companies__slug__email_intake_messages__identity__discard_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages/{identity}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retry
-         * @description Ask the Order agent to read the email again, for example after fixing the Shipper profile or AI settings.
-         */
-        post: operations["retry_api_v1_companies__slug__email_intake_messages__identity__retry_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages/{identity}/shipper": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Link Shipper
-         * @description The dispatcher vouches that the email is from this Shipper; the agent then reads it again on their behalf.
-         */
-        post: operations["link_shipper_api_v1_companies__slug__email_intake_messages__identity__shipper_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages/{identity}/order": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Create Order
-         * @description Dispatcher completes the draft; the Order is created through the normal booking service with source EMAIL.
-         */
-        post: operations["create_order_api_v1_companies__slug__email_intake_messages__identity__order_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages/{identity}/draft": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Save Draft */
-        put: operations["save_draft_api_v1_companies__slug__email_intake_messages__identity__draft_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/messages/{identity}/request-details": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Request Draft Details */
-        post: operations["request_draft_details_api_v1_companies__slug__email_intake_messages__identity__request_details_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/drafts/{identity}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Shipper Draft */
-        get: operations["shipper_draft_api_v1_companies__slug__email_intake_drafts__identity__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/email-intake/drafts/{identity}/submit": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Submit Shipper Draft */
-        post: operations["submit_shipper_draft_api_v1_companies__slug__email_intake_drafts__identity__submit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3374,183 +3153,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/companies/{slug}/integrations/tms": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tms */
-        get: operations["get_tms_api_v1_companies__slug__integrations_tms_get"];
-        /** Save Tms */
-        put: operations["save_tms_api_v1_companies__slug__integrations_tms_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/tms/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Test Tms
-         * @description Read the saved drivers endpoint with the saved credential. Nothing is imported.
-         */
-        post: operations["test_tms_api_v1_companies__slug__integrations_tms_test_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/tms/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Sync Fleet
-         * @description Import drivers and vehicles now with the saved connection; also runs on the sync interval.
-         */
-        post: operations["sync_fleet_api_v1_companies__slug__integrations_tms_sync_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/tms/inbox": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Inbox
-         * @description Received TMS orders, newest first; `open` lists only those needing review or that failed.
-         */
-        get: operations["list_inbox_api_v1_companies__slug__integrations_tms_inbox_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/tms/inbox/{identity}/retry": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Retry Inbox
-         * @description Process again after fixing the field map, catalogue or TMS data.
-         */
-        post: operations["retry_inbox_api_v1_companies__slug__integrations_tms_inbox__identity__retry_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/tms/inbox/{identity}/dismiss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Dismiss Inbox */
-        post: operations["dismiss_inbox_api_v1_companies__slug__integrations_tms_inbox__identity__dismiss_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/tms/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Receive Orders
-         * @description TMS webhook: HMAC-SHA256 of the raw body with the shared secret, hex, in `X-Signature`. Stored, then processed by the worker.
-         */
-        post: operations["receive_orders_api_v1_companies__slug__integrations_tms_events_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/webhooks": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Webhook */
-        get: operations["get_webhook_api_v1_companies__slug__integrations_webhooks_get"];
-        /**
-         * Save Webhook
-         * @description Signed order events for the company's own systems. The secret is required the first time and never returned.
-         */
-        put: operations["save_webhook_api_v1_companies__slug__integrations_webhooks_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/api-key": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Api Key */
-        get: operations["get_api_key_api_v1_companies__slug__integrations_api_key_get"];
-        put?: never;
-        /**
-         * Create Api Key
-         * @description Create the company's key, revoking any previous one. The key is returned once and stored only as a hash.
-         */
-        post: operations["create_api_key_api_v1_companies__slug__integrations_api_key_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/platform/agents/operational/issues": {
         parameters: {
             query?: never;
@@ -3721,23 +3323,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/companies/{slug}/integrations/connectors/{provider}/callback": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Callback */
-        get: operations["callback_api_v1_companies__slug__integrations_connectors__provider__callback_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/companies/{slug}/integrations/connectors/{provider}/sync": {
         parameters: {
             query?: never;
@@ -3766,40 +3351,6 @@ export interface paths {
         put?: never;
         /** Disconnect */
         post: operations["disconnect_api_v1_companies__slug__integrations_connectors__provider__disconnect_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{slug}/integrations/connectors/{provider}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Review */
-        get: operations["review_api_v1_companies__slug__integrations_connectors__provider__review_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/platform/integrations/providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Providers */
-        get: operations["providers_api_v1_platform_integrations_providers_get"];
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -4105,32 +3656,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** AccessorialSelection */
-        "AccessorialSelection-Input": {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Quantity
-             * @default 1
-             */
-            quantity: number | string;
-        };
-        /** AccessorialSelection */
-        "AccessorialSelection-Output": {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Quantity
-             * @default 1
-             */
-            quantity: string;
-        };
         /** AccountDeletion */
         AccountDeletion: {
             /**
@@ -4187,11 +3712,6 @@ export interface components {
              */
             role: "ADMIN" | "DISPATCHER" | "SHIPPER" | "DRIVER";
             organization: components["schemas"]["OrganizationView"] | null;
-            /**
-             * Tms Workspace
-             * @default false
-             */
-            tms_workspace: boolean;
             /** Driver Id */
             driver_id?: string | null;
             /** Shipper Id */
@@ -4222,30 +3742,6 @@ export interface components {
             latitude?: number | null;
             /** Longitude */
             longitude?: number | null;
-        };
-        /** Adjustment */
-        "Adjustment-Input": {
-            /** Amount */
-            amount: number | string;
-            /** Reason */
-            reason: string;
-            /**
-             * Taxable
-             * @default true
-             */
-            taxable: boolean;
-        };
-        /** Adjustment */
-        "Adjustment-Output": {
-            /** Amount */
-            amount: string;
-            /** Reason */
-            reason: string;
-            /**
-             * Taxable
-             * @default true
-             */
-            taxable: boolean;
         };
         /** AgentLogPage */
         AgentLogPage: {
@@ -4464,59 +3960,6 @@ export interface components {
             daily: components["schemas"]["DailyMetric"][];
             /** Rows */
             rows: components["schemas"]["AnalyticsRow"][];
-        };
-        /** ApiKeyCreated */
-        ApiKeyCreated: {
-            /** Configured */
-            configured: boolean;
-            /** Prefix */
-            prefix: string | null;
-            /** Created At */
-            created_at: string | null;
-            /** Last Used At */
-            last_used_at: string | null;
-            /** Key */
-            key: string;
-        };
-        /** ApiKeyView */
-        ApiKeyView: {
-            /** Configured */
-            configured: boolean;
-            /** Prefix */
-            prefix: string | null;
-            /** Created At */
-            created_at: string | null;
-            /** Last Used At */
-            last_used_at: string | null;
-        };
-        /** ApiWebhookInput */
-        ApiWebhookInput: {
-            /** Url */
-            url: string;
-            /** Secret */
-            secret?: string | null;
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /** Version */
-            version?: number | null;
-        };
-        /** ApiWebhookView */
-        ApiWebhookView: {
-            /** Url */
-            url: string;
-            /** Enabled */
-            enabled: boolean;
-            /** Secret Configured */
-            secret_configured: boolean;
-            /** Last Delivery At */
-            last_delivery_at: string | null;
-            /** Last Error */
-            last_error: string | null;
-            /** Version */
-            version: number;
         };
         /** ArrivalCommand */
         ArrivalCommand: {
@@ -4784,12 +4227,8 @@ export interface components {
             shipper_id?: string | null;
             /** Billing Shipper Id */
             billing_shipper_id?: string | null;
-            /** Rate Card Id */
-            rate_card_id?: string | null;
             /** Load Size */
             load_size?: ("FTL" | "LTL" | "SMALL_PARCEL") | null;
-            /** Service Id */
-            service_id?: string | null;
             /** Vehicle Type Id */
             vehicle_type_id?: string | null;
             /** Preferred Driver Id */
@@ -4803,14 +4242,10 @@ export interface components {
             stops: components["schemas"]["StopInput"][];
             /** Items */
             items: components["schemas"]["ItemInput-Input"][];
-            /** Accessorials */
-            accessorials?: components["schemas"]["AccessorialSelection-Input"][];
             /** Distance Km */
             distance_km?: number | string | null;
             /** Estimated Minutes */
             estimated_minutes?: number | null;
-            /** Adjustments */
-            adjustments?: components["schemas"]["Adjustment-Input"][];
             /**
              * Internal Notes
              * @default
@@ -4834,12 +4269,8 @@ export interface components {
             shipper_id?: string | null;
             /** Billing Shipper Id */
             billing_shipper_id?: string | null;
-            /** Rate Card Id */
-            rate_card_id?: string | null;
             /** Load Size */
             load_size?: ("FTL" | "LTL" | "SMALL_PARCEL") | null;
-            /** Service Id */
-            service_id?: string | null;
             /** Vehicle Type Id */
             vehicle_type_id?: string | null;
             /** Preferred Driver Id */
@@ -4853,14 +4284,10 @@ export interface components {
             stops: components["schemas"]["StopInput"][];
             /** Items */
             items: components["schemas"]["ItemInput-Output"][];
-            /** Accessorials */
-            accessorials?: components["schemas"]["AccessorialSelection-Output"][];
             /** Distance Km */
             distance_km?: string | null;
             /** Estimated Minutes */
             estimated_minutes?: number | null;
-            /** Adjustments */
-            adjustments?: components["schemas"]["Adjustment-Output"][];
             /**
              * Internal Notes
              * @default
@@ -4923,18 +4350,10 @@ export interface components {
             provincial_enabled: boolean;
             /** Provincial Percent */
             provincial_percent: string;
-            /** Fuel Enabled */
-            fuel_enabled: boolean;
-            /** Fuel Percent */
-            fuel_percent: string;
             /** Work Hours */
             work_hours: components["schemas"]["WorkDay"][];
             /** Holidays */
             holidays: components["schemas"]["Holiday"][];
-            /** Default Service Id */
-            default_service_id?: string | null;
-            /** Default Package Type Id */
-            default_package_type_id?: string | null;
             /** Dispatch Fee Percent */
             dispatch_fee_percent?: string | null;
         };
@@ -5145,7 +4564,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "DISPATCH_AGREEMENT" | "OPERATING_AUTHORITY" | "INSURANCE" | "TAX_FORM" | "FACTORING_NOA" | "VOID_CHEQUE" | "OTHER";
+            kind: "DISPATCH_AGREEMENT" | "OPERATING_AUTHORITY" | "INSURANCE" | "TAX_FORM" | "FACTORING_NOA" | "VOID_CHEQUE" | "POWER_OF_ATTORNEY" | "OTHER";
             /** File Name */
             file_name: string;
             /**
@@ -5157,6 +4576,24 @@ export interface components {
             content_base64: string;
             /** Expires On */
             expires_on?: string | null;
+        };
+        /** CarrierDocumentRequest */
+        CarrierDocumentRequest: {
+            /**
+             * Kinds
+             * @description The documents the carrier should upload.
+             */
+            kinds: ("DISPATCH_AGREEMENT" | "OPERATING_AUTHORITY" | "INSURANCE" | "TAX_FORM" | "FACTORING_NOA" | "VOID_CHEQUE" | "POWER_OF_ATTORNEY" | "OTHER")[];
+        };
+        /** CarrierDocumentRequested */
+        CarrierDocumentRequested: {
+            /** Requested */
+            requested: string[];
+            /**
+             * Emailed
+             * @description Also emailed: the company has a mailbox and the carrier keeps email updates on.
+             */
+            emailed: boolean;
         };
         /** CarrierDocumentView */
         CarrierDocumentView: {
@@ -5176,7 +4613,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "DISPATCH_AGREEMENT" | "OPERATING_AUTHORITY" | "INSURANCE" | "TAX_FORM" | "FACTORING_NOA" | "VOID_CHEQUE" | "OTHER";
+            kind: "DISPATCH_AGREEMENT" | "OPERATING_AUTHORITY" | "INSURANCE" | "TAX_FORM" | "FACTORING_NOA" | "VOID_CHEQUE" | "POWER_OF_ATTORNEY" | "OTHER";
             /** File Name */
             file_name: string;
             /** Media Type */
@@ -5190,6 +4627,41 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * CarrierInvoiceView
+         * @description The carrier's invoice to the broker, or to its factoring company, for one delivered load, and whether it went out.
+         */
+        CarrierInvoiceView: {
+            /** Number */
+            number: string;
+            /** Amount */
+            amount: string;
+            /** Broker Load */
+            broker_load: string;
+            /** Bill To */
+            bill_to: string;
+            /** Factoring Company */
+            factoring_company?: string | null;
+            /** Send To */
+            send_to: string;
+            /** Cc */
+            cc: string;
+            /** Attached */
+            attached: ("rate_con" | "bol" | "pod")[];
+            /** Blocker */
+            blocker?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NOT_READY" | "READY" | "QUEUED" | "SENT" | "FAILED";
+            /** Sent At */
+            sent_at?: string | null;
+            /** Error */
+            error?: string | null;
+            /** Automatic */
+            automatic: boolean;
         };
         /** CarrierLane */
         "CarrierLane-Input": {
@@ -5312,17 +4784,6 @@ export interface components {
             max_deadhead_km?: number | null;
             /** Lanes */
             lanes?: components["schemas"]["CarrierLane-Output"][];
-        };
-        /** CatalogCreate */
-        CatalogCreate: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "SERVICE" | "ACCESSORIAL" | "VEHICLE_TYPE" | "PACKAGE_TYPE";
-            /** Code */
-            code: string;
-            data: components["schemas"]["CatalogData-Input"];
         };
         /** CatalogData */
         "CatalogData-Input": {
@@ -5466,12 +4927,6 @@ export interface components {
              */
             load_sizes?: ("FTL" | "LTL")[];
         };
-        /** CatalogUpdate */
-        CatalogUpdate: {
-            /** Version */
-            version: number;
-            data: components["schemas"]["CatalogData-Input"];
-        };
         /** CatalogView */
         CatalogView: {
             /**
@@ -5493,6 +4948,12 @@ export interface components {
             /** Active */
             active: boolean;
             data: components["schemas"]["CatalogData-Output"];
+            /**
+             * Platform
+             * @description On the platform equipment list. Only these are offered for new trucks and loads; others are older company types kept for the trucks that use them.
+             * @default false
+             */
+            platform: boolean;
         };
         /** ChangeLine */
         ChangeLine: {
@@ -5667,11 +5128,6 @@ export interface components {
             name: string;
             /** Logo Url */
             logo_url: string;
-            /**
-             * Tms Workspace
-             * @default false
-             */
-            tms_workspace: boolean;
             /** Active */
             active: boolean;
             /**
@@ -5750,8 +5206,6 @@ export interface components {
             settings_version?: number | null;
             /** Active */
             active: boolean;
-            /** Tms Workspace */
-            tms_workspace?: boolean;
             dispatcher?: components["schemas"]["OverviewDispatcherUpdate"] | null;
         };
         /** CompanyOverviewView */
@@ -5953,11 +5407,6 @@ export interface components {
             name: string;
             /** Logo Url */
             logo_url: string;
-            /**
-             * Tms Workspace
-             * @default false
-             */
-            tms_workspace: boolean;
             /** Active */
             active: boolean;
             /**
@@ -6399,34 +5848,6 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** Discount */
-        "Discount-Input": {
-            /**
-             * Kind
-             * @default NONE
-             * @enum {string}
-             */
-            kind: "NONE" | "PERCENT" | "FIXED";
-            /**
-             * Value
-             * @default 0
-             */
-            value: number | string;
-        };
-        /** Discount */
-        "Discount-Output": {
-            /**
-             * Kind
-             * @default NONE
-             * @enum {string}
-             */
-            kind: "NONE" | "PERCENT" | "FIXED";
-            /**
-             * Value
-             * @default 0
-             */
-            value: string;
-        };
         /** DispatcherCreate */
         DispatcherCreate: {
             /** Login Id */
@@ -6510,288 +5931,6 @@ export interface components {
             last_login_at: string | null;
             /** Active Session Count */
             active_session_count: number;
-        };
-        /** DraftAddress */
-        DraftAddress: {
-            /**
-             * Text
-             * @default
-             */
-            text: string;
-            /**
-             * City
-             * @default
-             */
-            city: string;
-            /**
-             * Province
-             * @default
-             */
-            province: string;
-            /**
-             * Postal Code
-             * @default
-             */
-            postal_code: string;
-            /**
-             * Country
-             * @default CA
-             * @enum {string}
-             */
-            country: "CA" | "US";
-            /** Latitude */
-            latitude?: number | null;
-            /** Longitude */
-            longitude?: number | null;
-        };
-        /** DraftBooking */
-        DraftBooking: {
-            /** Load Size */
-            load_size?: ("FTL" | "LTL" | "SMALL_PARCEL") | null;
-            /** Service Id */
-            service_id?: string | null;
-            /** Vehicle Type Id */
-            vehicle_type_id?: string | null;
-            /** Preferred Driver Id */
-            preferred_driver_id?: string | null;
-            /** Scheduled At */
-            scheduled_at?: string | null;
-            /** Stops */
-            stops?: components["schemas"]["DraftStop"][];
-            /** Items */
-            items?: components["schemas"]["DraftItem-Input"][];
-            /** Accessorials */
-            accessorials?: components["schemas"]["AccessorialSelection-Input"][];
-            /**
-             * External Reference
-             * @default
-             */
-            external_reference: string;
-            /** Shipper Id */
-            shipper_id?: string | null;
-            /** Billing Shipper Id */
-            billing_shipper_id?: string | null;
-            /** Rate Card Id */
-            rate_card_id?: string | null;
-            /** Distance Km */
-            distance_km?: number | string | null;
-            /** Estimated Minutes */
-            estimated_minutes?: number | null;
-            /** Adjustments */
-            adjustments?: components["schemas"]["Adjustment-Input"][];
-            /**
-             * Internal Notes
-             * @default
-             */
-            internal_notes: string;
-            /** Imported Total */
-            imported_total?: number | string | null;
-            /** Imported Tax */
-            imported_tax?: number | string | null;
-        };
-        /** DraftItem */
-        "DraftItem-Input": {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Pickup Id */
-            pickup_id?: string | null;
-            /** Delivery Id */
-            delivery_id?: string | null;
-            /** Quantity */
-            quantity?: number | null;
-            /** Weight Kg */
-            weight_kg?: number | string | null;
-            /** Length Cm */
-            length_cm?: number | string | null;
-            /** Width Cm */
-            width_cm?: number | string | null;
-            /** Height Cm */
-            height_cm?: number | string | null;
-            /**
-             * Pallets
-             * @default 0
-             */
-            pallets: number;
-            /**
-             * Fragile
-             * @default false
-             */
-            fragile: boolean;
-            /**
-             * Dangerous Goods
-             * @default false
-             */
-            dangerous_goods: boolean;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * Package Type Id
-             * @description Company Package Type (Envelope, Parcel, Pallet, Oversized…). Describes the item; it does not change price.
-             */
-            package_type_id?: string | null;
-        };
-        /** DraftItem */
-        "DraftItem-Output": {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Pickup Id */
-            pickup_id?: string | null;
-            /** Delivery Id */
-            delivery_id?: string | null;
-            /** Quantity */
-            quantity?: number | null;
-            /** Weight Kg */
-            weight_kg?: string | null;
-            /** Length Cm */
-            length_cm?: string | null;
-            /** Width Cm */
-            width_cm?: string | null;
-            /** Height Cm */
-            height_cm?: string | null;
-            /**
-             * Pallets
-             * @default 0
-             */
-            pallets: number;
-            /**
-             * Fragile
-             * @default false
-             */
-            fragile: boolean;
-            /**
-             * Dangerous Goods
-             * @default false
-             */
-            dangerous_goods: boolean;
-            /**
-             * Description
-             * @default
-             */
-            description: string;
-            /**
-             * Package Type Id
-             * @description Company Package Type (Envelope, Parcel, Pallet, Oversized…). Describes the item; it does not change price.
-             */
-            package_type_id?: string | null;
-        };
-        /** DraftShipment */
-        "DraftShipment-Input": {
-            /** Load Size */
-            load_size?: ("FTL" | "LTL" | "SMALL_PARCEL") | null;
-            /** Service Id */
-            service_id?: string | null;
-            /** Vehicle Type Id */
-            vehicle_type_id?: string | null;
-            /** Preferred Driver Id */
-            preferred_driver_id?: string | null;
-            /** Scheduled At */
-            scheduled_at?: string | null;
-            /** Stops */
-            stops?: components["schemas"]["DraftStop"][];
-            /** Items */
-            items?: components["schemas"]["DraftItem-Input"][];
-            /** Accessorials */
-            accessorials?: components["schemas"]["AccessorialSelection-Input"][];
-            /**
-             * External Reference
-             * @default
-             */
-            external_reference: string;
-        };
-        /** DraftShipment */
-        "DraftShipment-Output": {
-            /** Load Size */
-            load_size?: ("FTL" | "LTL" | "SMALL_PARCEL") | null;
-            /** Service Id */
-            service_id?: string | null;
-            /** Vehicle Type Id */
-            vehicle_type_id?: string | null;
-            /** Preferred Driver Id */
-            preferred_driver_id?: string | null;
-            /** Scheduled At */
-            scheduled_at?: string | null;
-            /** Stops */
-            stops?: components["schemas"]["DraftStop"][];
-            /** Items */
-            items?: components["schemas"]["DraftItem-Output"][];
-            /** Accessorials */
-            accessorials?: components["schemas"]["AccessorialSelection-Output"][];
-            /**
-             * External Reference
-             * @default
-             */
-            external_reference: string;
-        };
-        /** DraftStop */
-        DraftStop: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "PICKUP" | "DROPOFF";
-            address?: components["schemas"]["DraftAddress"] | null;
-            /**
-             * Contact Name
-             * @default
-             */
-            contact_name: string;
-            /**
-             * Phone
-             * @default
-             */
-            phone: string;
-            /**
-             * Instructions
-             * @default
-             */
-            instructions: string;
-            /**
-             * Window Start
-             * @description A pickup's ready time; a drop-off's earliest delivery time.
-             */
-            window_start?: string | null;
-            /**
-             * Window End
-             * @description A drop-off's delivery deadline. A pickup has only a ready time: a sent value is ignored. A windowed service sets it from the pickup; Same-Day sets it to 17:00 company time on the pickup date (23:59 after a later pickup), a suggestion only.
-             */
-            window_end?: string | null;
-            /**
-             * Service Minutes
-             * @description Read-only: the company planned stop time for the load size; a sent value is ignored.
-             * @default 10
-             */
-            service_minutes: number;
-            /**
-             * Unattended Allowed
-             * @description Read-only: every drop-off may be left unattended with safe placement and a photo, a pickup never; a sent value is ignored.
-             * @default false
-             */
-            unattended_allowed: boolean;
-            /**
-             * Photo Required
-             * @default false
-             */
-            photo_required: boolean;
-            /**
-             * Liftgate
-             * @description A power liftgate is needed at this stop; a pickup adds the active LIFTGATE and a drop-off the LIFTGATE_DROPOFF Accessorial, each once per Order with its vehicle equipment.
-             * @default false
-             */
-            liftgate: boolean;
         };
         /** DriverActivityView */
         DriverActivityView: {
@@ -7248,6 +6387,42 @@ export interface components {
             /** Error Code */
             error_code: string | null;
         };
+        /** EquipmentTypeSave */
+        EquipmentTypeSave: {
+            /**
+             * Version
+             * @description Required when editing; omit when adding.
+             */
+            version?: number | null;
+            /**
+             * Active
+             * @default true
+             */
+            active: boolean;
+            data: components["schemas"]["CatalogData-Input"];
+        };
+        /** EquipmentTypeView */
+        EquipmentTypeView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /** Code */
+            code: string;
+            /** Position */
+            position: number;
+            /** Active */
+            active: boolean;
+            data: components["schemas"]["CatalogData-Output"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -7316,18 +6491,6 @@ export interface components {
             driver_number: string;
             /** Reason */
             reason: string;
-        };
-        /** ExtraTimeDecision */
-        ExtraTimeDecision: {
-            /** Version */
-            version: number;
-            /**
-             * Stop Id
-             * Format: uuid
-             */
-            stop_id: string;
-            /** Charge */
-            charge: boolean;
         };
         /** ExtraTimeStop */
         ExtraTimeStop: {
@@ -7473,15 +6636,10 @@ export interface components {
             due_on?: string | null;
             /** Paid At */
             paid_at?: string | null;
-        };
-        /** FleetSyncResult */
-        FleetSyncResult: {
-            drivers: components["schemas"]["SyncCounts"] | null;
-            vehicles: components["schemas"]["SyncCounts"] | null;
-            /** Issues */
-            issues: components["schemas"]["SyncIssue"][];
-            /** Error */
-            error: string | null;
+            /** Email Status */
+            email_status?: ("QUEUED" | "SENT" | "FAILED") | null;
+            /** Email Error */
+            email_error?: string | null;
         };
         /** Holiday */
         Holiday: {
@@ -7537,35 +6695,6 @@ export interface components {
             items: components["schemas"]["InboxItem"][];
             /** Next Cursor */
             next_cursor: string | null;
-        };
-        /** InboxView */
-        InboxView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** External Id */
-            external_id: string;
-            /** Received Via */
-            received_via: string;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** Status */
-            status: string;
-            /** Missing */
-            missing: string[];
-            /** Error Code */
-            error_code: string | null;
-            /** Order Id */
-            order_id: string | null;
-            /** Order Number */
-            order_number?: string | null;
-            /** Version */
-            version: number;
         };
         /** IncidentPage */
         IncidentPage: {
@@ -7644,166 +6773,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-        };
-        /** IntakeDetail */
-        IntakeDetail: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Version */
-            version: number;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** From Address */
-            from_address: string;
-            /** From Name */
-            from_name: string;
-            /** Subject */
-            subject: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "RECEIVED" | "ORDER_CREATED" | "NEEDS_REVIEW" | "UNKNOWN_SENDER" | "NOT_AN_ORDER" | "FAILED" | "DISCARDED";
-            /** Sender Verified */
-            sender_verified: boolean;
-            /** Shipper Id */
-            shipper_id: string | null;
-            /** Shipper Name */
-            shipper_name?: string | null;
-            /** Summary */
-            summary: string;
-            /** Missing */
-            missing: string[];
-            /** Order Id */
-            order_id: string | null;
-            /** Order Number */
-            order_number?: string | null;
-            /** Reply To Order Id */
-            reply_to_order_id?: string | null;
-            /** Reply Order Number */
-            reply_order_number?: string | null;
-            /** Reply Intent */
-            reply_intent?: string | null;
-            /** Error Code */
-            error_code: string | null;
-            /** Completion Requested At */
-            completion_requested_at?: string | null;
-            /** Completion Submitted At */
-            completion_submitted_at?: string | null;
-            /**
-             * Draft
-             * @description Booking body the Order agent built; incomplete values are null
-             */
-            draft: {
-                [key: string]: unknown;
-            } | null;
-            /** Body */
-            body: string;
-            /** Extraction */
-            extraction: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /**
-         * IntakeImport
-         * @description A CSV or XLSX of orders uploaded by the dispatcher for one Shipper; at most 4 MB decoded.
-         */
-        IntakeImport: {
-            /**
-             * Shipper Id
-             * Format: uuid
-             */
-            shipper_id: string;
-            /** Filename */
-            filename: string;
-            /** Content Base64 */
-            content_base64: string;
-        };
-        /** IntakeOrder */
-        IntakeOrder: {
-            /** Version */
-            version: number;
-            booking: components["schemas"]["Booking-Input"];
-        };
-        /** IntakeShipper */
-        IntakeShipper: {
-            /** Version */
-            version: number;
-            /**
-             * Shipper Id
-             * Format: uuid
-             */
-            shipper_id: string;
-        };
-        /** IntakeVersion */
-        IntakeVersion: {
-            /** Version */
-            version: number;
-        };
-        /** IntakeView */
-        IntakeView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Version */
-            version: number;
-            /**
-             * Received At
-             * Format: date-time
-             */
-            received_at: string;
-            /** From Address */
-            from_address: string;
-            /** From Name */
-            from_name: string;
-            /** Subject */
-            subject: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "RECEIVED" | "ORDER_CREATED" | "NEEDS_REVIEW" | "UNKNOWN_SENDER" | "NOT_AN_ORDER" | "FAILED" | "DISCARDED";
-            /** Sender Verified */
-            sender_verified: boolean;
-            /** Shipper Id */
-            shipper_id: string | null;
-            /** Shipper Name */
-            shipper_name?: string | null;
-            /** Summary */
-            summary: string;
-            /** Missing */
-            missing: string[];
-            /** Order Id */
-            order_id: string | null;
-            /** Order Number */
-            order_number?: string | null;
-            /** Reply To Order Id */
-            reply_to_order_id?: string | null;
-            /** Reply Order Number */
-            reply_order_number?: string | null;
-            /** Reply Intent */
-            reply_intent?: string | null;
-            /** Error Code */
-            error_code: string | null;
-            /** Completion Requested At */
-            completion_requested_at?: string | null;
-            /** Completion Submitted At */
-            completion_submitted_at?: string | null;
-            /**
-             * Draft
-             * @description Booking body the Order agent built; incomplete values are null
-             */
-            draft: {
-                [key: string]: unknown;
-            } | null;
         };
         /**
          * IssueInput
@@ -7913,11 +6882,6 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Package Type Id
-             * @description Company Package Type (Envelope, Parcel, Pallet, Oversized…). Describes the item; it does not change price.
-             */
-            package_type_id?: string | null;
         };
         /** ItemInput */
         "ItemInput-Output": {
@@ -7966,11 +6930,6 @@ export interface components {
              * @default
              */
             description: string;
-            /**
-             * Package Type Id
-             * @description Company Package Type (Envelope, Parcel, Pallet, Oversized…). Describes the item; it does not change price.
-             */
-            package_type_id?: string | null;
         };
         /**
          * LoadBroker
@@ -7994,6 +6953,52 @@ export interface components {
              * @default
              */
             email: string | "";
+        };
+        /**
+         * LoadPaperInput
+         * @description A load's rate con, BOL or POD file; uploading marks the paper received and replaces an earlier file of that kind.
+         */
+        LoadPaperInput: {
+            /** Version */
+            version: number;
+            /**
+             * Paper
+             * @enum {string}
+             */
+            paper: "rate_con" | "bol" | "pod";
+            /** File Name */
+            file_name: string;
+            /**
+             * Media Type
+             * @enum {string}
+             */
+            media_type: "application/pdf" | "image/png" | "image/jpeg";
+            /** Content Base64 */
+            content_base64: string;
+        };
+        /** LoadPaperView */
+        LoadPaperView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rate_con" | "bol" | "pod";
+            /** File Name */
+            file_name: string;
+            /** Media Type */
+            media_type: string;
+            /** Size */
+            size: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * LoadPapers
@@ -8645,11 +7650,6 @@ export interface components {
              * @default
              */
             address: string;
-            /**
-             * Tms Workspace
-             * @default false
-             */
-            tms_workspace: boolean;
             /** Admin Login */
             admin_login: string;
             /**
@@ -8995,17 +7995,6 @@ export interface components {
              */
             captured_at: string;
         };
-        /** ProviderView */
-        ProviderView: {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Initials */
-            initials: string;
-            /** Connected Dispatchers */
-            connected_dispatchers: number;
-        };
         /** PublicAssistantQuestion */
         PublicAssistantQuestion: {
             /** Message */
@@ -9089,254 +8078,6 @@ export interface components {
             created_at: string;
             /** Answered At */
             answered_at: string | null;
-        };
-        /** QuoteSend */
-        QuoteSend: {
-            /** Version */
-            version: number;
-            /**
-             * Recipient
-             * Format: email
-             */
-            recipient: string;
-        };
-        /** QuoteView */
-        QuoteView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Version */
-            version: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            facts: components["schemas"]["Booking-Output"];
-            pricing: components["schemas"]["PriceView"];
-        };
-        /** RateCreate */
-        RateCreate: {
-            /** Code */
-            code: string;
-            /**
-             * Is Default
-             * @default false
-             */
-            is_default: boolean;
-            data: components["schemas"]["RateData-Input"];
-        };
-        /** RateData */
-        "RateData-Input": {
-            /** Name */
-            name: string;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "BASE_PLUS_DISTANCE" | "FIXED" | "ZONE" | "HOURLY" | "IMPORTED";
-            /**
-             * Base Fee
-             * @default 20
-             */
-            base_fee: number | string;
-            /**
-             * Included Km
-             * @default 5
-             */
-            included_km: number | string;
-            /**
-             * Per Km
-             * @default 1.5
-             */
-            per_km: number | string;
-            /**
-             * Fixed Amount
-             * @default 55
-             */
-            fixed_amount: number | string;
-            /**
-             * Hourly Rate
-             * @default 85
-             */
-            hourly_rate: number | string;
-            /**
-             * Minimum Minutes
-             * @default 120
-             */
-            minimum_minutes: number;
-            /**
-             * Increment Minutes
-             * @default 30
-             */
-            increment_minutes: number;
-            /**
-             * Minimum Subtotal
-             * @default 0
-             */
-            minimum_subtotal: number | string;
-            /**
-             * Dimensional Divisor
-             * @default 5000
-             */
-            dimensional_divisor: number | string;
-            /** Zones */
-            zones?: components["schemas"]["Zone-Input"][];
-            /** Weight Bands */
-            weight_bands?: components["schemas"]["WeightBand-Input"][];
-            /**
-             * Apply Fuel
-             * @default true
-             */
-            apply_fuel: boolean;
-            /**
-             * Apply Service
-             * @default true
-             */
-            apply_service: boolean;
-            /**
-             * Apply Vehicle
-             * @default true
-             */
-            apply_vehicle: boolean;
-            /**
-             * Apply Accessorials
-             * @default true
-             */
-            apply_accessorials: boolean;
-            /**
-             * Load Size
-             * @description The one load size this card prices. Cards saved before this field read as LTL.
-             * @default LTL
-             * @enum {string}
-             */
-            load_size: "FTL" | "LTL" | "SMALL_PARCEL";
-        };
-        /** RateData */
-        "RateData-Output": {
-            /** Name */
-            name: string;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "BASE_PLUS_DISTANCE" | "FIXED" | "ZONE" | "HOURLY" | "IMPORTED";
-            /**
-             * Base Fee
-             * @default 20
-             */
-            base_fee: string;
-            /**
-             * Included Km
-             * @default 5
-             */
-            included_km: string;
-            /**
-             * Per Km
-             * @default 1.5
-             */
-            per_km: string;
-            /**
-             * Fixed Amount
-             * @default 55
-             */
-            fixed_amount: string;
-            /**
-             * Hourly Rate
-             * @default 85
-             */
-            hourly_rate: string;
-            /**
-             * Minimum Minutes
-             * @default 120
-             */
-            minimum_minutes: number;
-            /**
-             * Increment Minutes
-             * @default 30
-             */
-            increment_minutes: number;
-            /**
-             * Minimum Subtotal
-             * @default 0
-             */
-            minimum_subtotal: string;
-            /**
-             * Dimensional Divisor
-             * @default 5000
-             */
-            dimensional_divisor: string;
-            /** Zones */
-            zones?: components["schemas"]["Zone-Output"][];
-            /** Weight Bands */
-            weight_bands?: components["schemas"]["WeightBand-Output"][];
-            /**
-             * Apply Fuel
-             * @default true
-             */
-            apply_fuel: boolean;
-            /**
-             * Apply Service
-             * @default true
-             */
-            apply_service: boolean;
-            /**
-             * Apply Vehicle
-             * @default true
-             */
-            apply_vehicle: boolean;
-            /**
-             * Apply Accessorials
-             * @default true
-             */
-            apply_accessorials: boolean;
-            /**
-             * Load Size
-             * @description The one load size this card prices. Cards saved before this field read as LTL.
-             * @default LTL
-             * @enum {string}
-             */
-            load_size: "FTL" | "LTL" | "SMALL_PARCEL";
-        };
-        /** RateUpdate */
-        RateUpdate: {
-            /** Version */
-            version: number;
-            /**
-             * Is Default
-             * @default false
-             */
-            is_default: boolean;
-            /**
-             * Active
-             * @default true
-             */
-            active: boolean;
-            data: components["schemas"]["RateData-Input"];
-        };
-        /** RateView */
-        RateView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Version */
-            version: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Code */
-            code: string;
-            /** Active */
-            active: boolean;
-            /** Is Default */
-            is_default: boolean;
-            data: components["schemas"]["RateData-Output"];
         };
         /** ReadAllView */
         ReadAllView: {
@@ -9442,22 +8183,6 @@ export interface components {
             annualized_revenue: string;
             /** Active Subscriptions */
             active_subscriptions: number;
-        };
-        /** ReviewItem */
-        ReviewItem: {
-            /** Kind */
-            kind: string;
-            /** Id */
-            id: string;
-            /** Reference */
-            reference: string;
-            /** Reasons */
-            reasons: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
         };
         /**
          * RoadPathView
@@ -9606,12 +8331,6 @@ export interface components {
             };
             stop: components["schemas"]["StopInput"];
         };
-        /** SaveEmailDraft */
-        SaveEmailDraft: {
-            /** Version */
-            version: number;
-            draft: components["schemas"]["DraftBooking"];
-        };
         /** SessionRevocation */
         SessionRevocation: {
             /** Revoked */
@@ -9624,11 +8343,6 @@ export interface components {
              * @default Dispatra Logistics
              */
             company_name: string;
-            /**
-             * Tms Workspace
-             * @default false
-             */
-            tms_workspace: boolean;
             /**
              * Contact Name
              * @default
@@ -9705,26 +8419,6 @@ export interface components {
              * @default 0
              */
             provincial_percent: number | string;
-            /**
-             * Fuel Enabled
-             * @default true
-             */
-            fuel_enabled: boolean;
-            /**
-             * Fuel Percent
-             * @default 28.5
-             */
-            fuel_percent: number | string;
-            /**
-             * Extra Time Minutes
-             * @default 30
-             */
-            extra_time_minutes: number;
-            /**
-             * Extra Time Amount
-             * @default 50
-             */
-            extra_time_amount: number | string;
             /** Stop Reasons */
             stop_reasons?: components["schemas"]["ReasonPolicy"][];
             /**
@@ -9753,11 +8447,6 @@ export interface components {
              */
             maximum_active_orders: number;
             /**
-             * Quote Validity Days
-             * @default 14
-             */
-            quote_validity_days: number;
-            /**
              * Dispatch Mode
              * @default MANUAL
              * @enum {string}
@@ -9772,10 +8461,6 @@ export interface components {
             work_hours?: components["schemas"]["WorkDay"][];
             /** Holidays */
             holidays?: components["schemas"]["Holiday"][];
-            /** Default Service Id */
-            default_service_id?: string | null;
-            /** Default Package Type Id */
-            default_package_type_id?: string | null;
             /** Dispatch Fee Percent */
             dispatch_fee_percent?: number | string | null;
             /**
@@ -9789,6 +8474,18 @@ export interface components {
              * @default 7
              */
             invoice_due_days: number;
+            /**
+             * Carrier Invoice Auto Send
+             * @description On: once a load's POD file is uploaded, the carrier's invoice goes to the broker or factoring company with the papers. Off: the dispatcher reviews and sends it.
+             * @default false
+             */
+            carrier_invoice_auto_send: boolean;
+            /**
+             * Fee Invoice Auto Send
+             * @description On: each finished week's fee invoice goes to the carrier the day after the week ends. Off: finished weeks wait as drafts for the dispatcher to review and send.
+             * @default false
+             */
+            fee_invoice_auto_send: boolean;
         };
         /** SettingsData */
         "SettingsData-Output": {
@@ -9797,11 +8494,6 @@ export interface components {
              * @default Dispatra Logistics
              */
             company_name: string;
-            /**
-             * Tms Workspace
-             * @default false
-             */
-            tms_workspace: boolean;
             /**
              * Contact Name
              * @default
@@ -9878,26 +8570,6 @@ export interface components {
              * @default 0
              */
             provincial_percent: string;
-            /**
-             * Fuel Enabled
-             * @default true
-             */
-            fuel_enabled: boolean;
-            /**
-             * Fuel Percent
-             * @default 28.5
-             */
-            fuel_percent: string;
-            /**
-             * Extra Time Minutes
-             * @default 30
-             */
-            extra_time_minutes: number;
-            /**
-             * Extra Time Amount
-             * @default 50
-             */
-            extra_time_amount: string;
             /** Stop Reasons */
             stop_reasons?: components["schemas"]["ReasonPolicy"][];
             /**
@@ -9926,11 +8598,6 @@ export interface components {
              */
             maximum_active_orders: number;
             /**
-             * Quote Validity Days
-             * @default 14
-             */
-            quote_validity_days: number;
-            /**
              * Dispatch Mode
              * @default MANUAL
              * @enum {string}
@@ -9945,10 +8612,6 @@ export interface components {
             work_hours?: components["schemas"]["WorkDay"][];
             /** Holidays */
             holidays?: components["schemas"]["Holiday"][];
-            /** Default Service Id */
-            default_service_id?: string | null;
-            /** Default Package Type Id */
-            default_package_type_id?: string | null;
             /** Dispatch Fee Percent */
             dispatch_fee_percent?: string | null;
             /**
@@ -9962,6 +8625,18 @@ export interface components {
              * @default 7
              */
             invoice_due_days: number;
+            /**
+             * Carrier Invoice Auto Send
+             * @description On: once a load's POD file is uploaded, the carrier's invoice goes to the broker or factoring company with the papers. Off: the dispatcher reviews and sends it.
+             * @default false
+             */
+            carrier_invoice_auto_send: boolean;
+            /**
+             * Fee Invoice Auto Send
+             * @description On: each finished week's fee invoice goes to the carrier the day after the week ends. Off: finished weeks wait as drafts for the dispatcher to review and send.
+             * @default false
+             */
+            fee_invoice_auto_send: boolean;
         };
         /** SettingsUpdate */
         SettingsUpdate: {
@@ -10010,16 +8685,8 @@ export interface components {
              */
             phone: string;
             warehouse?: components["schemas"]["Address"] | null;
-            /** Rate Card Id */
-            rate_card_id?: string | null;
-            /**
-             * Rate Card Ids
-             * @description Attached Rate Cards, at most one per load size.
-             */
-            rate_card_ids?: string[] | null;
             /** Assigned Driver Id */
             assigned_driver_id?: string | null;
-            discount?: components["schemas"]["Discount-Input"];
             /**
              * Instructions
              * @default
@@ -10032,19 +8699,6 @@ export interface components {
             email_updates: boolean;
             /** @description Freight desk carrier profile; omit to keep the saved one. */
             freight?: components["schemas"]["CarrierProfile-Input"] | null;
-        };
-        /** ShipperDraftView */
-        ShipperDraftView: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Version */
-            version: number;
-            draft: components["schemas"]["DraftShipment-Output"];
-            /** Submitted At */
-            submitted_at: string | null;
         };
         /** ShipperProfileUpdate */
         ShipperProfileUpdate: {
@@ -10106,24 +8760,10 @@ export interface components {
             /** Phone */
             phone: string;
             warehouse?: components["schemas"]["Address"] | null;
-            /** Rate Card Id */
-            rate_card_id: string | null;
-            /** Rate Card Name */
-            rate_card_name?: string | null;
-            /** Rate Card Ids */
-            rate_card_ids?: string[];
-            /** Rate Card Names */
-            rate_card_names?: string[];
-            /**
-             * Rate Card Load Sizes
-             * @description Load size of each attached card, in the same order; the first is the default card's, which new Orders start with.
-             */
-            rate_card_load_sizes?: ("FTL" | "LTL" | "SMALL_PARCEL")[];
             /** Assigned Driver Id */
             assigned_driver_id?: string | null;
             /** Assigned Driver Name */
             assigned_driver_name?: string | null;
-            discount: components["schemas"]["Discount-Output"];
             /** Instructions */
             instructions: string;
             /**
@@ -10240,12 +8880,6 @@ export interface components {
              */
             liftgate: boolean;
         };
-        /** SubmitShipperDraft */
-        SubmitShipperDraft: {
-            /** Version */
-            version: number;
-            draft: components["schemas"]["DraftShipment-Input"];
-        };
         /**
          * SubscriptionEnrollmentRequest
          * @description Explicit recurring authorization for the company's existing saved card.
@@ -10330,28 +8964,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-        };
-        /** SyncCounts */
-        SyncCounts: {
-            /** Created */
-            created: number;
-            /** Updated */
-            updated: number;
-            /** Unchanged */
-            unchanged: number;
-            /** Skipped */
-            skipped: number;
-            /** Archived */
-            archived: number;
-        };
-        /** SyncIssue */
-        SyncIssue: {
-            /** Kind */
-            kind: string;
-            /** Id */
-            id: string;
-            /** Reason */
-            reason: string;
         };
         /** SyncView */
         SyncView: {
@@ -10483,141 +9095,6 @@ export interface components {
              * @enum {string}
              */
             location_permission: "GRANTED" | "DENIED" | "UNKNOWN";
-        };
-        /** TmsCheckResult */
-        TmsCheckResult: {
-            /** Ok */
-            ok: boolean;
-            /** Message */
-            message: string;
-        };
-        /**
-         * TmsInput
-         * @description `credential` is required the first time and `webhook_secret` the first time webhooks are used; omit either to keep the saved value.
-         */
-        TmsInput: {
-            /**
-             * Enabled
-             * @default true
-             */
-            enabled: boolean;
-            /** Base Url */
-            base_url: string;
-            /**
-             * Auth Type
-             * @default api_key
-             * @enum {string}
-             */
-            auth_type: "api_key" | "bearer";
-            /** Credential */
-            credential?: string | null;
-            /**
-             * Drivers Endpoint
-             * @default /drivers
-             */
-            drivers_endpoint: string;
-            /**
-             * Vehicles Endpoint
-             * @default /vehicles
-             */
-            vehicles_endpoint: string;
-            /**
-             * Fleet Sync Minutes
-             * @default 60
-             * @enum {integer}
-             */
-            fleet_sync_minutes: 15 | 60 | 360 | 1440;
-            /**
-             * Sync Method
-             * @default webhook
-             * @enum {string}
-             */
-            sync_method: "webhook" | "polling";
-            /** Webhook Secret */
-            webhook_secret?: string | null;
-            /**
-             * Orders Endpoint
-             * @default /orders
-             */
-            orders_endpoint: string;
-            /**
-             * Poll Interval Minutes
-             * @default 5
-             * @enum {integer}
-             */
-            poll_interval_minutes: 1 | 5 | 15;
-            /**
-             * Status Endpoint
-             * @default /orders/{id}/status
-             */
-            status_endpoint: string;
-            /** Field Maps */
-            field_maps?: {
-                [key: string]: {
-                    [key: string]: string;
-                };
-            };
-            /** Version */
-            version?: number | null;
-        };
-        /** TmsView */
-        TmsView: {
-            /** Enabled */
-            enabled: boolean;
-            /** Base Url */
-            base_url: string;
-            /** Auth Type */
-            auth_type: string;
-            /** Drivers Endpoint */
-            drivers_endpoint: string;
-            /** Vehicles Endpoint */
-            vehicles_endpoint: string;
-            /** Fleet Sync Minutes */
-            fleet_sync_minutes: number;
-            /** Sync Method */
-            sync_method: string;
-            /** Orders Endpoint */
-            orders_endpoint: string;
-            /** Poll Interval Minutes */
-            poll_interval_minutes: number;
-            /** Status Endpoint */
-            status_endpoint: string;
-            /** Field Maps */
-            field_maps: {
-                [key: string]: {
-                    [key: string]: string;
-                };
-            };
-            /**
-             * Credential Configured
-             * @default true
-             */
-            credential_configured: boolean;
-            /**
-             * Webhook Secret Configured
-             * @default false
-             */
-            webhook_secret_configured: boolean;
-            /** Missing Fields */
-            missing_fields?: {
-                [key: string]: string[];
-            };
-            /** Last Fleet Sync At */
-            last_fleet_sync_at: string | null;
-            /** Last Fleet Result */
-            last_fleet_result: {
-                [key: string]: unknown;
-            } | null;
-            /** Last Order Poll At */
-            last_order_poll_at: string | null;
-            /** Last Error */
-            last_error: string | null;
-            /** Last Status At */
-            last_status_at?: string | null;
-            /** Last Status Error */
-            last_status_error?: string | null;
-            /** Version */
-            version: number;
         };
         /** TrackingDriver */
         TrackingDriver: {
@@ -10799,11 +9276,6 @@ export interface components {
              * @default
              */
             address: string;
-            /**
-             * Tms Workspace
-             * @default false
-             */
-            tms_workspace: boolean;
             /** Password */
             password: string;
         };
@@ -11083,35 +9555,6 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** WebhookReceipt */
-        WebhookReceipt: {
-            /** Accepted */
-            accepted: number;
-            /** Rejected */
-            rejected: number;
-        };
-        /** WeightBand */
-        "WeightBand-Input": {
-            /** From Kg */
-            from_kg: number | string;
-            /** To Kg */
-            to_kg: number | string;
-            /** Prices */
-            prices: {
-                [key: string]: number | string;
-            };
-        };
-        /** WeightBand */
-        "WeightBand-Output": {
-            /** From Kg */
-            from_kg: string;
-            /** To Kg */
-            to_kg: string;
-            /** Prices */
-            prices: {
-                [key: string]: string;
-            };
-        };
         /**
          * WorkDay
          * @description One weekday of company work hours, in the company time zone; same-day hours only, 23:59 meaning end of day.
@@ -11148,24 +9591,6 @@ export interface components {
              */
             kind: "CHAT" | "BRIEFING";
             context?: components["schemas"]["AssistantContext"] | null;
-        };
-        /** Zone */
-        "Zone-Input": {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Postal Codes */
-            postal_codes: string[];
-        };
-        /** Zone */
-        "Zone-Output": {
-            /** Id */
-            id: string;
-            /** Name */
-            name: string;
-            /** Postal Codes */
-            postal_codes: string[];
         };
     };
     responses: never;
@@ -13660,104 +12085,6 @@ export interface operations {
             };
         };
     };
-    seed_api_v1_companies__slug__pricing_seed_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: number;
-                    };
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     catalog_api_v1_companies__slug__catalog_get: {
         parameters: {
             query?: {
@@ -13779,711 +12106,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CatalogView"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    create_catalog_api_v1_companies__slug__catalog_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    edit_catalog_api_v1_companies__slug__catalog__identity__put: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CatalogUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    delete_catalog_api_v1_companies__slug__catalog__identity__delete: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Version"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    rates_api_v1_companies__slug__rate_cards_get: {
-        parameters: {
-            query?: {
-                after?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RateView"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    create_rate_api_v1_companies__slug__rate_cards_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RateCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RateView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    edit_rate_api_v1_companies__slug__rate_cards__identity__put: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RateUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RateView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    archive_rate_api_v1_companies__slug__rate_cards__identity__archive_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Version"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: string | number;
-                    };
                 };
             };
             /** @description Bad Request */
@@ -17428,6 +15050,107 @@ export interface operations {
             };
         };
     };
+    request_carrier_documents_api_v1_companies__slug__shippers__identity__documents_request_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CarrierDocumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierDocumentRequested"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     carrier_document_file_api_v1_companies__slug__carrier_documents__identity__file_get: {
         parameters: {
             query?: never;
@@ -18009,100 +15732,6 @@ export interface operations {
             };
         };
     };
-    options_api_v1_companies__slug__booking_options_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CatalogView"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     booking_drivers_api_v1_companies__slug__booking_drivers_get: {
         parameters: {
             query?: never;
@@ -18121,497 +15750,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingDriverView"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    preview_api_v1_companies__slug__pricing_preview_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Booking-Input"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PriceView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    list_quotes_api_v1_companies__slug__quotes_get: {
-        parameters: {
-            query?: {
-                after?: string | null;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QuoteView"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    quote_api_v1_companies__slug__quotes_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Booking-Input"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QuoteView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_quote_api_v1_companies__slug__quotes__identity__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["QuoteView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    send_quote_api_v1_companies__slug__quotes__identity__send_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["QuoteSend"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmailDeliveryView"];
                 };
             };
             /** @description Bad Request */
@@ -19474,6 +16612,585 @@ export interface operations {
             };
         };
     };
+    list_paper_files_api_v1_companies__slug__orders__identity__paper_files_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadPaperView"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    upload_paper_file_api_v1_companies__slug__orders__identity__paper_files_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoadPaperInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    paper_file_api_v1_companies__slug__orders__identity__paper_files__paper__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                identity: string;
+                paper: "rate_con" | "bol" | "pod";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    carrier_invoice_api_v1_companies__slug__orders__identity__carrier_invoice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierInvoiceView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    carrier_invoice_pdf_api_v1_companies__slug__orders__identity__carrier_invoice_pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    send_carrier_invoice_api_v1_companies__slug__orders__identity__carrier_invoice_send_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarrierInvoiceView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     list_fee_invoices_api_v1_companies__slug__fee_invoices_get: {
         parameters: {
             query?: never;
@@ -19693,6 +17410,202 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeeInvoiceView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    email_fee_invoice_api_v1_companies__slug__fee_invoices__identity__email_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Version"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeeInvoiceView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    fee_invoice_pdf_api_v1_companies__slug__fee_invoices__identity__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Bad Request */
@@ -20190,107 +18103,6 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["OrderCompletion"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    extra_time_api_v1_companies__slug__orders__identity__extra_time_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ExtraTimeDecision"];
             };
         };
         responses: {
@@ -26169,6 +23981,296 @@ export interface operations {
             };
         };
     };
+    list_types_api_v1_platform_equipment_types_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentTypeView"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    create_type_api_v1_platform_equipment_types_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentTypeSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentTypeView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    edit_type_api_v1_platform_equipment_types__identity__put: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": string;
+            };
+            path: {
+                identity: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentTypeSave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EquipmentTypeView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
     get_plan_api_v1_platform_billing_plan_get: {
         parameters: {
             query?: never;
@@ -28693,1195 +26795,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailboxCheckResult"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    messages_api_v1_companies__slug__email_intake_messages_get: {
-        parameters: {
-            query?: {
-                status?: ("RECEIVED" | "ORDER_CREATED" | "NEEDS_REVIEW" | "UNKNOWN_SENDER" | "NOT_AN_ORDER" | "FAILED" | "DISCARDED")[] | null;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeView"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    import_orders_api_v1_companies__slug__email_intake_import_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IntakeImport"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    message_api_v1_companies__slug__email_intake_messages__identity__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeDetail"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    order_message_api_v1_companies__slug__email_intake_orders__identity__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeDetail"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    discard_api_v1_companies__slug__email_intake_messages__identity__discard_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IntakeVersion"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    retry_api_v1_companies__slug__email_intake_messages__identity__retry_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IntakeVersion"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    link_shipper_api_v1_companies__slug__email_intake_messages__identity__shipper_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IntakeShipper"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    create_order_api_v1_companies__slug__email_intake_messages__identity__order_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IntakeOrder"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OrderView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    save_draft_api_v1_companies__slug__email_intake_messages__identity__draft_put: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SaveEmailDraft"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IntakeDetail"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    request_draft_details_api_v1_companies__slug__email_intake_messages__identity__request_details_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IntakeVersion"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EmailDeliveryView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    shipper_draft_api_v1_companies__slug__email_intake_drafts__identity__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShipperDraftView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    submit_shipper_draft_api_v1_companies__slug__email_intake_drafts__identity__submit_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SubmitShipperDraft"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ShipperDraftView"];
                 };
             };
             /** @description Bad Request */
@@ -32674,1159 +29587,6 @@ export interface operations {
             };
         };
     };
-    get_tms_api_v1_companies__slug__integrations_tms_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TmsView"] | null;
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    save_tms_api_v1_companies__slug__integrations_tms_put: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TmsInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TmsView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    test_tms_api_v1_companies__slug__integrations_tms_test_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TmsCheckResult"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    sync_fleet_api_v1_companies__slug__integrations_tms_sync_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FleetSyncResult"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    list_inbox_api_v1_companies__slug__integrations_tms_inbox_get: {
-        parameters: {
-            query?: {
-                status?: "open" | "all";
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxView"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    retry_inbox_api_v1_companies__slug__integrations_tms_inbox__identity__retry_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    dismiss_inbox_api_v1_companies__slug__integrations_tms_inbox__identity__dismiss_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-                identity: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InboxView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    receive_orders_api_v1_companies__slug__integrations_tms_events_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-Signature"?: string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookReceipt"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_webhook_api_v1_companies__slug__integrations_webhooks_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiWebhookView"] | null;
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    save_webhook_api_v1_companies__slug__integrations_webhooks_put: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ApiWebhookInput"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiWebhookView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    get_api_key_api_v1_companies__slug__integrations_api_key_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiKeyView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    create_api_key_api_v1_companies__slug__integrations_api_key_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
-            path: {
-                slug: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiKeyCreated"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     owner_issues_api_v1_platform_agents_operational_issues_get: {
         parameters: {
             query?: {
@@ -34805,103 +30565,6 @@ export interface operations {
             };
         };
     };
-    callback_api_v1_companies__slug__integrations_connectors__provider__callback_get: {
-        parameters: {
-            query: {
-                state: string;
-                code?: string;
-                error?: string;
-            };
-            header?: never;
-            path: {
-                slug: string;
-                provider: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            307: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
     sync_api_v1_companies__slug__integrations_connectors__provider__sync_post: {
         parameters: {
             query?: never;
@@ -35028,193 +30691,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConnectorView"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    review_api_v1_companies__slug__integrations_connectors__provider__review_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                slug: string;
-                provider: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewItem"][];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Too Many Requests */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorEnvelope"];
-                };
-            };
-        };
-    };
-    providers_api_v1_platform_integrations_providers_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProviderView"][];
                 };
             };
             /** @description Bad Request */

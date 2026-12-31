@@ -59,7 +59,6 @@
 .briefing-counts dd::before { content: ''; flex-shrink: 0; width: 6px; height: 6px; border-radius: 999px; }
 .briefing-guidance { display: grid; padding: 2px 12px; border-radius: 14px; background: #fafafa; }
 .briefing-guidance > li { display: flex; align-items: flex-start; gap: 9px; padding: 9px 0; font-size: 12px; line-height: 18px; }
-.briefing-guidance > li + li { border-top: 1px solid rgb(15 23 42 / 6%); }
 .briefing-guidance svg { margin-top: 1.5px; }
 .briefing-dispatch { color: #334155; }
 @media (max-width: 380px) {

@@ -1,5 +1,7 @@
 # Shared UI patterns
 
+Overview of tokens and tones: [`DESIGN.md`](../../../DESIGN.md).
+
 Use these components for operational pages and authenticated portals. Keep business logic and API/store access in their callers.
 
 | Need | Component | Behavior |
@@ -18,6 +20,8 @@ Use these components for operational pages and authenticated portals. Keep busin
 | Monitor summary trigger | `MetricTrigger` | Consistent count/icon/label layout and borderless expanded/focus states |
 | Date/time input | `DatePicker`, `TimePicker`, `DateTimePicker` | Shared calendar and popover primitives |
 | Confirmation | `confirmDialog` | Accessible app dialog; do not use browser confirmation prompts |
+| Status chip | `StatusBadge` | One pill shape with `neutral`/`success`/`warning`/`danger`/`info` tones from the theme status tokens and an optional dot; `OrderStatusBadge` maps Order lifecycle onto it |
+| Empty or loading line | `app-empty` | Centered muted placeholder; add `app-empty-lg` for page-level lists |
 
 Use `DropdownMenu` for command menus with side-opening submenus, and `FloatingPanel` for mixed controls or rich content, rather than positioning menus inside overflow containers or adding page-specific document event listeners. Leave `focusOnOpen` enabled for command menus; searchable panels may set `autoFocusSelector="input"`. `Select` intentionally retains focus on its combobox for active-option announcements. Triggers must forward their props and ref to a native button. The Monitor's Ask Dispatra input uses an inline expanding container so its focused composer stays mounted while the conversation appears above it; it does not use a popover trigger. Ordinary panels keep the defaults.
 

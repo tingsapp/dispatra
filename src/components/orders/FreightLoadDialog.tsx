@@ -75,8 +75,8 @@ export function FreightLoadDialog({ slug, timeZone, carriers, vehicleTypes, know
     });
     const item = facts?.items[0];
     const booking = {
-      ...(facts ?? { accessorials: [], adjustments: [] }),
-      shipper_id: carrierId, billing_shipper_id: carrierId, load_size: 'FTL', rate_card_id: null, service_id: null, vehicle_type_id: equipmentId,
+      ...(facts ?? {}),
+      shipper_id: carrierId, billing_shipper_id: carrierId, load_size: 'FTL', vehicle_type_id: equipmentId,
       scheduled_at: bookingInstant(pickupAt, timeZone),
       stops: [stop(pickupId, 'PICKUP', pickup, pickupStop), stop(dropId, 'DROPOFF', drop, dropStop)],
       items: [{ ...(item ?? {}), id: item?.id ?? crypto.randomUUID(), pickup_id: pickupId, delivery_id: dropId, quantity: 1,
@@ -93,10 +93,11 @@ export function FreightLoadDialog({ slug, timeZone, carriers, vehicleTypes, know
     } finally { setSaving(false); }
   };
 
-  return <Dialog onClose={onClose} size="lg" label={job ? `Edit load ${job.jobNumber}` : 'New load'}>
-    <DialogHeader onClose={onClose} title={job ? `Edit load ${job.jobNumber}` : 'New load'} description="Copy the details from the broker's rate con. The load is billed at the agreed rate." />
-    <form className="app-dialog-body space-y-6 overflow-y-auto p-6 text-sm" onSubmit={event => { event.preventDefault(); void save(); }} noValidate>
-      <section className="grid gap-4 sm:grid-cols-2" aria-label="Broker and rate">
+  return <Dialog onClose={onClose} size="md" label={job ? `Edit load ${job.jobNumber}` : 'New load'}>
+    <DialogHeader onClose={onClose} backLabel={job ? 'Back' : 'All loads'} title={job ? `Edit load ${job.jobNumber}` : 'New load'} description="Copy the details from the broker's rate con. The load is billed at the agreed rate." />
+    <form className="app-dialog-body space-y-4 overflow-y-auto p-6 text-sm" onSubmit={event => { event.preventDefault(); void save(); }} noValidate>
+      <section className="app-detail-panel grid gap-4 sm:grid-cols-2" aria-label="Carrier and broker">
+        <h2 className="app-section-title sm:col-span-2">Carrier and broker</h2>
         <div className="sm:col-span-2"><label className={label} id="load-carrier">Carrier</label>
           <Select className="w-full" aria-label="Carrier" value={carrierId} onValueChange={setCarrierId} placeholder="Choose a carrier…" options={activeCarriers.map(row => ({ value: row.id, label: row.name }))} /></div>
         <div><label className={label} htmlFor="load-broker">Broker</label><input id="load-broker" className="app-input w-full" list="load-broker-names" autoComplete="off" value={broker.name} onChange={event => typeBroker(event.target.value)} placeholder="Northline Logistics" />
@@ -107,21 +108,25 @@ export function FreightLoadDialog({ slug, timeZone, carriers, vehicleTypes, know
           <div><label className={label} htmlFor="load-broker-phone">Phone</label><input id="load-broker-phone" type="tel" className="app-input w-full" value={broker.phone} onChange={event => setBroker({ ...broker, phone: event.target.value })} /></div>
           <div><label className={label} htmlFor="load-broker-email">Email</label><input id="load-broker-email" type="email" className="app-input w-full" value={broker.email} onChange={event => setBroker({ ...broker, email: event.target.value })} /></div>
         </div>
-        <div><label className={label} htmlFor="load-rate">Agreed rate (CAD)</label><input id="load-rate" inputMode="decimal" className="app-input w-full" value={rate} onChange={event => setRate(event.target.value.replace(/[^\d.]/g, ''))} placeholder="1620" /></div>
-        <div className="grid grid-cols-2 gap-2">
-          <div><label className={label} id="load-equipment">Equipment</label>
-            <Select className="w-full" aria-label="Equipment" value={equipmentId} onValueChange={setEquipmentId} placeholder="Choose…" options={equipment.map(row => ({ value: row.id, label: String(row.data.name ?? row.code) }))} /></div>
-          <div><label className={label} htmlFor="load-weight">Weight (kg)</label><input id="load-weight" inputMode="decimal" className="app-input w-full" value={weight} onChange={event => setWeight(event.target.value.replace(/[^\d.]/g, ''))} placeholder="18000" /></div>
-        </div>
       </section>
-      <section className="grid gap-4 sm:grid-cols-2" aria-label="Pickup and delivery">
+      <section className="app-detail-panel grid gap-4 sm:grid-cols-3" aria-label="Load">
+        <h2 className="app-section-title sm:col-span-3">Load</h2>
+        <div><label className={label} htmlFor="load-rate">Agreed rate (CAD)</label><input id="load-rate" inputMode="decimal" className="app-input w-full" value={rate} onChange={event => setRate(event.target.value.replace(/[^\d.]/g, ''))} placeholder="1620" /></div>
+        <div><label className={label} id="load-equipment">Equipment</label>
+          <Select className="w-full" aria-label="Equipment" value={equipmentId} onValueChange={setEquipmentId} placeholder="Choose…" options={equipment.map(row => ({ value: row.id, label: String(row.data.name ?? row.code) }))} /></div>
+        <div><label className={label} htmlFor="load-weight">Weight (kg)</label><input id="load-weight" inputMode="decimal" className="app-input w-full" value={weight} onChange={event => setWeight(event.target.value.replace(/[^\d.]/g, ''))} placeholder="18000" /></div>
+      </section>
+      <section className="app-detail-panel grid gap-4 sm:grid-cols-2" aria-label="Pickup and delivery">
+        <h2 className="app-section-title sm:col-span-2">Pickup and delivery</h2>
         <div className="space-y-2"><label className={label} htmlFor="load-pickup">Pickup</label>
           <AddressAutocomplete id="load-pickup" value={pickup.text} includeCoordinates placeholder="Shipper address" onChange={(text, selected) => setPickup({ text, selected })} />
           <DateTimePicker aria-label="Pickup appointment" value={pickupAt} onValueChange={setPickupAt} timeZone={timeZone} datePlaceholder="Date" /></div>
         <div className="space-y-2"><label className={label} htmlFor="load-delivery">Delivery</label>
           <AddressAutocomplete id="load-delivery" value={drop.text} includeCoordinates placeholder="Receiver address" onChange={(text, selected) => setDrop({ text, selected })} />
           <DateTimePicker aria-label="Delivery appointment" value={deliverBy} onValueChange={setDeliverBy} timeZone={timeZone} datePlaceholder="Date" after={pickupAt || undefined} /></div>
-        <div className="sm:col-span-2"><label className={label} htmlFor="load-notes">Notes for the driver <span className="font-normal text-slate-400">(optional)</span></label>
+      </section>
+      <section className="app-detail-panel" aria-label="Notes for the driver">
+        <div><label className={label} htmlFor="load-notes">Notes for the driver <span className="font-normal text-slate-400">(optional)</span></label>
           <textarea id="load-notes" rows={2} className="app-input w-full" value={notes} onChange={event => setNotes(event.target.value)} placeholder="Dock hours, PU number, lumper, tracking app…" /></div>
       </section>
       {errors.length > 0 && <ul role="alert" className="space-y-1 rounded-xl bg-rose-50 px-4 py-3 text-rose-700">{errors.map(message => <li key={message}>{message}</li>)}</ul>}

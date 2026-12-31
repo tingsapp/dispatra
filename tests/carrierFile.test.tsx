@@ -60,7 +60,7 @@ test('document status rule: Valid, Expires in N days, Expired, Missing, No expir
   assert.equal(documentState(kinds.DISPATCH_AGREEMENT, file({ kind: 'DISPATCH_AGREEMENT' }), at).label, 'Valid');
 });
 
-test('carrier form sends company, authority, fee, factoring and lanes in per-km storage units', async () => {
+test('carrier form requires the fee (the former standard fee prefills it) and sends company, authority, fee, factoring and lanes in per-km units', async () => {
   const user = userEvent.setup({ document });
   let sent: Record<string, any> | undefined;
   operations.updateShipper = (async (_slug: string, _row: unknown, body: Record<string, any>) => { sent = body; return { name: body.name }; }) as never;
@@ -69,15 +69,18 @@ test('carrier form sends company, authority, fee, factoring and lanes in per-km 
     freight: { contact_name: 'Sam', dot_number: '', mc_number: '', nsc_number: '', fee_percent: null, factoring_company: '', factoring_email: '', cost_per_km: null, min_rate_per_km: null, max_deadhead_km: null, lanes: [] } } as never;
   let done = false;
   render(React.createElement(CarrierForm, { slug: 'demo', carrier: record, standardFee: '8.9', unit: 'mi', onClose: noop, onSaved: () => { done = true; } }));
-  assert.equal((screen.getByLabelText('Dispatch fee (%)') as HTMLInputElement).placeholder, 'Standard 8.9 %');
+  const fee = screen.getByLabelText('Dispatch fee (%)') as HTMLInputElement;
+  assert.equal(fee.value, '8.9'); assert.equal(fee.required, true);
   for (const name of ['Company', 'Full name', 'Phone', 'Email']) assert.ok(screen.getByLabelText(name));
   assert.equal(screen.queryByText(/Home terminal|optional/i), null);
   await user.type(screen.getByLabelText(/MC number/), 'MC-123456');
-  await user.type(screen.getByLabelText('Dispatch fee (%)'), '7');
+  await user.clear(fee);
   await user.type(screen.getByLabelText(/Lowest rate per mi/), '2.50');
   await user.click(screen.getByRole('button', { name: 'Add lane' }));
   await user.click(screen.getByRole('button', { name: 'Save carrier' }));
+  assert.ok(screen.getByRole('alert').textContent?.includes('Enter this carrier’s dispatch fee'));
   assert.ok(screen.getByRole('alert').textContent?.includes('Each lane needs a from and a to'));
+  await user.type(fee, '7');
   await user.type(screen.getByLabelText('Lane 1 from'), 'Vancouver, BC');
   await user.type(screen.getByLabelText('Lane 1 to'), 'Calgary, AB');
   await user.click(screen.getByRole('button', { name: 'Save carrier' }));
@@ -99,7 +102,7 @@ test('carrier file billing and Invoices tab show only this carrier\'s real invoi
   ]) as never;
   api.companySettings = (async () => ({ data: { dispatch_fee_percent: '8.5', invoice_week_ends: 'SUNDAY', invoice_due_days: 7 } })) as never;
   render(React.createElement(CarrierFile, { carrier, jobs: [], onBack: noop, onEdit: noop, onOpenLoad: noop }));
-  assert.ok(await screen.findByText('8.5 % (standard)'));
+  assert.ok(await screen.findByText('8.5 % (former standard fee)'));
   assert.ok(screen.getByText('Weekly, week ends Sunday, due in 7 days'));
   assert.ok(await screen.findByText('$296.31 · Overdue since Dec 28'));
   await user.click(screen.getByRole('button', { name: 'Invoices' }));
@@ -108,6 +111,8 @@ test('carrier file billing and Invoices tab show only this carrier\'s real invoi
   assert.ok(rows[0]!.startsWith('Dec 21 – 27DDF-1002'));
   assert.ok(rows[1]!.includes('This week'));
   assert.equal(screen.queryByText(/Patel|DDF-1003/), null);
+  // Overdue sent invoice: Mark paid right in the carrier file.
+  assert.ok(screen.getByRole('button', { name: 'Mark paid: Lakeshore Haulage, Dec 21 – 27' }));
 });
 
 test('load details measure the road path for the rate per mile', async () => {

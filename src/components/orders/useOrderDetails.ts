@@ -2,10 +2,10 @@ import { useMemo } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { allOperations, operations } from '../../operations/api';
 import { changeAssignment, keptOnRoute, routeChangeBlocked } from '../../operations/assignment';
-import { apiPricingContext } from '../../operations/pricingAdapters';
+import { apiWorkspaceContext } from '../../operations/workspaceAdapters';
 import { api } from '../../portal/api';
 import { companySettingsKey } from '../../portal/WorkspaceAccount';
-import { loadPricingContext } from '../../lib/orderPricing';
+import { loadWorkspaceContext } from '../../lib/workspaceContext';
 import { validateAssignment } from '../../lib/organizationWorkflows';
 import { orderAssignable, orderLifecycle } from '../../domain/validation';
 import { confirmDialog, type ConfirmOptions } from '../ui/ConfirmDialog';
@@ -13,15 +13,14 @@ import { issueSummary, withOpenIssues } from './openIssues';
 import type { Driver, Job } from '../../types';
 import type { Notify } from '../ui/popupFeedback';
 
-/** Company pricing context from API settings, catalogue, Rate Cards and Shippers (shared query cache). Null until loaded or outside a company. */
-export function useCompanyPricingContext(slug: string | null | undefined) {
+/** Company context from API settings, equipment and carriers (shared query cache). Null until loaded or outside a company. */
+export function useCompanyWorkspaceContext(slug: string | null | undefined) {
   const settings = useQuery({ queryKey: companySettingsKey(slug!), queryFn: () => api.companySettings(slug!), enabled: !!slug });
   const catalog = useQuery({ queryKey: ['operations', slug, 'catalog'], queryFn: () => allOperations.catalog(slug!), enabled: !!slug });
-  const rates = useQuery({ queryKey: ['operations', slug, 'rates'], queryFn: () => allOperations.rates(slug!), enabled: !!slug });
   const shippers = useQuery({ queryKey: ['operations', slug, 'shippers'], queryFn: () => allOperations.shippers(slug!), enabled: !!slug });
-  const ctx = useMemo(() => settings.data && catalog.data && rates.data && shippers.data ? apiPricingContext(settings.data, catalog.data, rates.data, shippers.data) : null,
-    [settings.data, catalog.data, rates.data, shippers.data]);
-  return { ctx, settings, catalog, rates, shippers };
+  const ctx = useMemo(() => settings.data && catalog.data && shippers.data ? apiWorkspaceContext(settings.data, catalog.data, shippers.data) : null,
+    [settings.data, catalog.data, shippers.data]);
+  return { ctx, settings, catalog, shippers };
 }
 
 /** Driver (re)assignment shared by the Orders list and the Monitor. Resolves `{}` when saved through the API,
@@ -59,7 +58,7 @@ export function useOrderAssignment({ slug, jobs, drivers, onUpdateJob, onNotific
     }
     if (!orderAssignable(job)) { onNotification('This order is locked for operational changes.', 'warning'); return null; }
     const driver = drivers.find((d) => d.id === driverId);
-    if (driver) { const errors = validateAssignment(job, driver, jobs, loadPricingContext()); if (errors.length) { onNotification(errors.join(' '), 'warning'); return null; } }
+    if (driver) { const errors = validateAssignment(job, driver, jobs, loadWorkspaceContext()); if (errors.length) { onNotification(errors.join(' '), 'warning'); return null; } }
     const updated: Job = {
       ...job,
       assignedDriverId: driverId === 'unassigned' ? undefined : driverId,

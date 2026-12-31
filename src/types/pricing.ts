@@ -1,181 +1,14 @@
 import { StopOperations, ItemOperations } from '../domain/operations';
 import type { LoadSize } from '../lib/loadSize';
-// Commercial pricing model: Rate Cards, Zones, and the
-// Order-side inputs/outputs of the pricing engine.
-//
-// Four kinds of value, four homes:
-//   Order facts           → PricingOrderInput   (route km, weight, stops…)
-//   Pricing configuration → RateCard / Zone / catalogue / org defaults
-//   Calculated amounts    → ChargeLine
-//   Frozen result         → PricingSnapshot
-//
-// `null` on a Rate Card field means "inherit from the level below"
-// (service default, vehicle default, or organization default).
-// A numeric zero means explicitly zero.
+// Load facts (PricingOrderInput) and the price the API saved for a load (PricingSnapshot). Loads are priced at the
+// broker's agreed rate; local-delivery rate cards, zones and discounts were retired 2026-12-31. Older snapshots may still
+// name a rate card or method, so those fields stay readable.
 
 export type PricingMethod = 'BASE_PLUS_DISTANCE' | 'FIXED' | 'ZONE' | 'HOURLY' | 'IMPORTED';
 
 export type RateCardScope = 'ORGANIZATION' | 'ORDER' | 'SHIPPER' | 'SHIPPER_GROUP';
 
 export type RateCardStatus = 'ACTIVE' | 'DRAFT' | 'ARCHIVED';
-
-export type DiscountType = 'INHERIT' | 'NONE' | 'PERCENT' | 'FIXED';
-
-/** Which charges a contractual discount reduces. */
-export type DiscountScope = 'TRANSPORT_ONLY' | 'SUBTOTAL';
-
-export interface Discount {
-  type: DiscountType;
-  value: number;
-  scope: DiscountScope;
-}
-
-/** Per-service rate overrides inside a Rate Card. `null` inherits the card's base values. */
-export interface ServiceRateOverride {
-  baseFee: number | null;
-  includedKm: number | null;
-  kmRate: number | null;
-  /** Overrides the Service's default multiplier. */
-  multiplier: number | null;
-}
-
-export interface RateCard {
-  id: string;
-  name: string;
-  code: string;
-  status: RateCardStatus;
-  /** Incremented on every save so a PricingSnapshot can pin the exact revision. */
-  version: number;
-
-  // ---- Scope & applicability -------------------------------------------
-  scope: RateCardScope;
-  customerId: string | null;
-  /** Legacy quote context only. */
-  customerGroupId?: string | null;
-  /** Restrict to one service. `null` = all services. */
-  serviceId: string | null;
-  /** Restrict to one vehicle type. `null` = any vehicle. */
-  vehicleId: string | null;
-  /** Tie-breaker within a level, higher wins. Equal priority = conflict. */
-  priority: number;
-  effectiveFrom: string; // ISO date
-  effectiveTo: string | null;
-  currency: 'CAD' | 'USD';
-
-  pricingMethod: PricingMethod;
-  /** The one load size this card prices; unset reads as LTL. A shipper attaches at most one card per size. */
-  loadSize?: LoadSize;
-
-  // ---- BASE_PLUS_DISTANCE --------------------------------------------------
-  baseFee: number;
-  includedKm: number;
-  kmRate: number;
-  /** Historical compatibility only; ignored by pricing and retired from stored distance/zone cards. */
-  includedMinutes: number;
-  minuteRate: number;
-  includedWeightKg: number;
-  weightRatePerKg: number;
-  includedPieces: number;
-  pieceRate: number;
-  /** `null` inherits the organization default. */
-  includedStops: number | null;
-  extraStopRate: number | null;
-  /** Freight floor excluding tax, applied after the service multiplier. */
-  minimumFreight: number;
-  serviceOverrides: Record<string, ServiceRateOverride>;
-
-  // ---- FIXED -------------------------------------------------------------
-  fixedAmount: number;
-
-  // ---- HOURLY ------------------------------------------------------------
-  hourlyClockStart?: string;
-  hourlyClockStop?: string;
-  hourlyIncludesHandling?: boolean;
-  hourlyIncludesWaiting?: boolean;
-  hourlyRate: number;
-  minimumBillableMinutes: number;
-  billingIncrementMinutes: number;
-
-  // ---- ZONE --------------------------------------------------------------
-  /** What to do when no origin→destination rate exists. */
-  zoneMatrixMode?: 'INHERIT' | 'CONTRACT';
-  zoneRates?: ZoneRate[];
-  zoneFallbackToOrganization?: boolean;
-  zoneNoMatchFallback: 'NEEDS_ATTENTION' | 'BASE_PLUS_DISTANCE';
-
-  // ---- What still applies around a non-calculated freight amount ----------
-  applyAdminFee?: boolean | null;
-  applyContractDiscount?: boolean;
-  applyOrderMinimum?: boolean;
-  minimumOrderSubtotal?: number | null;
-  importedPriceMode?: 'FREIGHT' | 'FINAL_TOTAL';
-  applyServiceMultiplier: boolean;
-  applyVehicleSurcharge: boolean;
-  applyFuelSurcharge: boolean;
-  applyAccessorials: boolean;
-
-  // ---- Overrides of organization / catalogue defaults (`null` = inherit) --
-  fuelPercent: number | null;
-  /** Legacy opt-out retained for frozen quotes; current active cards always enable it. */
-  dimensionalPricingEnabled: boolean | null;
-  dimensionalDivisor: number | null;
-  waitFreeMinutes: number | null;
-  waitIncrementMinutes: number | null;
-  vehicleSurchargeOverrides: Record<string, number>;
-  accessorialRateOverrides: Record<string, number>;
-
-  /** Retained for migration and historical quotes; current discounts belong to shippers. */
-  discount: Discount;
-  notes: string;
-  updatedAt: string;
-}
-
-export interface Zone {
-  id: string;
-  code: string;
-  name: string;
-  /** Retained for older saved records; no longer edited. */
-  description?: string;
-  postalCodes?: string[];
-}
-
-export interface ZoneWeightBand {
-  id: string;
-  /** Null values exist only in an incomplete editor draft. */
-  maxWeightKg: number | null;
-  amount: number | null;
-}
-
-export interface ZoneRate {
-  id: string;
-  originZoneId: string;
-  destinationZoneId: string;
-  amount: number;
-  /** When present, replaces the legacy flat amount with inclusive weight limits. */
-  weightBands?: ZoneWeightBand[];
-  /** Optional service restriction. `null` = any service. */
-  serviceId: string | null;
-}
-
-/** Retained only to read historical quote contexts. */
-export interface CustomerGroup {
-  id: string;
-  name: string;
-  description: string;
-  /** Group-level card; a customer-specific card still wins. */
-  rateCardId: string | null;
-  discount: Discount;
-}
-
-export interface PricingConfig {
-  /** Absent only in historical quote contexts, which used card discounts. */
-  discountSource?: 'SHIPPER';
-  rateCards: RateCard[];
-  zones: Zone[];
-  zoneRates: ZoneRate[];
-  /** Legacy quote context only; active configuration always has an empty list. */
-  customerGroups: CustomerGroup[];
-}
 
 // ---------------------------------------------------------------------------
 // Order-side input
@@ -378,7 +211,7 @@ export interface CostEstimate {
 export interface PricingSnapshot {
   taxDecision?: import('../lib/destinationTax').DestinationTaxDecision;
   /** Frozen context allows completion to use quoted terms, not current settings. */
-  context?: import('../lib/pricingEngine').PricingContext;
+  context?: Record<string, unknown>;
   orderFacts?: PricingOrderInput;
   quoteExpiresAt?: string;
   imported?: { source: string | null; reference: string | null; amount: number; mode: 'FREIGHT' | 'FINAL_TOTAL' };

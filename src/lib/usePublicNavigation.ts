@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const PUBLIC_PATHS = new Set(['/', '/plans', '/about', '/how-it-works', '/help', '/contact', '/ask-dispatra', '/terms', '/privacy', '/docs/integrations']);
+export const PUBLIC_PATHS = new Set(['/', '/plans', '/about', '/how-it-works', '/help', '/contact', '/ask-dispatra', '/terms', '/privacy']);
 const ENTRY_KEY = 'dispatraPublicEntry';
 type Position = { left: number; top: number };
 type PublicLocation = { pathname: string; search: string; hash: string; position?: Position; focus: boolean; visit: number };

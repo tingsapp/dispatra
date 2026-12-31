@@ -41,7 +41,6 @@ export function validateCustomer(c: Partial<Customer>, all: Customer[], id?: str
   if (!c.name?.trim() || !c.code?.trim()) return ['Customer name and number are required.'];
   if (all.some(x => x.id !== id && x.code.toLowerCase() === c.code!.trim().toLowerCase())) return ['Customer number already exists.'];
   if (!emailOK(c.email) || c.addresses?.some(a => !a.address.trim())) return ['Enter a valid email and an address for each saved location.'];
-  if (c.discount && (!nonnegative(c.discount.value) || c.discount.type === 'PERCENT' && c.discount.value > 100)) return ['Enter a valid discount; percentage must be between 0 and 100.'];
   if (c.defaultWindowEnd && (!c.defaultWindowStart || c.defaultWindowEnd <= c.defaultWindowStart)) return ['Default window end must be after start.'];
   return [];
 }

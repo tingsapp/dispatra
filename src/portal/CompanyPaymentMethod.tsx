@@ -54,7 +54,7 @@ export function CompanyPaymentMethod({ target }: { target: PaymentTarget }) {
     <Notice error={query.error ?? setup.error ?? confirm.error ?? enroll.error} success={enroll.isSuccess ? 'Subscription requested. Your status will update automatically.' : confirm.isSuccess ? 'Payment method saved.' : undefined} />
     {query.isError && <Button variant="outline" onClick={() => query.refetch()}>Try again</Button>}
     {payment && <>
-      {payment.last4 ? <div className="space-y-1 text-sm"><p className="font-medium capitalize">{payment.brand} •••• {payment.last4}</p><p className="text-app-muted">Expires {String(payment.exp_month).padStart(2, '0')}/{payment.exp_year}</p>{payment.status === 'EXPIRED' && <p className="text-red-700">This card has expired. Add a replacement card.</p>}</div>
+      {payment.last4 ? <div className="space-y-1 text-sm"><p className="font-medium capitalize">{payment.brand} •••• {payment.last4}</p><p className="text-app-muted">Expires {String(payment.exp_month).padStart(2, '0')}/{payment.exp_year}</p>{payment.status === 'EXPIRED' && <p className="text-app-danger">This card has expired. Add a replacement card.</p>}</div>
         : <p className="text-sm text-app-muted">No payment method added.</p>}
       {payment.required ? <p className="text-sm">An active, paid subscription and a valid payment method are required to continue using this company workspace.</p> : payment.trial_ends_at && payment.status !== 'SAVED' ? <p className="text-sm text-app-muted">Your free trial ends {new Date(payment.trial_ends_at).toLocaleDateString()}. Authorize monthly billing before then to keep using Dispatra.</p> : null}
       <div className="space-y-2 text-sm">

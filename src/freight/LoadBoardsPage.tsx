@@ -1,7 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { ProviderLogo } from '../components/integrations/ProviderLogo';
-import { Chip } from './ui';
 
 type Provider = { id: string; name: string; initials: string; region: string; description: string; url: string };
 
@@ -26,19 +25,19 @@ function ProviderSection({ id, title, description, providers }: { id: string; ti
       <h2 id={id} className="app-section-title text-slate-900">{title}</h2>
       <p className="mt-1 text-sm text-app-muted">{description}</p>
     </div>
-    <ul className="grid gap-3 md:grid-cols-2">
-      {providers.map(provider => <li key={provider.id} className="flex flex-col gap-4 rounded-2xl border border-app-border bg-white p-5">
+    <ul className="grid gap-4 md:grid-cols-2">
+      {providers.map(provider => <li key={provider.id} className="app-detail-panel flex flex-col gap-4">
         <div className="flex items-start gap-3">
           <ProviderLogo id={provider.id} initials={provider.initials} />
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold text-slate-900">{provider.name}</h3><Chip>Not connected</Chip></div>
+            <h3 className="text-sm font-semibold text-slate-900">{provider.name}</h3>
             <p className="text-xs text-app-muted">{provider.region}</p>
           </div>
         </div>
         <p className="flex-1 text-sm text-slate-600">{provider.description}</p>
-        <div className="flex items-center justify-between gap-3 border-t border-app-border pt-4">
-          <span className="text-xs text-app-muted">Connect · coming soon</span>
-          <a href={provider.url} target="_blank" rel="noopener noreferrer" className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-app-border px-3 py-1.5 text-sm font-medium text-slate-900 hover:bg-app-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900">
+        <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+          <span className="text-xs text-app-muted">Connecting soon</span>
+          <a href={provider.url} target="_blank" rel="noopener noreferrer" className="app-row-button shrink-0 whitespace-nowrap hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900">
             Open {provider.name}<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span>
           </a>
         </div>

@@ -1,11 +1,10 @@
 import { Button, Field, Notice } from './ui';
+import { Switch } from '../components/ui/Switch';
 import { Select } from '../components/ui/Select';
 import { useSettingsDraft } from './useSettingsDraft';
 import { TaxSettings } from '../components/settings/TaxSettings';
 import { RegionalSettings } from '../components/settings/RegionalSettings';
 import { HolidaySettings } from '../components/settings/HolidaySettings';
-import { ExtraTimeSettings, extraTimeError } from '../components/settings/ExtraTimeSettings';
-import { StopReasonSettings, stopReasonsError } from '../components/settings/StopReasonSettings';
 import { PlannedStopTimeSettings, stopMinutesInvalid } from '../components/settings/PlannedStopTimeSettings';
 import { DispatchSettings } from '../components/settings/DispatchSettings';
 import { INITIAL_BILLING_CONFIG } from '../lib/billingStorage';
@@ -76,64 +75,49 @@ export function PreferencesEditor({ regionalOnly = false }: { regionalOnly?: boo
   </form>;
 }
 
-export function ExtraTimeEditor() {
-  const editor = useSettingsDraft();
-  const minutes = editor.data.extra_time_minutes, amount = String(editor.data.extra_time_amount);
-  const reasons = editor.data.stop_reasons ?? [];
-  const problem = extraTimeError(minutes, amount) ?? stopReasonsError(reasons);
-  return <form className="w-full max-w-6xl space-y-5" onSubmit={e => { e.preventDefault(); if (!problem) editor.save(); }}>
-    <fieldset disabled={editor.pending} className="space-y-5">
-      <div className="max-w-2xl">
-        <ExtraTimeSettings minutes={minutes} amount={amount} onChange={change => editor.patch({
-          ...(change.minutes !== undefined && { extra_time_minutes: change.minutes }), ...(change.amount !== undefined && { extra_time_amount: change.amount }) })} />
-      </div>
-      <StopReasonSettings rows={reasons} onChange={stop_reasons => editor.patch({ stop_reasons })} />
-      {problem && <p role="alert" className="text-sm text-red-600">{problem}</p>}
-    </fieldset>
-    <SaveSettings editor={editor} label="Save extra time" invalid={!!problem} />
-  </form>;
-}
-
 const WEEKDAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
 const dayName = (day: string) => day[0] + day.slice(1).toLowerCase();
-/** Problem with a typed fee, or null: empty means not set yet; otherwise above 0, at most 50, two decimals. */
-export function dispatchFeeError(value: string) {
-  if (!value.trim()) return null;
+/** Problem with a typed fee, or null: above 0, at most 50, two decimals. Empty is a problem only when `required`. */
+export function dispatchFeeError(value: string, required = false) {
+  if (!value.trim()) return required ? 'Enter this carrier’s dispatch fee.' : null;
   if (!/^\d{1,2}(\.\d{1,2})?$/.test(value.trim()) || !(Number(value) > 0) || Number(value) > 50) return 'Enter a fee between 0.01 % and 50 %, with at most two decimals.';
   return null;
 }
 
-/** Freight desk: what the dispatcher charges carriers and when fee invoices go out. */
-export function DispatchFeeEditor() {
+/** Freight desk Settings → Invoices: when fee invoices go out and whether both kinds of invoice send themselves.
+ * The fee itself is set on each carrier (2026-12-31); `dispatch_fee_percent` stays readable as the fallback for older carriers. */
+export function InvoiceSettingsEditor() {
   const editor = useSettingsDraft();
   const { data } = editor;
-  const fee = data.dispatch_fee_percent == null ? '' : String(data.dispatch_fee_percent); // kept as typed, so "8." can become "8.5"
-  const problem = dispatchFeeError(fee);
-  const weekEnds = data.invoice_week_ends ?? 'SUNDAY', dueDays = data.invoice_due_days ?? 7;
+  const weekEnds = data.invoice_week_ends ?? 'SUNDAY', dueDays = data.invoice_due_days ?? 7, autoSend = !!data.fee_invoice_auto_send, carrierAuto = !!data.carrier_invoice_auto_send;
   const sendDay = WEEKDAYS[(WEEKDAYS.indexOf(weekEnds) + 1) % 7];
-  const example = !problem && fee ? 2000 * Number(fee) / 100 : null;
-  return <form className="space-y-5" onSubmit={e => { e.preventDefault(); if (!problem) editor.save(); }}>
+  return <form className="space-y-5" onSubmit={e => { e.preventDefault(); editor.save(); }}>
     <fieldset disabled={editor.pending} className="app-sections">
-      <section className="app-panel app-panel-plain space-y-4" aria-labelledby="dispatch-fee-heading">
-        <div><h2 id="dispatch-fee-heading" className="app-section-title">Dispatch fee</h2>
-          <p className="mt-1 text-xs text-slate-500">Your fee as a percentage of each delivered load’s agreed rate. Most dispatchers charge 5–10 %.</p></div>
-        <div className="max-w-xs"><Field label="Fee (% of the load rate)" inputMode="decimal" placeholder="8" value={fee}
-          onChange={e => { const text = e.target.value.replace(/[^\d.]/g, ''); editor.patch({ dispatch_fee_percent: text === '' ? null : text }); }} /></div>
-        {problem ? <p role="alert" className="text-xs text-red-600">{problem}</p>
-          : example != null ? <p className="text-xs text-slate-600">On a $2,000 load you earn ${example.toLocaleString('en-CA', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, plus the tax set under Taxes.</p>
-          : <p className="text-xs text-amber-700">Not set yet. Fee invoices can’t be made until you enter your fee.</p>}
-      </section>
       <section className="app-panel app-panel-plain space-y-4" aria-labelledby="invoice-terms-heading">
         <div><h2 id="invoice-terms-heading" className="app-section-title">Fee invoices</h2>
-          <p className="mt-1 text-xs text-slate-500">Each carrier gets one invoice a week for the loads delivered that week.</p></div>
+          <p className="mt-1 text-xs text-slate-500">Each carrier gets one invoice a week for the loads delivered that week, at the fee set on the carrier. It is emailed as a PDF from your company mailbox.</p></div>
         <div className="grid max-w-xl gap-4 sm:grid-cols-2">
           <div className="grid gap-1.5 text-sm text-slate-700"><span>Week ends on</span>
             <Select className="w-full" aria-label="Week ends on" value={weekEnds} onValueChange={day => editor.patch({ invoice_week_ends: day as typeof weekEnds })} options={WEEKDAYS.map(day => ({ value: day, label: dayName(day) }))} /></div>
           <Field label="Carriers pay within (days)" inputMode="numeric" value={String(dueDays)} onChange={e => editor.patch({ invoice_due_days: Math.min(60, Number(e.target.value.replace(/\D/g, '') || 0)) })} />
         </div>
-        <p className="text-xs text-slate-600">Invoices are ready on {dayName(sendDay)} for the week before, and due {dueDays === 0 ? 'on receipt' : `${dueDays} day${dueDays === 1 ? '' : 's'} after you send them`}.</p>
+        <div className="flex max-w-xl items-start justify-between gap-4 border-t border-slate-100 pt-4">
+          <div><p id="fee-auto-send-label" className="text-sm font-medium text-slate-900">Send fee invoices automatically</p>
+            <p id="fee-auto-send-help" className="mt-0.5 text-xs text-slate-500">{autoSend ? `Each carrier’s invoice is emailed on ${dayName(sendDay)} for the week before.` : `Invoices wait on the Invoices page for you to review and send.`}</p></div>
+          <Switch checked={autoSend} aria-labelledby="fee-auto-send-label" aria-describedby="fee-auto-send-help" onCheckedChange={on => editor.patch({ fee_invoice_auto_send: on })} />
+        </div>
+        <p className="text-xs text-slate-600">Invoices are ready on {dayName(sendDay)} for the week before, and due {dueDays === 0 ? 'on receipt' : `${dueDays} day${dueDays === 1 ? '' : 's'} after they are sent`}.</p>
+      </section>
+      <section className="app-panel app-panel-plain space-y-4" aria-labelledby="carrier-invoices-heading">
+        <div><h2 id="carrier-invoices-heading" className="app-section-title">Carrier invoices</h2>
+          <p className="mt-1 text-xs text-slate-500">Each delivered load’s invoice, in the carrier’s name, goes to the broker, or to the carrier’s factoring company, with the rate con, BOL and POD. It is sent from your company mailbox, copying the carrier.</p></div>
+        <div className="flex max-w-xl items-start justify-between gap-4">
+          <div><p id="carrier-auto-send-label" className="text-sm font-medium text-slate-900">Send carrier invoices automatically</p>
+            <p id="carrier-auto-send-help" className="mt-0.5 text-xs text-slate-500">{carrierAuto ? 'The invoice goes out as soon as the signed POD is uploaded.' : 'Review each invoice on the load, then send it.'}</p></div>
+          <Switch checked={carrierAuto} aria-labelledby="carrier-auto-send-label" aria-describedby="carrier-auto-send-help" onCheckedChange={on => editor.patch({ carrier_invoice_auto_send: on })} />
+        </div>
       </section>
     </fieldset>
-    <SaveSettings editor={editor} label="Save fee" invalid={!!problem} />
+    <SaveSettings editor={editor} label="Save" />
   </form>;
 }

@@ -28,7 +28,6 @@ export function PublicFooter({ workspaceHref }: { workspaceHref?: string }) {
         <nav aria-label="Resources" className="flex flex-col items-start gap-3">
           <h3 className="mb-1 text-sm font-medium">Resources</h3>
           <a href="/plans" className={linkClass}>Plans &amp; free trial</a>
-          <a href="/docs/integrations" className={linkClass}>Integrations &amp; API</a>
           <a href="/help" className={linkClass}>FAQs</a>
           <a href="/contact#dispatra-chat-title" className={linkClass}>Let’s talk</a>
         </nav>

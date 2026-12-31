@@ -1,5 +1,5 @@
 /** Platform administration URLs. `/platform` remains a compatibility entry for Monitor. */
-export type AdminRoute = { page: 'companies' } | { page: 'company'; id: string; tab?: 'subscription' | 'payment-method' } | { page: 'profile' } | { page: 'monitor' } | { page: 'billing' } | { page: 'revenue' } | { page: 'integrations' } | { page: 'chat' };
+export type AdminRoute = { page: 'companies' } | { page: 'company'; id: string; tab?: 'subscription' | 'payment-method' } | { page: 'profile' } | { page: 'monitor' } | { page: 'billing' } | { page: 'revenue' } | { page: 'chat' } | { page: 'equipment' };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isAdminPath(path: string) {
@@ -20,7 +20,7 @@ export function adminRoute(path: string): AdminRoute | null {
   if (section === 'monitor' && !id) return { page: 'monitor' };
   if (section === 'billing' && !id) return { page: 'billing' };
   if (section === 'revenue' && !id) return { page: 'revenue' };
-  if (section === 'integrations' && !id) return { page: 'integrations' };
+  if (section === 'equipment' && !id) return { page: 'equipment' };
   return null;
 }
 

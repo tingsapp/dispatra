@@ -109,38 +109,6 @@ test('Escape dismisses address suggestions before bubbling to the surrounding di
   assert.equal(dismissals,1);
 });
 
-
-test('selecting a delivery address keeps coordinates in order stop data', async () => {
-  const { OrderPricingForm } = await import('../src/components/pricing/OrderPricingForm');
-  const { loadPricingContext, createDefaultOrderInput, priceOrder } = await import('../src/lib/orderPricing');
-  const context = loadPricingContext();
-  const initial = createDefaultOrderInput(context);
-  let latest = initial;
-  const place = { formattedAddress: '1420 Derwent Way, Delta, BC V3M 6M7, Canada', addressComponents: DELTA, location: { lat: () => 49.1901, lng: () => -122.9412 }, fetchFields: async () => {} };
-  const prediction = { placeId: 'delivery-place', text: { toString: () => place.formattedAddress }, toPlace: () => place };
-  (globalThis as Record<string, unknown>).google = { maps: { importLibrary: async () => ({
-    AutocompleteSessionToken: class {},
-    AutocompleteSuggestion: { fetchAutocompleteSuggestions: async () => ({ suggestions: [{ placePrediction: prediction }] }) },
-  }) } };
-  function Form() {
-    const [value, setValue] = useState(initial);
-    return React.createElement(OrderPricingForm, { value, ctx: context, snapshot: priceOrder(value, context), showStopAddresses: true,
-      onChange: next => { latest = next; setValue(next); } });
-  }
-  render(React.createElement(Form));
-  fireEvent.change(screen.getAllByLabelText('Stop address')[1], { target: { value: '1420 Derwent Way' } });
-  await waitFor(() => assert.ok(screen.getByRole('button', { name: place.formattedAddress })));
-  fireEvent.click(screen.getByRole('button', { name: place.formattedAddress }));
-  await waitFor(() => assert.equal(latest.stops[1].latitude, 49.1901));
-  assert.equal(latest.stops[1].longitude, -122.9412);
-  assert.equal(latest.stops[1].normalizedAddress, place.formattedAddress);
-  assert.equal(latest.stops[1].provinceCode, 'BC');
-  assert.equal(latest.stops[1].city, 'Delta');
-  fireEvent.change(screen.getAllByLabelText('Stop address')[1], { target: { value: 'Other address' } });
-  assert.equal(latest.stops[1].city, undefined);
-  assert.equal(latest.stops[1].latitude, null);
-});
-
 // Google components are authoritative even if the formatted line has a different layout.
 test('selected Google components become the structured API address', async () => {
   const { streetAddress } = await import('../src/operations/adapters');

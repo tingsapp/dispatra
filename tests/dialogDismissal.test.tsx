@@ -124,7 +124,7 @@ test('submission feedback stays inside the topmost popup and can be dismissed', 
 test('driver selection is pending until Confirm and closing discards it', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
   const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
-  const { loadPricingContext } = await import('../src/lib/orderPricing');
+  const { loadPricingContext } = await import('./fixtures/orderInput');
   const calls: string[] = [];
   const props = { job: { ...INITIAL_JOBS[0], assignedDriverId: undefined }, ctx: loadPricingContext(), drivers: INITIAL_DRIVERS,
     onClose: () => {}, onReassign: async (_job: unknown, driver: string) => { calls.push(driver); } };
@@ -146,7 +146,7 @@ test('driver selection is pending until Confirm and closing discards it', async 
 test('order completion shows a spinner until settled, blocks repeats and can be retried', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
   const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
-  const { loadPricingContext } = await import('../src/lib/orderPricing');
+  const { loadPricingContext } = await import('./fixtures/orderInput');
   let finish!: () => void;
   let calls = 0;
   render(<OrderDetailsDialog job={{ ...INITIAL_JOBS[0], lifecycleStatus: 'ASSIGNED' }} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS}
@@ -173,14 +173,14 @@ test('assignment errors render as red inline alerts', async () => {
   render(<Dialog onClose={() => {}}>Assign driver</Dialog>);
   await act(async () => { showPopupFeedback('TomTom routing credits are exhausted.', 'error'); });
   const alert = screen.getByRole('alert');
-  assert.ok(alert.classList.contains('text-red-700'));
-  assert.ok(alert.classList.contains('bg-red-50'));
+  assert.ok(alert.classList.contains('text-app-danger'));
+  assert.ok(alert.classList.contains('bg-app-danger-soft'));
 });
 
 test('a late open order explains the missed windows in its details until it closes', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
   const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
-  const { loadPricingContext } = await import('../src/lib/orderPricing');
+  const { loadPricingContext } = await import('./fixtures/orderInput');
   const attention = [{ kind: 'LATE_START', description: 'Pickup deadline passed; no arrival.', deadline: '2026-11-27T19:00:00Z' }, { kind: 'AT_RISK', description: 'Delivery deadline missed or arrival late.', deadline: '2026-11-27T23:00:00Z' }, { kind: 'DUE', description: 'Scheduled pickup time reached; pickup is still pending.' }];
   const job = { ...INITIAL_JOBS[0], status: 'at_risk' as const, lifecycleStatus: 'ASSIGNED' as const, assignedDriverId: INITIAL_DRIVERS[0].id, attention };
   const view = render(<OrderDetailsDialog job={job} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => {}} onReassign={() => {}} onEdit={() => {}} onCancel={() => {}} />);
@@ -193,7 +193,7 @@ test('a late open order explains the missed windows in its details until it clos
 test('an open order can be closed as not delivered, and a closed one is labelled so', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
   const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
-  const { loadPricingContext, createDefaultOrderInput } = await import('../src/lib/orderPricing');
+  const { loadPricingContext, createDefaultOrderInput } = await import('./fixtures/orderInput');
   const { lifecycleLabel } = await import('../src/domain/validation');
   const failed: string[] = [];
   const job = { ...INITIAL_JOBS[0], lifecycleStatus: 'IN_PROGRESS' as const, assignedDriverId: INITIAL_DRIVERS[0].id, pricingInput: createDefaultOrderInput(loadPricingContext()) };
@@ -208,8 +208,8 @@ for (const lifecycleStatus of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const
   test(`${lifecycleStatus} order details: closed orders keep reassignment read-only; only a cancelled order is locked; every order can be booked again`, async () => {
     const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
     const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
-    const { loadPricingContext } = await import('../src/lib/orderPricing');
-    const { createDefaultOrderInput } = await import('../src/lib/orderPricing');
+    const { loadPricingContext } = await import('./fixtures/orderInput');
+    const { createDefaultOrderInput } = await import('./fixtures/orderInput');
     const rebooked: string[] = [];
     render(<OrderDetailsDialog job={{ ...INITIAL_JOBS[0], lifecycleStatus, assignedDriverId: INITIAL_DRIVERS[0].id, pricingInput: createDefaultOrderInput(loadPricingContext()) }} ctx={loadPricingContext()} drivers={INITIAL_DRIVERS} onClose={() => {}} onReassign={() => { throw new Error('Closed order reassigned'); }} onEdit={() => {}} onComplete={() => {}} onCancel={() => {}} onLocate={() => {}} onRebook={job => rebooked.push(job.id)} />);
     // An In Progress order not yet picked up may still change driver; the API refuses once a stop is done.
@@ -230,7 +230,7 @@ for (const lifecycleStatus of ['IN_PROGRESS', 'COMPLETED', 'CANCELLED'] as const
 test('an order that completes while driver selection is staged loses its mutation controls', async () => {
   const { OrderDetailsDialog } = await import('../src/components/orders/OrderDetailsDialog');
   const { INITIAL_JOBS, INITIAL_DRIVERS } = await import('./fixtures/mockData');
-  const { loadPricingContext } = await import('../src/lib/orderPricing');
+  const { loadPricingContext } = await import('./fixtures/orderInput');
   let calls = 0;
   const job = { ...INITIAL_JOBS[0], lifecycleStatus: 'ASSIGNED' as const, assignedDriverId: INITIAL_DRIVERS[0].id };
   const props = { job, ctx: loadPricingContext(), drivers: INITIAL_DRIVERS, onClose: () => {}, onReassign: () => { calls++; } };

@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient, useQueries } from '@tanstack/react-query';
-import { Eye, Trash2, Upload } from 'lucide-react';
+import { Eye, Send, Trash2, Upload } from 'lucide-react';
 import { Dialog, DialogFooter, DialogHeader } from '../components/ui/Dialog';
 import { Button } from '../components/ui/button';
 import { DatePicker } from '../components/ui/DatePicker';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { operations, type CarrierDocument } from '../operations/api';
+import { UPLOAD_MEDIA, readBase64 } from '../lib/fileUpload';
 import { Chip } from './ui';
 
 type Kind = CarrierDocument['kind'];
@@ -17,6 +18,7 @@ export const DOCUMENT_KINDS: { kind: Kind; name: string; help: string; required:
   { kind: 'TAX_FORM', name: 'W-9 or business number', help: 'W-9 for US carriers; GST/BN letter for Canadian.', required: true, expires: false },
   { kind: 'FACTORING_NOA', name: 'Factoring notice (NOA)', help: 'Only if the carrier factors its invoices.', required: false, expires: false },
   { kind: 'VOID_CHEQUE', name: 'Void cheque', help: 'For brokers paying the carrier directly.', required: false, expires: false },
+  { kind: 'POWER_OF_ATTORNEY', name: 'Limited power of attorney', help: 'Only if you sign rate cons for the carrier.', required: false, expires: false },
 ];
 const EXPIRING_DAYS = 30;
 export type DocState = 'Valid' | 'Expiring' | 'Expired' | 'Missing' | 'No expiry date' | 'Optional';
@@ -58,13 +60,7 @@ export function useCarrierPaperAlerts(slug: string, carrierIds: string[]) {
   return { count: summaries.filter(row => row.problems + row.warnings > 0).length, urgent: summaries.some(row => row.problems > 0) };
 }
 
-const MEDIA: Record<string, 'application/pdf' | 'image/png' | 'image/jpeg'> = { 'application/pdf': 'application/pdf', 'image/png': 'image/png', 'image/jpeg': 'image/jpeg' };
-const readBase64 = (file: File) => new Promise<string>((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => resolve(String(reader.result).split(',')[1] ?? '');
-  reader.onerror = () => reject(new Error('The file could not be read.'));
-  reader.readAsDataURL(file);
-});
+const MEDIA = UPLOAD_MEDIA;
 
 function UploadDialog({ slug, carrierId, own = false, kind, replacing, onClose, onDone }: { slug: string; carrierId: string; own?: boolean; kind: Kind; replacing?: CarrierDocument; onClose: () => void; onDone: () => void }) {
   const meta = DOCUMENT_KINDS.find(row => row.kind === kind);
@@ -110,6 +106,7 @@ export function CarrierDocumentsTab({ slug, carrierId, own = false }: { slug: st
   const mine = useQuery({ queryKey: ['carrier-own-documents', slug], queryFn: () => operations.ownCarrierDocuments(slug), enabled: own });
   const query = own ? mine : desk;
   const [uploading, setUploading] = useState<{ kind: Kind; replacing?: CarrierDocument } | null>(null);
+  const [request, setRequest] = useState<{ state: 'idle' | 'sending' | 'done' | 'error'; text?: string }>({ state: 'idle' });
   const files = query.data ?? [];
   const refresh = () => cache.invalidateQueries({ queryKey: own ? ['carrier-own-documents', slug] : ['operations', slug, 'carrier-documents', carrierId] });
   const remove = async (file: CarrierDocument) => {
@@ -122,12 +119,25 @@ export function CarrierDocumentsTab({ slug, carrierId, own = false }: { slug: st
   if (query.isPending) return <p role="status" className="text-sm text-slate-500">Loading documents…</p>;
   if (query.isError) return <p role="alert" className="text-sm text-rose-700">Could not load documents. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>;
   const others = files.filter(file => file.kind === 'OTHER');
+  // What the carrier is asked for: required papers that are missing or expired, plus any that lack their expiry date.
+  const needed = DOCUMENT_KINDS.filter(kind => ['Missing', 'Expired', 'No expiry date'].includes(documentState(kind, files.find(file => file.kind === kind.kind)).state));
+  const ask = async () => {
+    const names = needed.map(kind => kind.name);
+    if (!(await confirmDialog({ title: 'Ask the carrier for documents?', message: `The carrier gets a notification in its portal, and an email when it has email updates on, asking it to upload: ${names.join(', ')}.`, confirmLabel: 'Send request' }))) return;
+    setRequest({ state: 'sending' });
+    try { const done = await operations.requestCarrierDocuments(slug, carrierId, needed.map(kind => kind.kind)); setRequest({ state: 'done', text: `Asked the carrier for ${names.length === 1 ? names[0].toLowerCase() : `${names.length} documents`}${done.emailed ? ', by notification and email' : ' in its portal'}.` }); }
+    catch (failure) { setRequest({ state: 'error', text: failure instanceof Error ? failure.message : 'Could not send the request.' }); }
+  };
   return <section className="space-y-4">
-    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-500">The carrier packet brokers ask for. Expiring documents are flagged {EXPIRING_DAYS} days ahead.</p>
-      <Button type="button" size="sm" variant="outline" onClick={() => setUploading({ kind: 'OTHER' })}><Upload className="h-3.5 w-3.5" aria-hidden="true" />Upload other</Button></div>
-    <div className="overflow-x-auto rounded-2xl border border-app-border bg-white"><table aria-label="Documents" className="w-full text-sm">
-      <thead><tr className="border-b border-app-border text-left text-xs text-slate-500"><th className="px-4 py-3 font-medium">Document</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th></tr></thead>
-      <tbody className="divide-y divide-slate-100">
+    <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm text-slate-500">{own ? 'Upload the papers your dispatcher asks for.' : 'The carrier packet brokers ask for. Upload them yourself, or ask the carrier to upload them in its portal.'} Expiring documents are flagged {EXPIRING_DAYS} days ahead.</p>
+      <div className="flex flex-wrap gap-2">
+        {!own && needed.length > 0 && <Button type="button" size="sm" variant="outline" loading={request.state === 'sending'} onClick={() => void ask()}><Send className="h-3.5 w-3.5" aria-hidden="true" />Request from carrier</Button>}
+        <Button type="button" size="sm" variant="outline" onClick={() => setUploading({ kind: 'OTHER' })}><Upload className="h-3.5 w-3.5" aria-hidden="true" />Upload other</Button></div></div>
+    {request.state === 'done' && <p role="status" className="text-sm text-app-success">{request.text}</p>}
+    {request.state === 'error' && <p role="alert" className="text-sm text-app-danger">{request.text}</p>}
+    <div className="app-table-shell overflow-x-auto bg-white"><table aria-label="Documents" className="app-table w-full text-left">
+      <thead><tr><th className="px-4 py-3 font-medium">Document</th><th className="px-4 py-3 font-medium">Status</th><th className="px-4 py-3"><span className="sr-only">Actions</span></th></tr></thead>
+      <tbody>
         {DOCUMENT_KINDS.map(kind => {
           const file = files.find(row => row.kind === kind.kind);
           const { state, label } = documentState(kind, file);

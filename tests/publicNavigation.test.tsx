@@ -26,9 +26,8 @@ test('header, footer and content links navigate the mounted Root without documen
   assert.equal(fireEvent.click(header.getByRole('link', { name: 'Let’s talk' })), false);
   await heading('How can I help you?');
   assert.equal(location.pathname, '/contact');
-  fireEvent.click(screen.getByRole('link', { name: 'Integrations & API' })); await heading('Integrations & API');
-  fireEvent.click(screen.getByRole('link', { name: 'Contact our team' })); await heading('How can I help you?');
-  assert.equal(location.pathname, '/contact');
+  fireEvent.click(screen.getByRole('link', { name: 'FAQs' })); await heading('Get to know your AI dispatcher');
+  assert.equal(location.pathname, '/help');
   assert.ok(scrolled.some(position => typeof position === 'object' && (position as { top: number }).top === 0));
 });
 
@@ -40,24 +39,20 @@ test('plan query links and hash anchors render their destination and preserve UR
   fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Let’s talk' }));
   await waitFor(() => assert.ok(scrolled.includes('dispatra-chat-title'), 'Contact hash should scroll to chat'));
   assert.equal(location.hash, '#dispatra-chat-title');
-  fireEvent.click(screen.getByRole('link', { name: 'Integrations & API' })); await heading('Integrations & API');
-  fireEvent.click(screen.getByRole('link', { name: 'Dispatra API' }));
-  assert.equal(location.hash, '#api');
-  await waitFor(() => assert.ok(scrolled.includes('api'), 'Guide hash should scroll to API section'));
 });
 
 test('Back and Forward render earlier pages and restore saved scroll positions', async () => {
   start(); await heading('AI built to do the dispatching');
   Object.defineProperty(window, 'scrollY', { configurable: true, value: 420 });
-  fireEvent.click(screen.getByRole('link', { name: 'Integrations & API' })); await heading('Integrations & API');
+  fireEvent.click(screen.getByRole('link', { name: 'FAQs' })); await heading('Get to know your AI dispatcher');
   Object.defineProperty(window, 'scrollY', { configurable: true, value: 90 });
   await act(async () => { history.back(); await new Promise(resolve => window.addEventListener('popstate', resolve, { once: true })); });
   await heading('AI built to do the dispatching');
   await waitFor(() => assert.ok(scrolled.some(position => typeof position === 'object' && (position as { top: number }).top === 420), 'Back should restore about-page scroll'));
   Object.defineProperty(window, 'scrollY', { configurable: true, value: 420 });
   await act(async () => { history.forward(); await new Promise(resolve => window.addEventListener('popstate', resolve, { once: true })); });
-  await heading('Integrations & API');
-  await waitFor(() => assert.ok(scrolled.some(position => typeof position === 'object' && (position as { top: number }).top === 90), 'Forward should restore guide scroll'));
+  await heading('Get to know your AI dispatcher');
+  await waitFor(() => assert.ok(scrolled.some(position => typeof position === 'object' && (position as { top: number }).top === 90), 'Forward should restore help scroll'));
   Object.defineProperty(window, 'scrollY', { configurable: true, value: 0 });
 });
 
@@ -96,8 +91,8 @@ test('public interception stays inactive in company workspaces and cleans up on 
 });
 
 test('direct trailing-slash and fragment URLs render and scroll after a lazy page commits', async () => {
-  start('/docs/integrations/#api'); await heading('Integrations & API');
-  await waitFor(() => assert.ok(scrolled.includes('api'), 'Direct guide fragment should scroll after rendering'));
+  start('/contact/#dispatra-chat-title'); await heading('How can I help you?');
+  await waitFor(() => assert.ok(scrolled.includes('dispatra-chat-title'), 'Direct contact fragment should scroll after rendering'));
 });
 
 test('legacy Ask Dispatra links open Let’s talk and preserve the plan and section', async () => {

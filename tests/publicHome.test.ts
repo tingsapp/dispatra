@@ -13,7 +13,7 @@ const { render, screen, cleanup, waitFor, within, configure, fireEvent } = await
 // Visibility and animation are checked in the real-browser smoke test.
 configure({ defaultHidden: true });
 after(() => dom.window.close());
-const { accountWorkspace, verifiedWorkspace, signupDestination, dispatcherPageAvailable } = await import('../src/lib/workspaceEntry');
+const { accountWorkspace, verifiedWorkspace, signupDestination } = await import('../src/lib/workspaceEntry');
 const { PublicHome } = await import('../src/pages/PublicHome');
 const { api, ApiError } = await import('../src/portal/api');
 import type { Account } from '../src/portal/api';
@@ -21,7 +21,7 @@ const originalMe = api.me;
 const originalPlan = api.subscriptionPlan;
 beforeEach(()=>{api.subscriptionPlan=async()=>({name:'Monthly subscription',interval:'MONTHLY',trial_enabled:true,trial_days:30,monthly_price:null,currency:'CAD',dispatch_monthly_price:null,dispatch_currency:'CAD'});});
 const anonymous = async () => { throw new ApiError(401, 'Sign in'); };
-const account = (role: Account['role']): Account => ({ id: 'user-1', login_id: 'user@example.com', display_name: 'User', role, tms_workspace: false,
+const account = (role: Account['role']): Account => ({ id: 'user-1', login_id: 'user@example.com', display_name: 'User', role,
   organization: role === 'ADMIN' ? null : { id: 'company-1', name: 'Acme', slug: 'acme', active: true, payment_required: false } });
 afterEach(() => { cleanup(); localStorage.clear(); api.me = originalMe; api.subscriptionPlan = originalPlan; });
 
@@ -30,15 +30,13 @@ test('resume destinations use the authenticated role and company rather than rem
   assert.equal(accountWorkspace(), undefined);
   assert.equal(accountWorkspace({ ...account('DRIVER'), role: 'UNKNOWN' } as unknown as Account), undefined);
   assert.equal(accountWorkspace({ ...account('DRIVER'), organization: null }), undefined);
-  assert.equal(accountWorkspace({ ...account('DISPATCHER'), tms_workspace: true }), '/acme/integrations');
-  assert.equal(accountWorkspace({ ...account('SHIPPER'), tms_workspace: true }), '/acme/shipper');
-  assert.equal(accountWorkspace({ ...account('DRIVER'), tms_workspace: true }), '/acme/driver');
+  assert.equal(accountWorkspace({ ...account('SHIPPER') }), '/acme/shipper');
+  assert.equal(accountWorkspace({ ...account('DRIVER') }), '/acme/driver');
 });
 test('verified full-workspace dispatchers start in Settings without changing later login or restricted destinations', () => {
   const dispatcher = account('DISPATCHER');
   assert.equal(verifiedWorkspace(dispatcher), '/acme/settings');
   assert.equal(accountWorkspace(dispatcher), '/acme/');
-  assert.equal(verifiedWorkspace({...dispatcher,tms_workspace:true}), '/acme/integrations');
   assert.equal(verifiedWorkspace({...dispatcher,organization:{...dispatcher.organization!,payment_required:true}}), '/acme/profile');
   assert.equal(verifiedWorkspace({...dispatcher,organization:null}), undefined);
   for(const role of ['SHIPPER','DRIVER','ADMIN'] as const) assert.equal(verifiedWorkspace(account(role)),accountWorkspace(account(role)));
@@ -86,14 +84,6 @@ test('authenticated resume uses the session company even with a remembered compa
   await waitFor(() => assert.equal(screen.getByRole('link', { name: 'Open my workspace' }).getAttribute('href'), '/acme/driver'));
 });
 
-test('Monitor is available in both TMS modes while External TMS keeps its other page restrictions',()=>{
- for(const external of [false,true])assert.equal(dispatcherPageAvailable('monitor',external),true);
- for(const page of ['profile','help','integrations'])assert.equal(dispatcherPageAvailable(page,true),true);
- for(const page of ['jobs','drivers','vehicles','customers','reports','rate-cards',undefined])assert.equal(dispatcherPageAvailable(page,true),false);
- assert.equal(dispatcherPageAvailable('jobs',false),true);
-});
-
-
 test('homepage header offers contact and the free trial', () => {
   api.me = anonymous;
   render(React.createElement(PublicHome));
@@ -124,7 +114,7 @@ test('plan paths and FAQ answers reuse the established public destinations and c
   assert.equal(screen.getByRole('link', { name: 'Explore AI Dispatch' }).getAttribute('href'), '/plans#plan-dispatch');
   assert.equal(screen.queryByRole('link', { name: 'Talk to us about this plan' }), null);
   const questions = screen.getByRole('region', { name: /Get to know Dispatra/ });
-  assert.equal(questions.querySelectorAll('details').length, 6);
+  assert.equal(questions.querySelectorAll('details').length, 5);
   assert.ok(questions.textContent?.includes('Both modes optimize routes after assignment'));
 });
 

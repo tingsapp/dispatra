@@ -20,9 +20,9 @@ export function OrderChat({ slug, orderId, initialKind, initialConversation, exp
   const current = rows.find(row => channelKey(row) === selected) ?? requested
     ?? (initialKind || initialConversation ? undefined : rows[0]);
   const select = (index: number) => { setSelected(channelKey(rows[index])); tabs.current[index]?.focus(); };
-  const content = channels.isPending ? <p role="status" className="py-6 text-center text-xs text-slate-500">Loading chats…</p>
-    : channels.error ? <div className="py-6 text-center"><p role="alert" className="text-sm text-red-700">Chats could not be loaded.</p><Button variant="outline" className="mt-3" onClick={() => channels.refetch()}>Try again</Button></div>
-    : !current ? <p className="py-6 text-center text-xs text-slate-500">{driverOnly && rows.length === 0 ? 'Driver chat opens when a driver is assigned to this order.' : 'This conversation is unavailable. Reopen the order to view its current chats.'}</p>
+  const content = channels.isPending ? <p role="status" className="app-empty">Loading chats…</p>
+    : channels.error ? <div className="py-6 text-center"><p role="alert" className="text-sm text-app-danger">Chats could not be loaded.</p><Button variant="outline" className="mt-3" onClick={() => channels.refetch()}>Try again</Button></div>
+    : !current ? <p className="app-empty">{driverOnly && rows.length === 0 ? 'Driver chat opens when a driver is assigned to this order.' : 'This conversation is unavailable. Reopen the order to view its current chats.'}</p>
     : <div className="flex min-h-0 flex-1 flex-col gap-3">
     {rows.length > 1 && <div role="tablist" aria-label="Chats" className="flex shrink-0 gap-1 overflow-x-auto py-1" style={{scrollbarWidth:'none'}}>
       {rows.map((row, index) => {

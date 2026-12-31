@@ -111,7 +111,7 @@ body:has(.dispatcher-monitor) :is(.app-floating-panel, .app-dropdown-panel) {
 /* Filter chips swipe sideways without a second visible scrollbar. */
 .dispatcher-monitor .app-scroll-row { scrollbar-width: none; }
 .dispatcher-monitor .app-scroll-row::-webkit-scrollbar { display: none; }
-.dispatcher-monitor [aria-label="Active loads"] [role="tab"][aria-selected="true"] { background: rgb(30 35 42 / 9%); color: #24262b; }
+.dispatcher-monitor [aria-label="Active loads"] [role="tab"][aria-selected="true"] { background: var(--color-app-accent-soft); color: var(--color-app-accent); font-weight: 500; }
 .dispatcher-monitor [aria-label="Active loads"] [role="tab"] { font-weight: 400; }
 .dispatcher-monitor [aria-label="Active loads"] header button { color: #303238; }
 

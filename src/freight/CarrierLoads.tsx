@@ -53,7 +53,7 @@ const freight = (orders: CarrierOrder[] | undefined) => (orders ?? []).filter(or
 export function CarrierLoadFacts({ order, feePercent }: { order: CarrierOrder; feePercent?: string | null }) {
   const money = loadMoney(order, feePercent);
   const broker = order.facts.broker;
-  return <div className="space-y-1 rounded-xl border border-app-border bg-slate-50/60 p-3 text-sm">
+  return <div className="space-y-1 rounded-xl bg-[var(--app-soft-surface)] p-3 text-sm">
     <p className="font-medium text-slate-900">{lane(order)}</p>
     {broker?.name && <p className="text-slate-600">{broker.name}{order.facts.external_reference ? ` · load # ${order.facts.external_reference}` : ''}</p>}
     {money.rate != null && <p className="text-slate-600">{cad(money.rate)}{money.fee != null && <> · fee {cad(money.fee)} · <span className="font-medium text-slate-900">you keep {cad(money.keep)}</span></>}</p>}
@@ -97,14 +97,14 @@ export function CarrierLoadsPage({ slug, onOpen }: { slug: string; onOpen: (id: 
   return <div className="space-y-4">
     <ListSummary label="Loads" items={[{ label: 'In progress', value: active.length, icon: Truck }, { label: 'Need a driver', value: all.filter(order => order.status === 'NEW').length, icon: ClipboardList },
       { label: 'Delivered', value: all.filter(order => order.status === 'COMPLETED').length, icon: FileText }]} />
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="app-list-toolbar flex flex-wrap items-center gap-2">
       <div className="min-w-56 flex-1"><SearchInput className="app-list-search" value={query} onChange={setQuery} placeholder="Search load, lane or broker…" aria-label="Search loads" /></div>
       <div className="w-48"><Select aria-label="Load status" value={status} onValueChange={setStatus} options={STATUSES.map(value => ({ value, label: value }))} /></div>
     </div>
     {orders.isPending ? <p role="status" className="text-sm text-app-muted">Loading loads…</p>
       : orders.isError ? <p role="alert" className="text-sm text-rose-700">Could not load your loads. <button type="button" className="underline" onClick={() => void orders.refetch()}>Try again</button></p>
-      : !all.length ? <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-muted">No loads yet. Loads your dispatcher books for you appear here.</p>
-      : !rows.length ? <p className="text-sm text-app-muted">No loads match this search.</p>
+      : !all.length ? <p className="px-4 py-12 text-center text-sm text-app-muted">No loads yet. Loads your dispatcher books for you appear here.</p>
+      : !rows.length ? <p className="px-4 py-12 text-center text-sm text-app-muted">No loads match this search.</p>
       : <Table label="Loads" head={['Load', 'Lane', 'Pickup', 'Delivery', 'Rate', 'You keep', 'Papers', 'Status']} rows={rows.map(order => {
         const money = loadMoney(order, fee); const state = loadStatus(order);
         return [<button type="button" className="font-medium hover:underline" onClick={() => onOpen(order.id)}>{order.number}</button>,
@@ -133,7 +133,7 @@ export function CarrierEarnings({ slug }: { slug: string }) {
       { label: 'Dispatch fee', value: cad(current?.fee ?? null), icon: ReceiptText }, { label: 'You keep', value: cad(current ? keep(current) : 0), icon: DollarSign }]} />
     {invoices.isPending ? <p role="status" className="text-sm text-app-muted">Loading earnings…</p>
       : invoices.isError ? <p role="alert" className="text-sm text-rose-700">Could not load earnings. <button type="button" className="underline" onClick={() => void invoices.refetch()}>Try again</button></p>
-      : !weeks.length ? <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-muted">No delivered loads yet. Each week's earnings appear here once a load is delivered.</p>
+      : !weeks.length ? <p className="px-4 py-12 text-center text-sm text-app-muted">No delivered loads yet. Each week's earnings appear here once a load is delivered.</p>
       : <Table label="Earnings by week" head={['Week', 'Loads', 'Gross', 'Dispatch fee', 'You keep']} rows={weeks.map(row => [weekLabel(row), row.loads.length, cad(row.gross),
         row.fee != null ? `${cad(row.fee)} (${Number(row.fee_percent)} %)` : '—', <span className="font-medium">{cad(keep(row))}</span>])} />}
   </div>;
@@ -149,7 +149,7 @@ export function CarrierBilling({ slug }: { slug: string }) {
     <p className="text-sm text-app-muted">Each week's dispatch fee is invoiced by email after the week ends. Pay it by the due date shown.</p>
     {invoices.isPending ? <p role="status" className="text-sm text-app-muted">Loading invoices…</p>
       : invoices.isError ? <p role="alert" className="text-sm text-rose-700">Could not load invoices. <button type="button" className="underline" onClick={() => void invoices.refetch()}>Try again</button></p>
-      : !rows.length ? <p className="rounded-xl border border-dashed border-app-border p-6 text-center text-sm text-app-muted">No invoices yet.</p>
+      : !rows.length ? <p className="px-4 py-12 text-center text-sm text-app-muted">No invoices yet.</p>
       : <Table label="Dispatch invoices" head={['Invoice', 'Week', 'Loads', 'Fee', 'Tax', 'Total', 'Status']} rows={rows.map(row => [row.number ?? '—', weekLabel(row), row.loads.length,
         cad(row.fee), cad(row.tax), <span className="font-medium">{cad(row.total)}</span>, invoiceStatus(row)])} />}
   </div>;
@@ -157,7 +157,7 @@ export function CarrierBilling({ slug }: { slug: string }) {
 
 /** The carrier's own file, read-only (the dispatcher edits it), and its papers. */
 export function CarrierSettings({ slug }: { slug: string }) {
-  const [tab, setTab] = useState('Company');
+  const [tab, setTab] = useState(() => new URLSearchParams(location.search).get('tab') === 'documents' ? 'Documents' : 'Company');
   const profile = useQuery({ queryKey: ['shipper-profile', slug], queryFn: () => operations.ownShipper(slug) });
   const preferences = usePreferences(slug);
   const carrier = profile.data;
@@ -171,17 +171,17 @@ export function CarrierSettings({ slug }: { slug: string }) {
     <Tabs label="Settings" value={tab} options={['Company', 'Documents']} onChange={setTab} />
     {tab === 'Company' && <>
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="app-panel"><h2 className="app-section-title mb-2">Company</h2>
+        <section className="app-detail-panel"><h2 className="app-section-title mb-2">Company</h2>
           <Row label="Company">{carrier.name}</Row><Row label="Contact">{file?.contact_name || '—'}</Row>
           <Row label="Phone">{carrier.phone ? <a className="inline-flex items-center gap-1 hover:underline" href={`tel:${carrier.phone}`}><Phone className="h-3 w-3" aria-hidden="true" />{formatPhone(carrier.phone)}</a> : '—'}</Row>
           <Row label="Email">{carrier.email || '—'}</Row></section>
-        <section className="app-panel"><h2 className="app-section-title mb-2">Authority and factoring</h2>
+        <section className="app-detail-panel"><h2 className="app-section-title mb-2">Authority and factoring</h2>
           <Row label="US DOT">{file?.dot_number || '—'}</Row><Row label="MC">{file?.mc_number || '—'}</Row><Row label="NSC / CVOR">{file?.nsc_number || '—'}</Row>
           <Row label="Factoring">{file?.factoring_company || 'None'}</Row></section>
-        <section className="app-panel"><h2 className="app-section-title mb-2">Dispatch fee</h2>
+        <section className="app-detail-panel"><h2 className="app-section-title mb-2">Dispatch fee</h2>
           <Row label="Fee">{preferences.data?.dispatch_fee_percent != null ? `${Number(preferences.data.dispatch_fee_percent)} % of each load's rate` : '—'}</Row>
           <Row label="Billed">Weekly, under Billing</Row></section>
-        <section className="app-panel"><h2 className="app-section-title mb-2">Rates</h2>
+        <section className="app-detail-panel"><h2 className="app-section-title mb-2">Rates</h2>
           <Row label={`Cost per ${unit}`}>{rate(file?.cost_per_km)}</Row><Row label={`Lowest rate per ${unit}`}>{rate(file?.min_rate_per_km)}</Row>
           <Row label={`Most empty ${unit === 'mi' ? 'miles' : 'km'} to pickup`}>{deadhead}</Row>
           <Row label="Lanes">{file?.lanes?.length ? file.lanes.map(item => `${item.origin} → ${item.destination}`).join(' · ') : '—'}</Row></section>
@@ -194,7 +194,7 @@ export function CarrierSettings({ slug }: { slug: string }) {
 
 /** How working with a Dispatra dispatcher goes, as V1 actually works. */
 export function CarrierHelp() {
-  return <section className="app-panel"><h2 className="app-section-title mb-2">How it works</h2>
+  return <section className="app-detail-panel"><h2 className="app-section-title mb-2">How it works</h2>
     <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-700">
       <li>Keep your papers current under Settings → Documents. Brokers ask for them before booking.</li>
       <li>Your dispatcher finds loads that fit your trucks and books them with the broker. New loads show first on Home.</li>

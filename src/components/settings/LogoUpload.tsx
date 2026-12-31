@@ -5,7 +5,7 @@ import { labelClass } from './BillingFields';
 
 /** Shared company, shipper and driver image editor; the enclosing profile saves the draft.
  *  `round` shows a cropped circular photo, as driver avatars appear elsewhere; `aside` sits beside the image. */
-export function LogoUpload({ value, onChange, label = 'Company Logo', subject = 'company logo', round = false, aside }: {
+export function LogoUpload({ value, onChange, label = 'Company logo', subject = 'company logo', round = false, aside }: {
   value: string; onChange: (value: string) => void; label?: string; subject?: string; round?: boolean; aside?: ReactNode;
 }) {
   const input = useRef<HTMLInputElement>(null);
@@ -23,7 +23,7 @@ export function LogoUpload({ value, onChange, label = 'Company Logo', subject = 
   return <div>
     <p className={labelClass}>{label}</p>
     <div className="flex items-center gap-4">
-      <Button type="button" variant="ghost" size="icon" className={`app-company-logo size-16 overflow-hidden bg-slate-100 p-0 hover:bg-slate-200 ${round ? 'app-avatar-upload' : ''}`}
+      <Button type="button" variant="ghost" size="icon" className={`app-company-logo size-16 overflow-hidden border border-app-border bg-white p-0 hover:bg-slate-50 ${round ? 'app-avatar-upload' : ''}`}
         aria-label={`${value ? 'Change' : 'Upload'} ${subject}`} title={`${value ? 'Change' : 'Upload'} ${subject}`} onClick={() => input.current?.click()}>
         {value ? <img src={value} alt={subject.charAt(0).toUpperCase() + subject.slice(1)} className={`w-full h-full ${round ? 'object-cover' : 'object-contain'}`} /> : <ImagePlus aria-hidden="true" className="size-5 text-slate-400" />}
       </Button>

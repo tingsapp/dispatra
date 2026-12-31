@@ -9,7 +9,7 @@ const { render, screen, cleanup } = await import('@testing-library/react');
 const { default: userEvent } = await import('@testing-library/user-event');
 const { PrintMenu } = await import('../src/components/orders/PrintMenu');
 const { code128Values, code128Modules, labelCode, shippingDocument, shippingLabels, labelsPdf, billOfLadingPdf } = await import('../src/lib/labels');
-const { loadPricingContext, createDefaultOrderInput } = await import('../src/lib/orderPricing');
+const { loadPricingContext, createDefaultOrderInput } = await import('./fixtures/orderInput');
 const latin1 = (bytes: Uint8Array) => Array.from(bytes, b => String.fromCharCode(b)).join('');
 
 function order() {

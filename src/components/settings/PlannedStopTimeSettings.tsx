@@ -16,6 +16,6 @@ export function PlannedStopTimeSettings({ values, onChange }: { values: Record<S
           value={Number.isFinite(values[key]) ? values[key] : ''} onChange={event => onChange({ [key]: event.target.valueAsNumber })} />
       </div>)}
     </div>
-    {stopMinutesInvalid(values) && <p role="alert" className={`${hintClass} text-red-600`}>Enter whole minutes from 0 to 480.</p>}
+    {stopMinutesInvalid(values) && <p role="alert" className={`${hintClass} text-app-danger`}>Enter whole minutes from 0 to 480.</p>}
   </section>;
 }

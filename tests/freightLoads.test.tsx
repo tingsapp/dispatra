@@ -6,7 +6,7 @@ const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http:
 for (const name of ['window','document','navigator','HTMLElement','HTMLInputElement','Element','Node','Event','CustomEvent','MutationObserver','getComputedStyle','localStorage']) Object.defineProperty(globalThis,name,{configurable:true,writable:true,value:dom.window[name as keyof Window]});
 Object.defineProperty(globalThis, 'location', { configurable: true, writable: true, value: dom.window.location });
 HTMLElement.prototype.scrollIntoView = () => {};
-const { render: rawRender, screen, cleanup, within } = await import('@testing-library/react');
+const { render: rawRender, screen, cleanup, within, waitFor } = await import('@testing-library/react');
 const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
 const render = (ui: React.ReactElement) => rawRender(React.createElement(QueryClientProvider, { client: new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } }) }, ui));
 const { default: userEvent } = await import('@testing-library/user-event');
@@ -60,12 +60,12 @@ test('editing a load keeps its stop ids and sends the broker, load number and ag
 test('the Loads list shows the broker, the three papers, and chases a missing POD after delivery', () => {
   const delivered = { ...INITIAL_JOBS[0], id: 'load-2', jobNumber: 'O-2', lifecycleStatus: 'COMPLETED' as const, status: 'completed' as const, broker: facts.broker, papers: facts.papers, externalReference: 'NL-55821' };
   const local = { ...INITIAL_JOBS[1], id: 'local-1', jobNumber: 'O-3' };
-  render(React.createElement(JobsPage, { jobs: [delivered, local], drivers: INITIAL_DRIVERS, onSelectJob: () => {}, onUpdateJob: () => {}, onCreateJob: () => {}, onNotification: () => {} }));
+  render(React.createElement(JobsPage, { jobs: [delivered, local], drivers: INITIAL_DRIVERS, onSelectJob: () => {}, onUpdateJob: () => {}, onNotification: () => {} }));
   const row = screen.getByText('O-2').closest('tr')!;
   assert.ok(within(row).getByText('Northline Logistics'));
   assert.ok(within(row).getByText('POD missing'));
   const papers = within(within(row).getByRole('group', { name: 'Papers for O-2' })).getAllByRole('button');
-  assert.deepEqual(papers.map(button => [button.textContent, button.getAttribute('aria-pressed')]), [['Rate con ✓', 'true'], ['BOL', 'false'], ['POD', 'false']]);
+  assert.deepEqual(papers.map(button => [button.textContent, button.getAttribute('aria-pressed')]), [['Rate con', 'true'], ['BOL', 'false'], ['POD', 'false']]);
   const localRow = screen.getByText('O-3').closest('tr')!;
   assert.ok(within(localRow).getByText('No broker'));
   assert.equal(within(localRow).queryByRole('group', { name: /Papers/ }), null);
@@ -119,40 +119,54 @@ test('invoice weeks read as a date range across months', () => {
   assert.equal(weekLabel({ week_start: '2026-12-28', week_end: '2027-01-03' }), 'Dec 28 – Jan 3');
 });
 
-test('Invoices lists drafts, asks before marking one sent, and shows it as sent with its due date', async () => {
+test('Invoices lists drafts, asks before emailing one, and shows it as sent with its due date', async () => {
   const user = userEvent.setup({ document });
   let rows: unknown[] = [draftInvoice, { ...draftInvoice, carrier_id: 'carrier-2', carrier_name: 'Patel Transport', id: 'inv-9', version: 2, number: 'DDF-1001', status: 'SENT', overdue: true, due_on: '2026-12-20', sent_at: '2026-12-13T10:00:00Z' }];
   let sent: unknown[] = [];
   operations.feeInvoices = (async () => rows) as never;
-  operations.sendFeeInvoice = (async (...args: unknown[]) => { sent = args; rows = [{ ...draftInvoice, id: 'inv-10', version: 1, number: 'DDF-1002', status: 'SENT', due_on: '2027-01-05', sent_at: '2026-12-29T10:00:00Z' }, rows[1]]; return rows[0]; }) as never;
+  operations.sendFeeInvoice = (async (...args: unknown[]) => { sent = args; rows = [{ ...draftInvoice, id: 'inv-10', version: 1, number: 'DDF-1002', status: 'SENT', due_on: '2027-01-05', sent_at: '2026-12-29T10:00:00Z', email_status: 'SENT' }, rows[1]]; return rows[0]; }) as never;
   api.companySettings = (async () => ({ data: { company_name: 'Acme Dispatch' } })) as never;
-  render(React.createElement(React.Fragment, null, React.createElement(ConfirmDialogHost), React.createElement(InvoicesPage, { slug: 'acme', onOpenSettings: () => {} })));
+  render(React.createElement(React.Fragment, null, React.createElement(ConfirmDialogHost), React.createElement(InvoicesPage, { slug: 'acme' })));
   const table = await screen.findByRole('table', { name: 'Invoices' });
   const patel = within(table).getByText('Patel Transport').closest('tr')!;
   assert.ok(within(patel).getByText('Overdue since Dec 20'));
   const lakeshore = within(table).getByText('Lakeshore Haulage').closest('tr')!;
   assert.ok(within(lakeshore).getByText('$296.31')); assert.ok(within(lakeshore).getByText('8.5 % of $3,320.00')); assert.ok(within(lakeshore).getByText('2 loads'));
-  await user.click(within(lakeshore).getByRole('button', { name: 'Mark sent: Lakeshore Haulage, Dec 21 – 27' }));
-  await user.click(await screen.findByRole('button', { name: 'Mark sent' }));
+  await user.click(within(lakeshore).getByRole('button', { name: 'Send invoice: Lakeshore Haulage, Dec 21 – 27' }));
+  assert.ok(await screen.findByText(/A PDF of the invoice goes to .* from your company mailbox/));
+  await user.click(await screen.findByRole('button', { name: 'Send invoice' }));
   assert.deepEqual(sent, ['acme', 'carrier-1', '2026-12-21']);
   // The invoice opens once it is sent.
-  assert.ok(await screen.findByText('Invoice DDF-1002 · Lakeshore Haulage', {}, { timeout: 3000 }));
-  assert.ok(screen.getByText(/Sent · due Jan 5\./));
+  assert.ok(await screen.findByRole('heading', { level: 1, name: 'Invoice DDF-1002' }, { timeout: 3000 }));
+  assert.ok(screen.getByText(/^Lakeshore Haulage · dispatch fee/));
+  assert.ok(screen.getByText(/Sent · due Jan 5/));
+  assert.ok(screen.getByRole('link', { name: 'View PDF' }).getAttribute('href')?.endsWith('/fee-invoices/inv-10/pdf'));
   assert.equal(within(screen.getByRole('table', { name: 'Invoice loads', hidden: true })).getAllByRole('row', { hidden: true }).length, 3);
 });
 
-test('Invoices asks for the fee when drafts have no price yet', async () => {
-  let opened = false;
+test('Invoices points to the carrier when drafts have no fee yet', async () => {
   operations.feeInvoices = (async () => [{ ...draftInvoice, fee_percent: null, fee: null, tax: null, total: null }]) as never;
-  render(React.createElement(InvoicesPage, { slug: 'acme', onOpenSettings: () => { opened = true; } }));
+  render(React.createElement(InvoicesPage, { slug: 'acme' }));
   const alert = await screen.findByRole('alert');
-  assert.ok(alert.textContent?.includes('Set your dispatch fee'));
-  within(alert).getByRole('button', { name: 'Set fee' }).click();
-  assert.ok(opened);
-  assert.equal((screen.getByRole('button', { name: /Mark sent:/ }) as HTMLButtonElement).disabled, true);
+  assert.ok(alert.textContent?.includes('Edit the carrier and enter its fee'));
+  assert.equal((screen.getByRole('button', { name: /Send invoice:/ }) as HTMLButtonElement).disabled, true);
 });
 
-test('Brokers and Invoices have a search box and filters', async () => {
+test('Invoices offers Send again after a failed email, and the failure reason on the invoice', async () => {
+  const user = userEvent.setup({ document });
+  const failed = { ...draftInvoice, id: 'inv-11', version: 3, number: 'DDF-1003', status: 'SENT', due_on: '2027-01-05', sent_at: '2026-12-29T10:00:00Z', carrier_email: 'ops@lakeshore.test', email_status: 'FAILED', email_error: 'Your mailbox refused the sign-in.' };
+  let resent: unknown[] = [];
+  operations.feeInvoices = (async () => [failed]) as never;
+  operations.emailFeeInvoice = (async (...args: unknown[]) => { resent = args; return { ...failed, email_status: 'QUEUED' }; }) as never;
+  render(React.createElement(React.Fragment, null, React.createElement(ConfirmDialogHost), React.createElement(InvoicesPage, { slug: 'acme' })));
+  const row = (await screen.findByText('Lakeshore Haulage')).closest('tr')!;
+  assert.ok(within(row).getByText('Email failed'));
+  await user.click(within(row).getByRole('button', { name: 'Send again: Lakeshore Haulage, Dec 21 – 27' }));
+  await user.click(await screen.findByRole('button', { name: 'Send again' }));
+  await waitFor(() => assert.deepEqual(resent, ['acme', { id: 'inv-11', version: 3 }]));
+});
+
+test('Brokers search and sort by loads or last load; Invoices search and filter', async () => {
   const user = userEvent.setup({ document });
   const recent = new Date().toISOString();
   const { unmount } = render(React.createElement(BrokersPage, { jobs: [
@@ -163,12 +177,14 @@ test('Brokers and Invoices have a search box and filters', async () => {
   await user.type(screen.getByLabelText('Search brokers'), 'maple');
   assert.deepEqual(brokerNames(), ['Maple Freight']);
   await user.clear(screen.getByLabelText('Search brokers'));
-  await user.click(screen.getByRole('combobox', { name: 'Filter brokers' }));
-  await user.click(await screen.findByRole('option', { name: 'PODs missing' }));
-  assert.deepEqual(brokerNames(), ['Northline Logistics']);
+  assert.equal(screen.queryByText('PODs missing'), null);
+  assert.equal(screen.queryByRole('combobox', { name: 'Filter brokers' }), null);
+  await user.click(screen.getByRole('combobox', { name: 'Sort brokers' }));
+  await user.click(await screen.findByRole('option', { name: 'Last load' }));
+  assert.deepEqual(brokerNames(), ['Northline Logistics', 'Maple Freight']);
   unmount();
   operations.feeInvoices = (async () => [draftInvoice, { ...draftInvoice, carrier_id: 'carrier-2', carrier_name: 'Patel Transport', id: 'inv-9', version: 2, number: 'DDF-1001', status: 'SENT', overdue: true, due_on: '2026-12-20', sent_at: '2026-12-13T10:00:00Z' }]) as never;
-  render(React.createElement(InvoicesPage, { slug: 'acme', onOpenSettings: () => {} }));
+  render(React.createElement(InvoicesPage, { slug: 'acme' }));
   const carriers = () => within(screen.getByRole('table', { name: 'Invoices' })).getAllByRole('row').slice(1).map(row => row.querySelector('td div')!.textContent);
   await screen.findByRole('table', { name: 'Invoices' });
   await user.type(screen.getByLabelText('Search invoices'), 'DDF-1001');

@@ -1,10 +1,9 @@
 import { FileText, Printer, Tag } from 'lucide-react';
 import { Button } from '../ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui/DropdownMenu';
-import { downloadFile } from '../pricing/QuotationMenu';
-import { pdfBlob } from '../../lib/quotation';
+import { downloadFile, pdfBlob } from '../../lib/pdfFile';
 import { billOfLadingFileName, billOfLadingPdf, labelsFileName, labelsPdf, shippingDocument } from '../../lib/labels';
-import type { PricingContext } from '../../lib/pricingEngine';
+import type { WorkspaceContext } from '../../lib/workspaceContext';
 import { orderLifecycle } from '../../domain/validation';
 import type { Job } from '../../types';
 
@@ -12,7 +11,7 @@ import type { Job } from '../../types';
  *  cancelled orders and orders with no saved items. */
 export const printable = (job: Job) => orderLifecycle(job) !== 'CANCELLED' && !!job.pricingInput?.packages.length;
 
-export function PrintMenu({ job, ctx, saveFile = downloadFile }: { job: Job; ctx: PricingContext; saveFile?: (name: string, file: Blob) => void }) {
+export function PrintMenu({ job, ctx, saveFile = downloadFile }: { job: Job; ctx: WorkspaceContext; saveFile?: (name: string, file: Blob) => void }) {
   const doc = printable(job) ? shippingDocument(job, ctx) : null;
   if (!doc) return null;
   return <DropdownMenu modal={false}>

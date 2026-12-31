@@ -1,6 +1,5 @@
 import type { components } from '../portal/schema';
 import type { PricingPackageInput, PricingStopInput } from '../types/pricing';
-import { setPackageCharge, packageHasCharge, type PackageChargeCode } from './packageAccessorials';
 
 export type LoadSize = NonNullable<components['schemas']['Booking-Input']['load_size']>;
 
@@ -29,6 +28,18 @@ export function loadFields(value?: LoadSize | null) {
     vehicle: value === 'FTL' ? 'required' as const : value === 'SMALL_PARCEL' ? 'hidden' as const : 'optional' as const,
     packageSizes: value !== 'FTL',
   };
+}
+
+/** Cargo flags a load carries on its items: fragile and dangerous goods. */
+export type PackageChargeCode = 'FRAGILE' | 'DG';
+export const packageHasCharge = (pkg: PricingPackageInput, code: PackageChargeCode): boolean =>
+  code === 'FRAGILE' ? !!pkg.fragile : !!pkg.handlingTags?.includes('DANGEROUS_GOODS');
+export function setPackageCharge(pkg: PricingPackageInput, code: PackageChargeCode, checked: boolean): PricingPackageInput {
+  if (code === 'FRAGILE') return { ...pkg, fragile: checked };
+  const tags = new Set(pkg.handlingTags ?? []);
+  if (checked) tags.add('DANGEROUS_GOODS');
+  else tags.delete('DANGEROUS_GOODS');
+  return { ...pkg, handlingTags: [...tags] };
 }
 
 const LOAD_FLAGS: PackageChargeCode[] = ['FRAGILE', 'DG'];

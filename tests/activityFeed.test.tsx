@@ -47,7 +47,7 @@ test('Monitor briefs once per page load; focusing the composer does not expand o
   assert.deepEqual(requests, ['BRIEFING']);
   assert.equal(screen.getByRole('dialog', {name:'Dispatra'}).getAttribute('data-view'),'briefing');
   assert.ok(screen.getByText('2 open issues to review'));
-  assert.ok(screen.getByText('Auto dispatch is on. 2 orders assigned to Alex Chen, 1 to Sam Lee. You can still change them.'));
+  assert.ok(screen.getByText('Auto dispatch is on. 2 loads assigned to Alex Chen, 1 to Sam Lee. You can still change them.'));
   assert.equal(screen.queryByRole('heading', { name: 'Dispatra' }), null);
   assert.equal(screen.queryByRole('button', { name: 'Show unassigned' }), null);
   const input = screen.getByRole('textbox', { name: 'Message Dispatra' });
@@ -97,17 +97,17 @@ test('the open briefing follows workspace changes and leaves overdue orders out 
     return { briefing, observed_at: new Date().toISOString() };
   };
   mount();
-  await screen.findByText('Auto dispatch is off. 1 order waiting for you to assign.');
+  await screen.findByText('Auto dispatch is off. 1 load waiting for you to assign.');
   assert.equal(briefingFetches, 0, 'the opening reply already contains the fresh briefing');
   assert.equal(screen.queryByText('Assign the waiting order.'), null);
-  const count = (label: string) => within(screen.getByLabelText('Status of today’s orders')).getByText(label).nextElementSibling?.textContent;
+  const count = (label: string) => within(screen.getByLabelText('Status of today’s loads')).getByText(label).nextElementSibling?.textContent;
   totals = { ...opening, received: 2, unassigned: 1, assigned: 1, overdue_count: 0, open_incidents: 1, assigned_by_driver: [{ driver_name: 'Alex Chen', orders: 1 }] };
   await act(() => cache.invalidateQueries({ queryKey: syncInvalidations('DISPATCHER', 'acme', [{ entity: 'route', type: 'route.assigned' } as never]).find(key => key.includes('briefing')) }));
   await screen.findByText('1 open issue to review');
   assert.equal(briefingFetches, 1, 'a workspace change refetches the briefing');
-  assert.equal(count('Assigned'), '1');
-  assert.ok(screen.getByText('Auto dispatch is off. 1 order assigned to Alex Chen. You can still change them.'));
-  assert.ok(screen.getByText('orders for today').parentElement?.textContent?.startsWith('2'));
+  assert.equal(count('Dispatched'), '1');
+  assert.ok(screen.getByText('Auto dispatch is off. 1 load assigned to Alex Chen. You can still change them.'));
+  assert.ok(screen.getByText('loads today').parentElement?.textContent?.startsWith('2'));
   assert.equal(screen.queryByText('Assign the waiting order.'), null);
   // A newly detected incident alone refreshes the open-issue line, without a page reload.
   totals = { ...totals, overdue_count: 0, open_incidents: 2 };
@@ -137,7 +137,7 @@ test('a briefing never keeps yesterday’s totals after company midnight, includ
   operations.briefing=async()=>({briefing:{...briefing,day:'2026-11-19',received:0,unassigned:0,assigned:0,overdue_count: 0, open_incidents:0},observed_at:new Date().toISOString()});
   await act(async()=>cache.invalidateQueries({queryKey:['operations','acme','briefing']}));
   assert.ok(await screen.findByText('No open issues recorded'));
-  assert.ok(screen.getByText('orders for today').parentElement?.textContent?.startsWith('0'));
+  assert.ok(screen.getByText('loads today').parentElement?.textContent?.startsWith('0'));
 });
 
 test('a chat assignment shows one Confirm button, saves only after it and keeps refusals on the card', async () => {

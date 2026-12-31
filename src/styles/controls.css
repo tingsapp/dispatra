@@ -332,7 +332,7 @@ svg.lucide { stroke-width: 1.75; }
 .app-table tbody > tr:hover > :is(th, td):last-child { border-top-right-radius: var(--app-table-radius); border-bottom-right-radius: var(--app-table-radius); }
 .app-table :where(th, td) { white-space: nowrap; }
 .app-services-table :where(th, td):nth-child(-n + 4) { white-space: normal; overflow-wrap: anywhere; }
-.app-table :where(.font-bold, .font-semibold, .font-medium) { font-weight: 400; }
+.app-table :where(.font-bold, .font-semibold) { font-weight: 500; }
 .app-table td button > svg { width: 1rem; height: 1rem; }
 .app-table td img { flex-shrink: 0; }
 .app-table-shell { border: 0; border-radius: var(--app-table-radius); background: transparent; box-shadow: none; }
@@ -445,6 +445,10 @@ svg.lucide { stroke-width: 1.75; }
 
 .app-tab { min-height: 2.25rem; border: 0; border-radius: var(--app-radius-menu-item); font-size: var(--text-sm); font-weight: 400; }
 .app-tab[aria-selected="true"], .app-tab[aria-pressed="true"] { background: var(--color-app-selected); color: #0d0d0d; font-weight: 500; }
+.app-tab-count { color: var(--color-app-muted); font-size: var(--text-xs); font-weight: 400; font-variant-numeric: tabular-nums; }
+.app-tab[aria-pressed="true"] .app-tab-count { color: var(--color-app-text); }
+.app-tab-count[data-alert] { color: var(--color-app-danger); font-weight: 500; }
+.app-stage-tabs { border-bottom: 1px solid var(--app-table-divider); padding-bottom: .5rem; }
 .app-form-dialog { max-width: var(--app-dialog-width); }
 .app-form-dialog > :first-child :where(h2, h3), [data-confirm-dialog] h2 { font-size: var(--text-lg); line-height: 1.5rem; font-weight: 500; }
 :where([data-entity-dialog].bg-white, [data-entity-dialog] > .bg-white:is(.rounded-xl, .rounded-2xl), [data-confirm-dialog]) { border-radius: var(--app-radius-dialog); box-shadow: var(--app-menu-shadow); }
@@ -490,7 +494,7 @@ textarea.app-input { min-height: 6rem; resize: vertical; }
 .app-input.app-search-input { border-radius: var(--app-radius-action); background: var(--color-slate-50); padding-inline: 2.5rem; }
 .app-input.app-search-input:focus { background: var(--color-app-surface); }
 .app-input.app-password-input { padding-inline-end: 2.75rem; }
-.app-button.app-field-trigger { min-height: var(--app-control-height); border-radius: var(--app-radius-control); font-weight: 400; }
+.app-button.app-field-trigger { height: var(--app-control-height); min-height: var(--app-control-height); padding-block: 0; border-radius: var(--app-radius-control); font-size: var(--text-sm); font-weight: 400; }
 .app-choice-row { border: 0; border-radius: var(--app-radius-card); background: transparent; transition: background-color 140ms var(--app-ease); }
 .app-choice-row:hover { background: var(--color-app-hover); }
 .app-choice-row[aria-pressed="true"] { background: var(--color-app-selected); }
@@ -512,6 +516,22 @@ textarea.app-input { min-height: 6rem; resize: vertical; }
 .app-checkbox:focus-visible { outline: 1px solid var(--app-focus-color); outline-offset: 2px; box-shadow: none; }
 .app-checkbox:disabled { opacity: .5; }
 /* Shared dialog anatomy: header, scrolling body and footer with one set of gutters. Spacing separates them; no rules. */
+/* Dialogs opened as pages (everywhere but the Monitor): they fill the workspace content area like any page. */
+.app-dialog-page { position: absolute; inset: 0; z-index: 20; overflow-y: auto; scrollbar-gutter: stable; background: var(--color-app-canvas); animation: app-page-in 120ms ease-out; }
+@keyframes app-page-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .app-dialog-page { animation: none; } }
+.app-dialog-page-surface { display: flex; min-height: 100%; padding-top: clamp(2rem, 6vh, 4rem); }
+.app-dialog-page-column { display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; min-width: 0; }
+.app-dialog-page-column > form { display: flex; flex: 1 1 auto; flex-direction: column; }
+.app-dialog-page-header { margin-bottom: 1.5rem; padding-top: 1rem; }
+.app-dialog-page-back { display: inline-flex; min-height: 2.25rem; align-items: center; gap: .375rem; margin-bottom: .75rem; border-radius: .5rem; color: var(--color-app-muted); font-size: var(--text-sm); }
+.app-dialog-page-back:hover { color: var(--color-app-text); }
+.app-dialog-page-body { flex: 1 1 auto; padding-bottom: 1.5rem; }
+.app-dialog-page-footer { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; margin-top: auto; padding: 1rem 0 1.25rem; background: var(--color-app-canvas); }
+/* Bodies written for a scrolling popup flow with the page instead. */
+.app-dialog-page :is(.app-dialog-body) { overflow: visible; padding: 0 0 1.5rem; }
+.app-dialog-page .app-dialog-header { padding-inline: 0; }
+.app-dialog-page .app-dialog-footer { position: sticky; bottom: 0; padding-inline: 0; background: var(--color-app-canvas); }
 .app-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.25rem 1.5rem 1rem; flex-shrink: 0; }
 .app-dialog-header h3 { font-size: var(--text-lg); line-height: 1.5rem; font-weight: 500; }
 .app-dialog-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 1.5rem 1.5rem; }
@@ -528,27 +548,60 @@ textarea.app-input { min-height: 6rem; resize: vertical; }
 .app-button.app-company-logo.app-avatar-upload { border-radius: 9999px; }
 
 /* Operational lists: summary cards share the table's gutters, corners and neutral palette. */
-.app-list-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: .5rem; margin: 0 0 1.25rem; }
-.app-list-summary > div { display: grid; grid-template-rows: subgrid; grid-row: span 2; gap: .375rem; min-width: 0; padding: .75rem .875rem; border: 1px solid var(--app-table-divider); border-radius: var(--app-table-radius); background: var(--color-app-surface); box-shadow: none; }
+/* Key numbers: soft filled tiles, no borders or rules, so they sit quietly above a flat table. */
+:root { --app-soft-surface: color-mix(in srgb, var(--color-slate-100) 70%, transparent); }
+.app-list-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 1rem; margin: 0 0 1.5rem; }
+.app-list-summary > div { display: grid; grid-template-rows: subgrid; grid-row: span 2; gap: .375rem; min-width: 0; padding: 1rem 1.25rem; border-radius: 16px; background: var(--app-soft-surface); }
+
 .app-list-summary > div:has(.app-list-summary-note) { grid-row: span 3; }
 .app-list-summary dt { display: flex; align-items: center; gap: .5rem; color: var(--color-app-muted); font-size: var(--text-xs); line-height: 1.5; }
-.app-list-summary-icon { flex-shrink: 0; width: 1rem; height: 1rem; color: var(--color-app-muted); }
-.app-list-summary dd { margin: 0; color: var(--color-app-text); font-size: var(--text-2xl); line-height: 1.25; font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
+.app-list-summary-icon { display: none; }
+.app-list-summary dd { margin: 0; color: var(--color-app-text); font-size: var(--text-2xl); line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -.025em; }
 .app-list-summary dd.app-list-summary-note { color: var(--color-app-muted); font-size: var(--text-xs); line-height: 1.5; font-weight: 400; letter-spacing: normal; }
 .app-list-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .app-list-search { flex: 1 1 18rem; min-width: 0; max-width: 28rem; }
 .app-list-filters { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; min-width: 0; }
 .app-list-filters > .app-combobox { max-width: 100%; }
+/* Every list toolbar control is the same white pill at the shared control height, matching the page's primary button. */
+.app-list-toolbar :is(.app-input.app-search-input, .app-field-trigger, .app-combobox) { height: var(--app-control-height); min-height: var(--app-control-height); border: 1px solid var(--color-app-border); border-radius: var(--app-radius-action); background: var(--color-app-surface); box-shadow: none; }
+.app-list-toolbar .app-input.app-search-input:hover, .app-list-toolbar :is(.app-field-trigger, .app-combobox):hover { border-color: var(--color-slate-300); }
 .app-list-status { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; }
 @media (min-width: 768px) {
   .app-page.app-list-page { padding-top: clamp(2rem, 6vh, 4rem); }
 }
 @media (max-width: 767px) {
-  .app-list-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .app-list-summary > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .app-list-search { flex-basis: 100%; max-width: none; }
   .app-list-filters { flex-basis: 100%; justify-content: flex-start; }
   .app-list-filters > .app-combobox { flex: 1 1 10rem; min-width: 0; }
+}
+/* List pages are size containers: when their content is narrow (phones, tablets beside the sidebar),
+   counts and stage tabs each take one swipeable row and table rows stack, so nothing scrolls sideways. */
+.app-page.app-list-page, .app-dialog-page-column.app-list-page { container: list-page / inline-size; }
+/* Narrower list tables tighten their cell padding before they would scroll. */
+@container list-page (max-width: 1023px) {
+  .app-list-page .app-table :is(th, td) { padding-inline: .625rem; }
+  .app-list-page .app-table :is(th, td):first-child { padding-left: 0; }
+  .app-list-page .app-table { --app-table-divider-inset: 0px; }
+}
+/* Tables stay tables while they fit (about 700px of content); below that each row becomes one compact card. */
+@container list-page (max-width: 699px) {
+  .app-list-summary { display: flex; gap: .75rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 0 1.25rem; }
+  .app-list-summary > div { flex: 0 0 auto; min-width: 8rem; padding: .875rem 1rem; scroll-snap-align: start; }
+  .app-list-summary dd { font-size: var(--text-xl); }
+  .app-list-status { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .app-list-status > * { flex: 0 0 auto; }
+  .app-list-page .app-table { min-width: 0 !important; }
+  .app-list-page .app-table thead { display: none; }
+  .app-list-page .app-table tbody > tr { position: relative; display: flex; flex-wrap: wrap; align-items: flex-start; gap: .75rem 1rem; height: auto; padding: 1rem 0; border-bottom: 1px solid var(--app-table-divider); }
+  .app-list-page .app-table tbody > tr > :is(th, td):first-child { padding-right: 5rem; }
+  .app-list-page .app-table tbody > tr > :is(th, td) { display: block; flex: 1 1 100%; min-width: 0; padding: 0; white-space: normal; text-align: left; }
+  /* Row actions sit in the card's top-right corner, beside the title, not alone on a last line. */
+  .app-list-page .app-table tbody > tr > :is(th, td):last-child:has(button):not(:first-child) { position: absolute; top: .625rem; right: 0; flex: 0 0 auto; width: auto; }
+  .app-list-page .app-table tbody > tr > td[data-label]:last-child:has(button)::before { display: none; }
+  .app-list-page .app-table tbody > tr > :is(th, td)::after { display: none; }
+  .app-list-page .app-table tbody > tr > td[data-label]:not(:empty)::before { content: attr(data-label); display: block; margin-bottom: .125rem; color: var(--color-app-muted); font-size: var(--text-xs); line-height: 1.5; }
+  .app-list-page .app-table tbody > tr > td[data-label] { flex: 1 1 calc(50% - .75rem); }
+  .app-list-page .app-table tbody > tr:hover > :is(th, td) { background: transparent; }
 }
 
 /* Compact map card tabs must fit all four labels inside their container. */
@@ -719,3 +772,63 @@ button[aria-busy="true"], .app-button[aria-busy="true"] { cursor: wait; }
 
 /* Driver selection rows use regular list corners. */
 button.app-assignment-driver-row { border-radius: 8px !important; }
+
+/* Load page: one document, not a stack of boxes. Each part is a plain section with a title and a thin rule above it. */
+/* Detail panels: soft filled, no borders or divider lines (same surface as the number tiles). */
+.app-detail-panel, .app-load-page section { border: 0; border-radius: 16px; background: var(--app-soft-surface); padding: 1.25rem; box-shadow: none; }
+@media (max-width: 639px) { .app-detail-panel, .app-load-page section { padding: 1rem; } }
+.app-detail-panel > h2 { margin-bottom: .5rem; }
+.app-load-page section section { padding: 0; background: transparent; }
+.app-load-page section > .app-section-title, .app-load-page section > h4 { margin-bottom: 1rem; color: var(--color-app-text); font-size: var(--text-sm); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.app-load-page section .app-section-title svg { color: var(--color-app-muted); }
+.app-load-page section .app-section-title svg { display: none; }
+/* Broker facts read as label · value rows, the same as the carrier page's Company and Billing lists. */
+.app-load-page section[aria-label="Broker"] dl { display: block; }
+.app-load-page section[aria-label="Broker"] dl > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: .5rem 0; }
+.app-load-page section[aria-label="Broker"] dl > div:first-child { padding-top: 0; }
+.app-load-page section[aria-label="Broker"] dd { margin: 0; min-width: 0; text-align: right; overflow-wrap: anywhere; }
+.app-load-page section:not([aria-label]) dl.grid > div:last-child { grid-column: 1 / -1; }
+
+/* The one small action inside a table row or list line (Assign driver, Mark received, Undo): white pill, thin border. */
+.app-row-button { display: inline-flex; align-items: center; gap: .375rem; height: 1.875rem; padding: 0 .75rem; border: 1px solid var(--color-app-border); border-radius: 999px; background: var(--color-app-surface); color: var(--color-app-text); font-size: var(--text-xs); font-weight: 500; white-space: nowrap; transition: background-color .15s, border-color .15s; }
+.app-row-button:hover { background: var(--color-slate-50); border-color: var(--color-slate-300); }
+.app-row-button:disabled { opacity: .5; }
+.app-row-button svg { width: .875rem; height: .875rem; color: var(--color-app-muted); }
+/* Tables inside a record page line up with the section titles above them. */
+.app-dialog-page .app-table { --app-table-divider-inset: 0px; }
+.app-dialog-page .app-table :is(th, td):first-child { padding-left: 0; }
+.app-dialog-page .app-table :is(th, td):last-child { padding-right: 0; }
+/* Every page table starts and ends flush with the page edge, like the toolbar and titles above it. */
+.app-page .app-table:not(.app-table-plain) { --app-table-divider-inset: 0px; }
+.app-page .app-table:not(.app-table-plain) > :is(thead, tbody) > tr > :is(th, td):first-child { padding-left: 0; }
+.app-page .app-table:not(.app-table-plain) > :is(thead, tbody) > tr > :is(th, td):last-child { padding-right: 0; }
+
+/* Load page conversation: one card at reading width; messages scroll inside, the input sits at its foot. */
+.app-chat-card { display: flex; flex-direction: column; overflow: hidden; border: 0; border-radius: 16px; background: var(--app-soft-surface); }
+.app-chat-card > section, .app-chat-card > div { gap: 0; }
+.app-chat-card [role="tablist"] { padding: .5rem 1rem 0; }
+.app-chat-card .chat-message-list { height: min(55vh, 480px); padding: 1.25rem; }
+.app-chat-card .app-message-composer { margin: 0 .75rem .75rem; min-height: 48px; padding: 6px 6px 6px 10px; border: 1px solid var(--color-app-border); border-radius: 24px; background: #fff; transition: background-color .15s, border-color .15s, box-shadow .15s; }
+.app-chat-card .app-message-composer.public-chat-composer:focus-within { border-color: var(--color-slate-300); background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 4%), 0 4px 12px rgb(15 23 42 / 6%); }
+.app-chat-card .app-message-composer .public-chat-input { font-size: var(--text-sm); }
+.app-chat-card .app-message-composer .public-chat-input::placeholder { color: var(--color-slate-400); }
+.app-chat-card .app-message-composer .public-chat-send { --chat-send-size: 36px; }
+.app-chat-card > * > p, .app-chat-card [role="alert"] { padding: .5rem 1rem; }
+@media (max-width: 639px) { .app-chat-card .chat-message-list { height: min(46vh, 480px); padding: 1rem; } }
+
+/* Settings forms: a reading-width column of soft cards; Save sits at the column's edge. */
+.app-settings-cards { max-width: 48rem; }
+.app-settings-cards :is(.app-panel, section.app-panel-plain) { border: 0; border-radius: 16px; background: var(--app-soft-surface); padding: 1.25rem; box-shadow: none; }
+.app-settings-cards .app-sections { display: grid; gap: 1rem; }
+@media (max-width: 639px) { .app-settings-cards :is(.app-panel, section.app-panel-plain) { padding: 1rem; } }
+.app-detail-panel [data-tone="neutral"], .app-load-page section [data-tone="neutral"], .app-settings-cards [data-tone="neutral"] { background: #fff; }
+.app-detail-panel.app-faq-list { padding: .375rem; }
+.app-chat-card .chat-message-list li > p.bg-slate-100 { background: #fff; }
+.app-chat-card .app-empty { background: transparent; }
+.app-chat-card .chat-message-list { padding-inline: max(1.25rem, calc((100% - 46rem) / 2)); }
+.app-chat-card .app-message-composer { width: calc(100% - 1.5rem); max-width: 46rem; margin-inline: auto; }
+.app-tab.app-tab-compact { min-height: 2rem; padding: 0 .5rem; font-size: 13px; }
+.dispatcher-monitor [aria-label="Active loads"] .app-scroll-row { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+[role="tablist"][aria-label="Order details tabs"] { scrollbar-width: none; }
+@media (max-width: 639px) { [role="tablist"][aria-label="Order details tabs"] { mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); } }
+[role="tablist"][aria-label="Order details tabs"]::-webkit-scrollbar { display: none; }
