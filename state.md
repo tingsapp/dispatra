@@ -1,3 +1,6 @@
+2027-01-01 Monitor motion: the toolbar, Active loads, Load board and assistant ease in one after another on load; the Load board opens and closes by height, shows shimmering placeholder cards while loading, its cards rise in one after another and slide away when ignored. All off under reduced motion. The Load board panel uses the Active loads frosted-glass material.
+Checks: tsc ok; loadBoard 7/7 (the no-board check now compares a yes/no, because a failing DOM-node comparison took seconds to print), monitorLayout 3/3; timed in headless Chrome: panels in by ~0.5 s, close/open ~0.3 s, cards staggered ~45 ms, Ignore 0.32 s. Not released.
+
 2027-01-01 Integration: Connect on a Coming soon board or ELD opens a pop-up over the page instead of a page of its own.
 Checks: tsc ok; settings 14/14 (the test now renders inside a page host and checks the notice is outside it), loadBoard 7/7, integrations 1/1. Not seen signed in (local sign-in needs a password). Not released.
 

@@ -156,5 +156,5 @@ test('Search now, an empty board, a refused key, and no board connected', async 
 
   operations.loadBoard = async () => ({ added: 0, drafts: [], boards: [] }) as LoadBoardState;
   mount(<LoadBoardDrafts slug="acme" onOpenIntegration={() => {}} />);
-  await waitFor(() => assert.equal(screen.queryByRole('region', { name: 'Load board' }), null));
+  await waitFor(() => assert.equal(screen.queryByRole('region', { name: 'Load board' }) === null, true, 'the panel is gone'));
 });
