@@ -8,8 +8,8 @@ export const PUBLIC_PAGES: PageMeta[] = [
   { path: '/about', heading: 'A dispatcher for carriers, not a broker', title: 'About Dispatra – A dispatcher for carriers, not a broker', description: 'Dispatra finds and books loads for owner-operators and small fleets in their own name, and builds the desk software that dispatching runs on.' },
   { path: '/help', heading: 'Questions about Dispatra', title: 'Help and FAQs – Dispatra', description: 'How Dispatra dispatches your trucks, who talks to brokers, who handles the paperwork and how the dispatch workspace works for dispatch companies.' },
   { path: '/contact', heading: 'Let’s talk about your trucks', title: 'Contact Dispatra – Talk to a dispatcher', description: 'Ask Dispatra about dispatching your trucks or the workspace for dispatchers, or email our team at contact@dispatra.com.' },
-  { path: '/terms', heading: 'Terms and Conditions', title: 'Terms and Conditions – Dispatra', description: 'The terms that govern your use of Dispatra’s website, company workspaces, driver applications, APIs and integrations.' },
-  { path: '/privacy', heading: 'Privacy Policy', title: 'Privacy Policy – Dispatra', description: 'How Dispatra collects, uses, shares and protects personal information across its website, workspaces, driver applications and integrations.' },
+  { path: '/terms', heading: 'Terms and Conditions', title: 'Terms and Conditions – Dispatra', description: 'The terms for Dispatra’s truck dispatch service for carriers and its dispatch workspace, carrier portal, driver app and integrations.' },
+  { path: '/privacy', heading: 'Privacy Policy', title: 'Privacy Policy – Dispatra', description: 'How Dispatra handles personal information for carriers, drivers, brokers and dispatch companies across its service, driver app and integrations.' },
 ];
 
 export const publicPageMeta = (path: string) => PUBLIC_PAGES.find(page => page.path === path);

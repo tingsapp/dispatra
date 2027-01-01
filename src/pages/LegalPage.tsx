@@ -1,6 +1,6 @@
 import { PublicHeader } from '../components/home/PublicPageLayout';
 import { PublicFooter } from '../components/home/PublicFooter';
-import { legalPolicies } from './legalPolicies';
+import { LEGAL_UPDATED, legalPolicies } from './legalPolicies';
 
 export default function LegalPage({ policy }: { policy: keyof typeof legalPolicies }) {
   const content = legalPolicies[policy];
@@ -13,7 +13,7 @@ export default function LegalPage({ policy }: { policy: keyof typeof legalPolici
       </nav>
       <article>
         <header className="mb-10">
-          <p className="home-eyebrow">Updated <time dateTime="2026-11-09">November 9, 2026</time></p>
+          <p className="home-eyebrow">Updated <time dateTime={LEGAL_UPDATED.iso}>{LEGAL_UPDATED.label}</time></p>
           <h1 className="mt-4 text-3xl font-medium tracking-tight sm:text-4xl">{content.title}</h1>
           <p className="mt-4 text-base leading-7 text-app-muted">{content.introduction}</p>
         </header>
@@ -29,7 +29,7 @@ export default function LegalPage({ policy }: { policy: keyof typeof legalPolici
         </div>
         <p className="mt-10 text-sm leading-7 text-app-muted">Read our <a href={policy === 'terms' ? '/privacy' : '/terms'} className="underline underline-offset-4">{policy === 'terms' ? 'Privacy Policy' : 'Terms and Conditions'}</a> together with this {policy === 'terms' ? 'agreement' : 'Policy'}.</p>
       </article>
-      <a href="/plans" className="mt-10 inline-block text-sm underline underline-offset-4">Back to plans &amp; free trial</a>
+      <a href="/" className="mt-10 inline-block text-sm underline underline-offset-4">Back to Dispatra</a>
     </main>
     <PublicFooter />
   </div>;

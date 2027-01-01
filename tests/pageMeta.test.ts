@@ -49,3 +49,18 @@ test('the sitemap lists every public page', () => {
   for (const page of PUBLIC_PAGES) assert.match(xml, new RegExp(`<loc>https://dispatra.com${page.path === '/' ? '/' : page.path}</loc>`));
   assert.equal((xml.match(/<url>/g) ?? []).length, PUBLIC_PAGES.length);
 });
+
+test('terms and privacy describe the freight dispatcher, not the old delivery software', async () => {
+  const { legalPolicies, LEGAL_UPDATED } = await import('../src/pages/legalPolicies');
+  const terms = [legalPolicies.terms.introduction, ...legalPolicies.terms.sections.map(s => s.text)].join(' ');
+  const privacy = [legalPolicies.privacy.introduction, ...legalPolicies.privacy.sections.map(s => s.text)].join(' ');
+  assert.match(terms, /We are not a freight broker/);
+  assert.match(terms, /booked in the carrier’s name, under the carrier’s own operating authority/);
+  assert.match(terms, /never call, email or negotiate with brokers/);
+  assert.match(privacy, /factoring company/);
+  for (const text of [terms, privacy]) {
+    assert.doesNotMatch(text, /delivery company|email intake|extract order details|AUTO mode|shipper map|delivery business/i);
+    assert.doesNotMatch(text, /\d+\s?%|percent/i);
+  }
+  assert.equal(LEGAL_UPDATED.iso, '2027-01-02');
+});
