@@ -158,6 +158,26 @@ body:has(.dispatcher-monitor) :is(.app-floating-panel, .app-dropdown-panel) {
 }
 .dispatcher-monitor .public-chat-composer .public-chat-input:focus-visible { outline: none; }
 
+/* Load board: open, it fills the map from the right edge of the left column (Active loads above the assistant) to the
+   toolbar side; closed, a small bar under the toolbar. It never covers the column, the toolbar or the sidebar. */
+.dispatcher-monitor [aria-label="Load board"] { --board-left: calc(var(--monitor-content-left) + min(var(--monitor-panel-width), calc(100% - var(--monitor-content-left) - 76px)) + 12px); }
+.dispatcher-monitor [aria-label="Load board"][data-open="true"] { left: var(--board-left); right: 16px; top: 60px; bottom: var(--monitor-inset); width: auto; z-index: 30; border-radius: 18px; }
+.dispatcher-monitor [aria-label="Load board"][data-open="false"] { left: auto; right: 16px; top: 60px; bottom: auto; width: auto; }
+@media (min-width: 640px) and (max-width: 1199px) {
+  /* No room beside Active loads: open, it lies over them; closing it shows them again. */
+  .dispatcher-monitor [aria-label="Load board"][data-open="true"] { left: var(--monitor-content-left); bottom: calc(var(--monitor-inset) + var(--monitor-dock-height, 0px) + 12px); }
+}
+@media (min-width: 640px) and (max-width: 959px) {
+  /* The toolbar is a column of icons on the right here. */
+  .dispatcher-monitor [aria-label="Load board"][data-open="true"] { right: 72px; top: var(--monitor-inset); }
+  .dispatcher-monitor [aria-label="Load board"][data-open="false"] { right: 72px; top: var(--monitor-inset); }
+}
+@media (max-width: 639px) {
+  /* Phones: closed, it sits in the free top row between the menu button and the toolbar icons; open, it covers the screen. */
+  .dispatcher-monitor [aria-label="Load board"][data-open="false"] { left: 68px; right: auto; top: 12px; }
+  .dispatcher-monitor [aria-label="Load board"][data-open="true"] { left: 12px; right: 12px; top: 12px; bottom: 12px; z-index: 45; }
+}
+
 @media (pointer: fine) and (min-width: 768px) {
   .dispatcher-monitor .app-metric { height: 36px; border-radius: 12px; }
 }

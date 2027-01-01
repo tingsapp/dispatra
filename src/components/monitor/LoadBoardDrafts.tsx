@@ -72,7 +72,7 @@ export function LoadBoardDrafts({ slug, timeZone, onOpenIntegration }: { slug: s
   if (query.isSuccess && boards.length === 0) return null;
 
   // Open, it fills the Monitor beside Active loads (the whole width on small screens); closed, it is a small bar at the top right.
-  return <section aria-label="Load board" className={`absolute flex flex-col overflow-hidden app-map-menu rounded-2xl border border-app-border bg-white shadow-sm ${open ? 'inset-x-3 bottom-3 top-20 z-30 sm:inset-x-6 lg:bottom-5 lg:left-[29rem] lg:right-6 lg:top-5 lg:z-20' : 'right-3 top-20 z-20 w-auto sm:right-6 lg:top-5'}`}>
+  return <section aria-label="Load board" data-open={open} className={`absolute flex flex-col overflow-hidden app-map-menu rounded-2xl border border-app-border bg-white shadow-sm ${open ? 'inset-x-3 bottom-3 top-20 z-30 sm:inset-x-6 lg:bottom-5 lg:left-[29rem] lg:right-6 lg:top-5 lg:z-20' : 'right-3 top-20 z-20 w-auto sm:right-6 lg:top-5'}`}>
     <div className={`flex shrink-0 items-center gap-2 ${open ? 'px-5 py-3.5' : 'px-3 py-3 lg:px-4'}`}>
       <button type="button" aria-expanded={open} aria-label={open ? undefined : `Load board, ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`} onClick={() => setOpen(value => !value)} className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-slate-500">
         <Truck className={`h-4 w-4 shrink-0 text-slate-700 ${open ? 'hidden' : 'lg:hidden'}`} aria-hidden="true" />
@@ -89,7 +89,7 @@ export function LoadBoardDrafts({ slug, timeZone, onOpenIntegration }: { slug: s
       {query.isPending && <p role="status" className="px-5 py-8 text-sm text-app-muted">Searching the board…</p>}
       {query.isError && <p role="alert" className="px-5 py-8 text-sm text-rose-700">Could not load drafts. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>}
       {query.isSuccess && drafts.length === 0 && !problem && <p className="px-5 py-8 text-sm text-app-muted">No loads near your free trucks right now. Dispatra searches again every few minutes.</p>}
-      {drafts.length > 0 && <ul className="grid min-h-0 flex-1 auto-rows-max content-start gap-3 overflow-y-auto bg-slate-50/60 p-4 md:grid-cols-2 2xl:grid-cols-3">
+      {drafts.length > 0 && <ul className="grid min-h-0 flex-1 auto-rows-max content-start gap-3 overflow-y-auto bg-slate-50/60 p-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]">
         {drafts.map(draft => <DraftCard key={draft.id} draft={draft} timeZone={timeZone} onDismiss={() => dismiss.mutate(draft)} dismissing={dismiss.isPending && dismiss.variables?.id === draft.id} />)}
       </ul>}
     </div>}

@@ -1,3 +1,6 @@
+2027-01-01 Monitor Load board placed with the Monitor's own layout (dispatcher-monitor.css): open, it fills the map right of the Active loads / assistant column and below the toolbar from 1200px; 640–1199 it lies over Active loads and stops above the assistant; phones cover the screen. Closed: small bar under the toolbar (beside the icon column below 960; top row beside the menu on phones). Card columns follow the panel width.
+Checks: tsc ok; loadBoard 7/7, monitorLayout 3/3; looked over in a Monitor-layout preview at 375, 820, 1024, 1280, 1440, 1920. The signed-in Monitor was not opened. Not released.
+
 2027-01-01 Integration › Connect on a board with sign-in opens the board's sign-in pop-up (falls back to this tab when pop-ups are blocked); the return to /{slug}/integrations?code finishes and closes the pop-up. "Use an API key" keeps the key form. Test board address is test-loadboard-pied.vercel.app.
 Checks: tsc ok; loadBoard 7/7, settings 14/14. Not tried in a real browser end to end. Not released.
 
