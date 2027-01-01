@@ -1,3 +1,6 @@
+Published 2027-01-01T15:49Z as load_board_20270101: API bcb262c and web 69bb891 over API 88ca7b3 / web 4cf947b; migration 0090 → 0091_board_loads (schema only, record counts unchanged; testboard provider enabled, board_loads empty). Live branding files and sitemap kept from the live build.
+Checks: live API files matched 88ca7b3 before release; server unit gate live 207 / candidate 214 passed; deploy checks (ready, OpenAPI load-board route, bundle markers, availability) passed; all 10 services active, no API errors; server reaches test-loadboard.vercel.app. Backup /var/backups/dispatra/load-board-20270101T154843Z. Release folder work/load-board-release-20270101.
+
 2027-01-01 Load board: Integration › Connected boards connects the Test Load Board (Test connection, Connect, Disconnect); Monitor Load board panel (`components/monitor/LoadBoardDrafts.tsx`) with draft cards, Call, Dismiss, Search now; schema regenerated.
 Checks: tsc ok; tests/loadBoard.test.tsx 4/4 (new), settings 14, connectors 4, integrations 1, monitorLayout 3, todaysPlan 24 pass. Panel looked over with sample data at 375, 820 and 1280 px; the signed-in Monitor and Integration pages not opened (no local dispatcher sign-in). Not released.
 
