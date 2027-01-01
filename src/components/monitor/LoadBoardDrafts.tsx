@@ -17,34 +17,37 @@ function pickup(iso: string, timeZone?: string) {
 }
 const ago = (iso: string) => { const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000)); return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`; };
 
+// One row per load. A wide panel lays it out in columns (lane, load, truck, pay, broker); a narrow one stacks it.
+const COLUMNS = '[--board-columns:minmax(0,1.15fr)_minmax(0,1.2fr)_minmax(0,1fr)_6.5rem_minmax(18rem,1.15fr)]';
+const AREAS = "[grid-template-areas:'lane_rate'_'load_load'_'truck_truck'_'broker_broker'] @2xl:[grid-template-areas:'lane_truck_rate'_'load_broker_broker'] @4xl:[grid-template-areas:'lane_load_truck_rate_broker']";
 function DraftCard({ draft, timeZone, onDismiss, dismissing }: { draft: BoardDraft; timeZone?: string; onDismiss: () => void; dismissing: boolean }) {
   const { listing, truck } = draft;
   const lane = `${place(listing.origin)} → ${place(listing.destination)}`;
   const phone = listing.broker.phone.replace(/[^\d+]/g, '');
-  return <li className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300">
-    <div className="flex items-start gap-4">
-      <div className="min-w-0 flex-1">
-        <p className="text-base font-semibold leading-6 text-slate-900">{lane}</p>
-        <p className="mt-1 text-sm text-app-muted">Pickup {pickup(listing.pickup.earliest, timeZone)}{listing.trip_miles ? ` · ${number(listing.trip_miles)} mi` : ''}</p>
-      </div>
-      <div className="shrink-0 text-right">
-        <p className="text-xl font-semibold leading-7 tracking-tight text-slate-900">{money(listing.rate)}</p>
-        {listing.rate.per_mile != null && <p className="text-sm font-medium text-emerald-700">{listing.rate.per_mile.toFixed(2)}/mi</p>}
+  const load = [listing.equipment.name, `${listing.load_type === 'FULL' ? 'Full' : 'Partial'}${listing.length_ft ? ` ${listing.length_ft} ft` : ''}`, listing.weight_lbs ? `${number(listing.weight_lbs)} lb` : '', listing.commodity].filter(Boolean).join(' · ');
+  return <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-2.5 px-5 py-4 transition-colors hover:bg-slate-50/80 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] @4xl:grid-cols-[var(--board-columns)] @4xl:items-center ${AREAS}`}>
+    <div className="min-w-0 [grid-area:lane]">
+      <p className="truncate text-[15px] font-semibold leading-6 text-slate-900" title={lane}>{lane}</p>
+      <p className="truncate text-sm text-app-muted">Pickup {pickup(listing.pickup.earliest, timeZone)}{listing.trip_miles ? ` · ${number(listing.trip_miles)} mi` : ''}</p>
+    </div>
+    <div className="min-w-0 [grid-area:load]">
+      <p className="truncate text-sm text-slate-700" title={load}>{load}</p>
+      <p className="truncate text-sm">{listing.comments ? <span className="text-amber-700">{listing.comments}</span> : <span className="text-app-muted" title={`Posted on ${draft.board}`}>Posted {ago(listing.posted_at ?? draft.found_at)}</span>}</p>
+    </div>
+    <div className="flex min-w-0 items-start gap-2 [grid-area:truck]">
+      <Truck className="mt-1 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="truncate text-sm text-slate-700">Unit {truck.unit_number}{truck.driver_name ? ` · ${truck.driver_name}` : ''}</p>
+        <p className="truncate text-sm text-app-muted">{number(draft.deadhead_miles)} mi empty{truck.carrier_name ? ` · ${truck.carrier_name}` : ''}</p>
       </div>
     </div>
-    <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
-      {[listing.equipment.name, `${listing.load_type === 'FULL' ? 'Full' : 'Partial'}${listing.length_ft ? ` · ${listing.length_ft} ft` : ''}`, listing.weight_lbs ? `${number(listing.weight_lbs)} lb` : '', listing.commodity]
-        .filter(Boolean).map(text => <span key={text} className="rounded-md bg-slate-100 px-2 py-1">{text}</span>)}
-      <span className="ml-auto text-app-muted" title={`Posted on ${draft.board}`}>{ago(listing.posted_at ?? draft.found_at)}</span>
-    </p>
-    <p className="mt-3 flex items-center gap-2 text-sm text-slate-700"><Truck className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-      <span className="truncate">Unit {truck.unit_number}{truck.driver_name ? ` · ${truck.driver_name}` : ''}{truck.carrier_name ? ` · ${truck.carrier_name}` : ''}</span>
-      <span className="ml-auto shrink-0 text-app-muted">{number(draft.deadhead_miles)} mi empty</span></p>
-    {listing.comments && <p className="mt-2 text-sm text-amber-800">{listing.comments}</p>}
-    <div className="min-h-3 flex-1" aria-hidden="true" />
-    <div className="flex items-center gap-3 border-t border-slate-100 pt-3">
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="truncate font-medium text-slate-800">{listing.broker.name}</p>
+    <div className="text-right [grid-area:rate]">
+      <p className="text-lg font-semibold leading-6 tracking-tight text-slate-900">{money(listing.rate)}</p>
+      {listing.rate.per_mile != null && <p className="text-sm font-medium text-emerald-700">{listing.rate.per_mile.toFixed(2)}/mi</p>}
+    </div>
+    <div className="flex min-w-0 items-center gap-2 border-t border-slate-100 pt-2.5 [grid-area:broker] @2xl:border-0 @2xl:pt-0">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-medium text-slate-800">{listing.broker.name}</p>
         <p className="truncate text-xs text-app-muted">{[listing.broker.mc && `MC ${listing.broker.mc}`, listing.broker.contact].filter(Boolean).join(' · ')}</p>
       </div>
       {phone && <a href={`tel:${phone}`} aria-label={`Call ${listing.broker.name} about ${lane}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"><Phone className="h-4 w-4" aria-hidden="true" />Call</a>}
@@ -89,9 +92,14 @@ export function LoadBoardDrafts({ slug, timeZone, onOpenIntegration }: { slug: s
       {query.isPending && <p role="status" className="px-5 py-8 text-sm text-app-muted">Searching the board…</p>}
       {query.isError && <p role="alert" className="px-5 py-8 text-sm text-rose-700">Could not load drafts. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>}
       {query.isSuccess && drafts.length === 0 && !problem && <p className="px-5 py-8 text-sm text-app-muted">No loads near your free trucks right now. Dispatra searches again every few minutes.</p>}
-      {drafts.length > 0 && <ul className="grid min-h-0 flex-1 auto-rows-max content-start gap-3 overflow-y-auto bg-slate-50/60 p-4 grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))]">
-        {drafts.map(draft => <DraftCard key={draft.id} draft={draft} timeZone={timeZone} onDismiss={() => dismiss.mutate(draft)} dismissing={dismiss.isPending && dismiss.variables?.id === draft.id} />)}
-      </ul>}
+      {drafts.length > 0 && <div className={`@container min-h-0 flex-1 overflow-y-auto ${COLUMNS}`}>
+        <div aria-hidden="true" className="sticky top-0 z-10 hidden grid-cols-[var(--board-columns)] gap-x-6 border-b border-slate-100 bg-white/95 px-5 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-400 backdrop-blur @4xl:grid">
+          <span>Lane</span><span>Load</span><span>Truck</span><span className="text-right">Pay</span><span>Broker</span>
+        </div>
+        <ul className="divide-y divide-slate-100">
+          {drafts.map(draft => <DraftCard key={draft.id} draft={draft} timeZone={timeZone} onDismiss={() => dismiss.mutate(draft)} dismissing={dismiss.isPending && dismiss.variables?.id === draft.id} />)}
+        </ul>
+      </div>}
     </div>}
   </section>;
 }

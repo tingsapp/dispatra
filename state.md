@@ -1,3 +1,6 @@
+2027-01-01 Monitor Load board is one card with a full-width row per load instead of a card grid. Wide panels (≥56rem) lay each row in columns under a Lane / Load / Truck / Pay / Broker heading; medium panels use two lines per load; narrow ones stack. Placement unchanged (between Active loads and the toolbar).
+Checks: tsc ok; loadBoard 7/7, monitorLayout 3/3; looked over in a Monitor-layout preview at 1920, 1440, 1280 and 375. Not released.
+
 Published 2027-01-01T16:52Z as board_sign_in_20270101: API cf600d7 and web 4c8a6c3 over API bcb262c / web 69bb891; no migration (0091_board_loads, record counts unchanged). Live branding files and sitemap kept from the live build.
 Checks: live API files matched bcb262c before release; server unit gate live 214 / candidate 219 passed; deploy checks (ready, OpenAPI sign-in route, bundle markers and Load board styles, availability) passed; all 10 services and Caddy active, no API errors; sign-in route refuses calls without login (403); the hosted board accepts https://dispatra.com/<slug>/integrations as the return address. Not tried: the sign-in pop-up in a signed-in browser. Backup /var/backups/dispatra/board-sign-in-20270101T165114Z. Release folder work/board-sign-in-release-20270101.
 

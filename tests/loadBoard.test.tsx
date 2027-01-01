@@ -115,7 +115,7 @@ const draft = (id: string, extra: Partial<BoardDraft['listing']> = {}): BoardDra
     rate: { amount: 650, currency: 'USD', per_mile: 4.61 }, broker: { name: 'Bluewater Test Logistics', contact: 'Maria Lopez', phone: '(214) 555-0101', email: '', mc: '900101' }, ...extra } });
 const boards = [{ provider: 'testboard', name: 'Test Load Board', status: 'CONNECTED', last_sync_at: new Date(Date.now() - 2 * 60_000).toISOString(), error: null }];
 
-test('Monitor cards show the lane, pay, truck and broker; Call dials and Dismiss removes the card', async () => {
+test('Monitor rows show the lane, pay, truck and broker; Call dials and Dismiss removes the card', async () => {
   const dismissed: string[] = [];
   operations.loadBoard = async () => ({ added: 0, boards, drafts: [draft('a'), draft('b', { origin: { city: 'Surrey', state: 'BC', country: 'CA', lat: 49.19, lng: -122.85 } })] }) as LoadBoardState;
   operations.dismissBoardDraft = async (_slug, row) => { dismissed.push(row.id); return { ...draft(row.id), status: 'DISMISSED', version: 2 }; };
@@ -125,8 +125,8 @@ test('Monitor cards show the lane, pay, truck and broker; Call dials and Dismiss
   const card = within(panel.getAllByRole('listitem')[0]);
   assert.ok(card.getByText('Vancouver, BC → Seattle, WA'));
   assert.ok(card.getByText('$650')); assert.ok(card.getByText('4.61/mi'));
-  assert.ok(card.getByText('Unit 101 · Harjit Sandhu · ALX Ltd.')); assert.ok(card.getByText('12 mi empty'));
-  assert.ok(card.getByText('Dry van')); assert.ok(card.getByText('38,400 lb')); assert.ok(card.getByText('Must have load locks'));
+  assert.ok(card.getByText('Unit 101 · Harjit Sandhu')); assert.ok(card.getByText('12 mi empty · ALX Ltd.'));
+  assert.match(card.getByText(/^Dry van/).textContent!, /38,400 lb/); assert.ok(card.getByText('Must have load locks'));
   assert.match(card.getByText(/Pickup/).textContent!, /Pickup (Wed, Jan 6|Today|Tomorrow) 08:00 · 141 mi/);
   assert.equal(card.getByRole('link', { name: 'Call Bluewater Test Logistics about Vancouver, BC → Seattle, WA' }).getAttribute('href'), 'tel:2145550101');
   assert.match(panel.getAllByText(/searched 2 min ago/)[0].textContent!, /Near your free trucks/);
