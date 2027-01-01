@@ -17,7 +17,7 @@ function pickup(iso: string, timeZone?: string) {
 }
 const ago = (iso: string) => { const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000)); return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`; };
 
-// One row per load. A wide panel lays it out in columns (lane, load, truck, pay, broker); a narrow one stacks it.
+// One full-width card per load. A wide panel lays it out in columns (lane, load, truck, pay, broker); narrower ones use two lines or stack.
 const COLUMNS = '[--board-columns:minmax(0,1.15fr)_minmax(0,1.2fr)_minmax(0,1fr)_6.5rem_minmax(18rem,1.15fr)]';
 const AREAS = "[grid-template-areas:'lane_rate'_'load_load'_'truck_truck'_'broker_broker'] @2xl:[grid-template-areas:'lane_truck_rate'_'load_broker_broker'] @4xl:[grid-template-areas:'lane_load_truck_rate_broker']";
 function DraftCard({ draft, timeZone, onDismiss, dismissing }: { draft: BoardDraft; timeZone?: string; onDismiss: () => void; dismissing: boolean }) {
@@ -25,7 +25,7 @@ function DraftCard({ draft, timeZone, onDismiss, dismissing }: { draft: BoardDra
   const lane = `${place(listing.origin)} → ${place(listing.destination)}`;
   const phone = listing.broker.phone.replace(/[^\d+]/g, '');
   const load = [listing.equipment.name, `${listing.load_type === 'FULL' ? 'Full' : 'Partial'}${listing.length_ft ? ` ${listing.length_ft} ft` : ''}`, listing.weight_lbs ? `${number(listing.weight_lbs)} lb` : '', listing.commodity].filter(Boolean).join(' · ');
-  return <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-2.5 px-5 py-4 transition-colors hover:bg-slate-50/80 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] @4xl:grid-cols-[var(--board-columns)] @4xl:items-center ${AREAS}`}>
+  return <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-2.5 rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300 @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] @4xl:grid-cols-[var(--board-columns)] @4xl:items-center ${AREAS}`}>
     <div className="min-w-0 [grid-area:lane]">
       <p className="truncate text-[15px] font-semibold leading-6 text-slate-900" title={lane}>{lane}</p>
       <p className="truncate text-sm text-app-muted">Pickup {pickup(listing.pickup.earliest, timeZone)}{listing.trip_miles ? ` · ${number(listing.trip_miles)} mi` : ''}</p>
@@ -92,14 +92,9 @@ export function LoadBoardDrafts({ slug, timeZone, onOpenIntegration }: { slug: s
       {query.isPending && <p role="status" className="px-5 py-8 text-sm text-app-muted">Searching the board…</p>}
       {query.isError && <p role="alert" className="px-5 py-8 text-sm text-rose-700">Could not load drafts. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>}
       {query.isSuccess && drafts.length === 0 && !problem && <p className="px-5 py-8 text-sm text-app-muted">No loads near your free trucks right now. Dispatra searches again every few minutes.</p>}
-      {drafts.length > 0 && <div className={`@container min-h-0 flex-1 overflow-y-auto ${COLUMNS}`}>
-        <div aria-hidden="true" className="sticky top-0 z-10 hidden grid-cols-[var(--board-columns)] gap-x-6 border-b border-slate-100 bg-white/95 px-5 py-2 text-[11px] font-medium uppercase tracking-wide text-slate-400 backdrop-blur @4xl:grid">
-          <span>Lane</span><span>Load</span><span>Truck</span><span className="text-right">Pay</span><span>Broker</span>
-        </div>
-        <ul className="divide-y divide-slate-100">
-          {drafts.map(draft => <DraftCard key={draft.id} draft={draft} timeZone={timeZone} onDismiss={() => dismiss.mutate(draft)} dismissing={dismiss.isPending && dismiss.variables?.id === draft.id} />)}
-        </ul>
-      </div>}
+      {drafts.length > 0 && <ul className={`@container min-h-0 flex-1 space-y-2.5 overflow-y-auto bg-slate-50/70 p-3 sm:p-4 ${COLUMNS}`}>
+        {drafts.map(draft => <DraftCard key={draft.id} draft={draft} timeZone={timeZone} onDismiss={() => dismiss.mutate(draft)} dismissing={dismiss.isPending && dismiss.variables?.id === draft.id} />)}
+      </ul>}
     </div>}
   </section>;
 }

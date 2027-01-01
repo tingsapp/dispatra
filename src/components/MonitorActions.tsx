@@ -52,6 +52,8 @@ export const MonitorActions: React.FC<MonitorActionsProps> = ({
   const slug = companySlugForCurrentPath();
   const dock = useRef<HTMLDivElement>(null);
   usePublishedHeight(dock, '--monitor-dock-height');
+  const toolbar = useRef<HTMLDivElement>(null);
+  usePublishedHeight(toolbar, '--monitor-toolbar-width', 'width');
   const monitorInbox = useMonitorNotifications(slug ?? '', timeZone ?? 'UTC', jobs, active);
   const unreadCount = monitorInbox.unread;
 
@@ -67,7 +69,7 @@ export const MonitorActions: React.FC<MonitorActionsProps> = ({
           if (next) setIsNotificationOpen(false);
         }} />
       </div>}
-    <div className="app-map-toolbar absolute top-5 right-6 z-30 pointer-events-auto flex items-start gap-2.5 select-none">
+    <div ref={toolbar} className="app-map-toolbar absolute top-5 right-6 z-30 pointer-events-auto flex items-start gap-2.5 select-none">
       {metrics}
       {/* 2. NOTIFICATION ICON BUTTON */}
       <FloatingPanel open={isNotificationOpen} onOpenChange={changeNotification} label="Notifications"

@@ -158,14 +158,18 @@ body:has(.dispatcher-monitor) :is(.app-floating-panel, .app-dropdown-panel) {
 }
 .dispatcher-monitor .public-chat-composer .public-chat-input:focus-visible { outline: none; }
 
-/* Load board: open, it fills the map from the right edge of the left column (Active loads above the assistant) to the
-   toolbar side; closed, a small bar under the toolbar. It never covers the column, the toolbar or the sidebar. */
+/* Load board: open, it fills the map from the right edge of the left column (Active loads above the assistant) up to
+   the toolbar; closed, a small bar under the toolbar. It never covers the column, the toolbar or the sidebar. */
 .dispatcher-monitor [aria-label="Load board"] { --board-left: calc(var(--monitor-content-left) + min(var(--monitor-panel-width), calc(100% - var(--monitor-content-left) - 76px)) + 12px); }
 .dispatcher-monitor [aria-label="Load board"][data-open="true"] { left: var(--board-left); right: 16px; top: 60px; bottom: var(--monitor-inset); width: auto; z-index: 30; border-radius: 18px; }
+/* Wide screens: between Active loads and the toolbar, its top edge level with both. */
+@media (min-width: 1680px) {
+  .dispatcher-monitor [aria-label="Load board"][data-open="true"] { right: calc(16px + var(--monitor-toolbar-width, 0px) + 12px); top: var(--monitor-inset); }
+}
 .dispatcher-monitor [aria-label="Load board"][data-open="false"] { left: auto; right: 16px; top: 60px; bottom: auto; width: auto; }
 @media (min-width: 640px) and (max-width: 1199px) {
   /* No room beside Active loads: open, it lies over them; closing it shows them again. */
-  .dispatcher-monitor [aria-label="Load board"][data-open="true"] { left: var(--monitor-content-left); bottom: calc(var(--monitor-inset) + var(--monitor-dock-height, 0px) + 12px); }
+  .dispatcher-monitor [aria-label="Load board"][data-open="true"] { left: var(--monitor-content-left); right: 16px; top: 60px; bottom: calc(var(--monitor-inset) + var(--monitor-dock-height, 0px) + 12px); }
 }
 @media (min-width: 640px) and (max-width: 959px) {
   /* The toolbar is a column of icons on the right here. */

@@ -1,3 +1,6 @@
+2027-01-01 Monitor Load board: each load is its own full-width card inside the panel (no column heading). From 1680px the open panel sits between Active loads and the toolbar with its top edge level with both (toolbar width published as --monitor-toolbar-width); below that it stays under the toolbar.
+Checks: tsc ok; loadBoard 7/7, activityFeed 12/12, datePickers 13/13, monitorLayout 3/3; looked over in a Monitor-layout preview at 1920, 1440 and 375. Not released.
+
 2027-01-01 Monitor Load board is one card with a full-width row per load instead of a card grid. Wide panels (≥56rem) lay each row in columns under a Lane / Load / Truck / Pay / Broker heading; medium panels use two lines per load; narrow ones stack. Placement unchanged (between Active loads and the toolbar).
 Checks: tsc ok; loadBoard 7/7, monitorLayout 3/3; looked over in a Monitor-layout preview at 1920, 1440, 1280 and 375. Not released.
 
