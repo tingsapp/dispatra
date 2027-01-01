@@ -1,3 +1,6 @@
+2027-01-01 Integration page: one card grid per kind (Load boards, ELD). Live connectors (Test Load Board, Samsara) come first with Connect / Disconnect; DAT One, Loadlink, Truckstop, 123Loadboard, Motive and Geotab show Coming soon with a Connect button that explains they open once the provider approves Dispatra, with a link to the provider's website. The separate Connected boards section is gone.
+Checks: tsc ok; loadBoard 7/7, settings 14/14; looked over with sample connectors at 1280 and 375. Not released.
+
 2027-01-01 Monitor Load board placed with the Monitor's own layout (dispatcher-monitor.css): open, it fills the map right of the Active loads / assistant column and below the toolbar from 1200px; 640–1199 it lies over Active loads and stops above the assistant; phones cover the screen. Closed: small bar under the toolbar (beside the icon column below 960; top row beside the menu on phones). Card columns follow the panel width.
 Checks: tsc ok; loadBoard 7/7, monitorLayout 3/3; looked over in a Monitor-layout preview at 375, 820, 1024, 1280, 1440, 1920. The signed-in Monitor was not opened. Not released.
 

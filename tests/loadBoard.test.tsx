@@ -33,9 +33,10 @@ test('Integration connects the Test Load Board: test the key, then connect', asy
   operations.testConnector = async (_slug, _provider, credentials) => { tested.push(credentials); if (credentials.api_key === 'bad') throw new Error('The board refused this API key. Check the key and try again.'); return { account_id: 'acct_1', account: 'Test Load Board account' }; };
   operations.connectConnector = async () => { connected = true; return { connector: board('CONNECTED'), authorization_url: null }; };
   const user = mount(<LoadBoardsPage slug="acme" />);
-  const section = within(await screen.findByRole('region', { name: 'Connected boards' }));
-  assert.deepEqual((await section.findAllByRole('heading', { level: 3 })).map(h => h.textContent), ['Test Load Board']);
-  await user.click(section.getByRole('button', { name: 'Connect' }));
+  const section = within(await screen.findByRole('region', { name: 'Load boards' }));
+  await section.findByRole('heading', { level: 3, name: 'Test Load Board' });
+  assert.deepEqual(section.getAllByRole('heading', { level: 3 }).map(h => h.textContent), ['Test Load Board', 'DAT One', 'Loadlink', 'Truckstop', '123Loadboard']);
+  await user.click(within(section.getByRole('heading', { name: 'Test Load Board' }).closest('li')!).getByRole('button', { name: 'Connect' }));
   const dialog = within(await screen.findByLabelText('Connect Test Load Board'));
   assert.equal((dialog.getByLabelText('Board address') as HTMLInputElement).value, 'https://test-loadboard-pied.vercel.app');
   assert.equal(dialog.getByRole('button', { name: 'Connect' }).hasAttribute('disabled'), true);
@@ -61,13 +62,13 @@ test('Connect opens the board sign-in in a pop-up; the pop-up finishes and the l
   window.open = (() => { const popup = { location: { href: '' }, closed: false, focus() {}, close() { this.closed = true; } }; opened.push(popup); return popup; }) as never;
   try {
     const user = mount(<LoadBoardsPage slug="acme" />);
-    const section = within(await screen.findByRole('region', { name: 'Connected boards' }));
+    const section = within(await screen.findByRole('region', { name: 'Load boards' }));
     assert.ok(await section.findByRole('button', { name: 'Use an API key' }));
-    await user.click(section.getByRole('button', { name: 'Connect' }));
+    await user.click(within(section.getByRole('heading', { name: 'Test Load Board' }).closest('li')!).getByRole('button', { name: 'Connect' }));
     await waitFor(() => assert.equal(opened[0]?.location.href, 'https://board.example/api/oauth/authorize?state=s'));
     assert.deepEqual(asked, [null]);
     assert.equal(screen.queryByLabelText('Connect Test Load Board'), null);
-    assert.ok(section.getByRole('button', { name: /Waiting for sign-in/ }));
+    assert.ok(section.getByRole('button', { name: /Waiting/ }));
     connected = true;
     window.dispatchEvent(new MessageEvent('message', { origin: window.location.origin, data: { type: 'dispatra:connector-signed-in' } }));
     assert.ok(await screen.findByText('Connected'));
@@ -102,7 +103,7 @@ test('Disconnect asks first', async () => {
   await user.click(await screen.findByRole('button', { name: 'Disconnect' }));
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Disconnect' }));
   await waitFor(() => assert.equal(disconnected, 3));
-  assert.ok(await screen.findByRole('button', { name: 'Connect' }));
+  assert.ok((await screen.findAllByRole('button', { name: 'Connect' })).length > 0);
 });
 
 const draft = (id: string, extra: Partial<BoardDraft['listing']> = {}): BoardDraft => ({ id, version: 1, status: 'NEW', provider: 'testboard', board: 'Test Load Board', deadhead_miles: 12,

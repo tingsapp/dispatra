@@ -617,3 +617,7 @@ Integration has a Connected boards section: the Test Load Board card connects wi
 ### Connect by signing in (2027-01-01)
 
 On Integration › Connected boards, Connect on a board with sign-in opens the board's own sign-in page in a pop-up (or this tab when pop-ups are blocked). The board returns to `/{slug}/integrations?code=…&state=…`; that page finishes the connection, tells the opening window and closes. A cancelled or failed sign-in shows its reason. "Use an API key" opens the key form.
+
+### Integration page cards (2027-01-01)
+
+Integration shows two card grids, Load boards and ELD. Connectors the API offers (Test Load Board, Samsara) come first with their status, Connect (sign-in pop-up or the key form) and Disconnect. Boards and ELDs not open yet (DAT One, Loadlink, Truckstop, 123Loadboard, Motive, Geotab) show Coming soon; their Connect explains they open once the provider approves Dispatra and links to the provider's website.

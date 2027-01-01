@@ -132,17 +132,24 @@ test('account menu offers direct Profile and Settings destinations and dismisses
   assert.equal(document.activeElement, trigger);
 });
 
-test('Integration lists the load boards and ELDs with a link to each and no live connection yet', async () => {
+test('Integration lists the load boards and ELDs; Connect on one not open yet explains and links to its website', async () => {
+  const user = userEvent.setup({ document });
   const { LoadBoardsPage } = await import('../src/freight/LoadBoardsPage');
   render(React.createElement(LoadBoardsPage));
   const boards = within(screen.getByRole('region', { name: 'Load boards' }));
   assert.deepEqual(boards.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent), ['DAT One', 'Loadlink', 'Truckstop', '123Loadboard']);
-  const dat = boards.getByRole('link', { name: /Open DAT One/ });
+  assert.equal(boards.getAllByText('Coming soon').length, 4);
+  assert.equal(boards.queryByRole('link'), null);
+  assert.equal(boards.getAllByRole('button', { name: 'Connect' }).length, 4);
+  await user.click(boards.getAllByRole('button', { name: 'Connect' })[0]);
+  const dialog = within(screen.getByLabelText('Connect DAT One'));
+  assert.match(dialog.getByText(/can’t be connected yet/).textContent!, /DAT One approves Dispatra/);
+  const dat = dialog.getByRole('link', { name: /Open DAT One/ });
   assert.equal(dat.getAttribute('href'), 'https://one.dat.com'); assert.equal(dat.getAttribute('target'), '_blank'); assert.match(dat.getAttribute('rel')!, /noopener/);
-  assert.equal(boards.getAllByText('Connecting soon').length, 4);
+  await user.click(dialog.getByRole('button', { name: 'Close' }));
+  assert.equal(screen.queryByLabelText('Connect DAT One'), null);
   const elds = within(screen.getByRole('region', { name: 'ELD' }));
   assert.deepEqual(elds.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent), ['Samsara', 'Motive', 'Geotab']);
-  assert.equal(elds.getByRole('link', { name: /Open Motive/ }).getAttribute('href'), 'https://gomotive.com');
 });
 
 test('Vehicles tab shows type pricing columns and retains search and registration', async () => {
