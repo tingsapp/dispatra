@@ -125,7 +125,7 @@ test('Monitor rows show the lane, pay, truck and broker; Call dials and Dismiss 
   const card = within(panel.getAllByRole('listitem')[0]);
   assert.ok(card.getByText('Vancouver, BC → Seattle, WA'));
   assert.ok(card.getByText('$650')); assert.ok(card.getByText('4.61/mi'));
-  assert.ok(card.getByText('Unit 101 · Harjit Sandhu')); assert.ok(card.getByText('12 mi empty · ALX Ltd.'));
+  assert.ok(card.getByText('Suggested')); assert.ok(card.getByText('Harjit Sandhu')); assert.ok(card.getByText('Unit 101 · 12 mi empty · ALX Ltd.'));
   assert.match(card.getByText(/^Dry van/).textContent!, /38,400 lb/); assert.ok(card.getByText('Must have load locks'));
   assert.match(card.getByText(/Pickup/).textContent!, /Pickup (Wed, Jan 6|Today|Tomorrow) 08:00 · 141 mi/);
   assert.equal(card.getByRole('link', { name: 'Call Bluewater Test Logistics about Vancouver, BC → Seattle, WA' }).getAttribute('href'), 'tel:2145550101');

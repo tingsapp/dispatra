@@ -37,8 +37,8 @@ function DraftCard({ draft, timeZone, onDismiss, dismissing }: { draft: BoardDra
     <div className="flex min-w-0 items-start gap-2 [grid-area:truck]">
       <Truck className="mt-1 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
       <div className="min-w-0">
-        <p className="truncate text-sm text-slate-700">Unit {truck.unit_number}{truck.driver_name ? ` · ${truck.driver_name}` : ''}</p>
-        <p className="truncate text-sm text-app-muted">{number(draft.deadhead_miles)} mi empty{truck.carrier_name ? ` · ${truck.carrier_name}` : ''}</p>
+        <p className="truncate text-sm"><span className="mr-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">Suggested</span><span className="font-medium text-slate-800">{truck.driver_name ?? `Unit ${truck.unit_number}`}</span></p>
+        <p className="truncate text-sm text-app-muted">{truck.driver_name ? `Unit ${truck.unit_number} · ` : ''}{number(draft.deadhead_miles)} mi empty{truck.carrier_name ? ` · ${truck.carrier_name}` : ''}</p>
       </div>
     </div>
     <div className="text-right [grid-area:rate]">
