@@ -1,3 +1,6 @@
+Published 2027-01-01T16:52Z as board_sign_in_20270101: API cf600d7 and web 4c8a6c3 over API bcb262c / web 69bb891; no migration (0091_board_loads, record counts unchanged). Live branding files and sitemap kept from the live build.
+Checks: live API files matched bcb262c before release; server unit gate live 214 / candidate 219 passed; deploy checks (ready, OpenAPI sign-in route, bundle markers and Load board styles, availability) passed; all 10 services and Caddy active, no API errors; sign-in route refuses calls without login (403); the hosted board accepts https://dispatra.com/<slug>/integrations as the return address. Not tried: the sign-in pop-up in a signed-in browser. Backup /var/backups/dispatra/board-sign-in-20270101T165114Z. Release folder work/board-sign-in-release-20270101.
+
 2027-01-01 Integration page: one card grid per kind (Load boards, ELD). Live connectors (Test Load Board, Samsara) come first with Connect / Disconnect; DAT One, Loadlink, Truckstop, 123Loadboard, Motive and Geotab show Coming soon with a Connect button that explains they open once the provider approves Dispatra, with a link to the provider's website. The separate Connected boards section is gone.
 Checks: tsc ok; loadBoard 7/7, settings 14/14; looked over with sample connectors at 1280 and 375. Not released.
 
