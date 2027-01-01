@@ -8,8 +8,8 @@ dom.window.scrollTo = () => {};
 const { render, screen, cleanup, fireEvent, waitFor } = await import('@testing-library/react');
 const { default: Contact } = await import('../src/pages/ContactPage');
 afterEach(cleanup);
-test('contact preserves either chosen plan in an email draft to the approved address',()=>{
-  for (const [id,name] of [['full','Full Workspace'],['dispatch','AI Dispatch']]) {
+test('contact preserves the chosen plan in an email draft to the approved address',()=>{
+  for (const [id,name] of [['full','Dispatch workspace']]) {
     history.replaceState(null,'',`/contact?plan=${id}`); render(React.createElement(Contact));
     const url = new URL(screen.getByRole('link',{name:'Email our team'}).getAttribute('href')!);
     assert.equal(url.pathname,'contact@dispatra.com');
@@ -20,10 +20,11 @@ test('contact preserves either chosen plan in an email draft to the approved add
   }
 });
 test('direct contact and unknown plan identifiers safely use the general enquiry',()=>{
-  for (const query of ['','?plan=unknown','?plan=__proto__','?plan=constructor']) {
+  for (const query of ['','?plan=unknown','?plan=dispatch','?plan=__proto__','?plan=constructor']) {
     history.replaceState(null,'','/contact'+query);render(React.createElement(Contact));
     const href=screen.getByRole('link',{name:'Email our team'}).getAttribute('href')!;
-    assert.equal(new URL(href).searchParams.get('subject'),'Dispatra plan enquiry');
+    assert.equal(new URL(href).searchParams.get('subject'),'Dispatra enquiry');
+    assert.ok(new URL(href).searchParams.get('body')?.includes('dispatch my trucks'));
     assert.equal(screen.queryByText('contact@dispatra.com'), null); cleanup();
   }
 });

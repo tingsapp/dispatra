@@ -34,11 +34,12 @@ test('signup retains the company identifier and offers no TMS choice', () => {
 test('plans precede signup and the popup preserves the company identifier, dismisses and clears secrets', async () => {
   api.subscriptionPlan = async () => plan;
   page();
-  await screen.findByRole('heading', {name:'Full Workspace'});
-  assert.equal(screen.getAllByText('Contact us for pricing').length, 2);
-  assert.ok(screen.getByRole('heading', {name:'AI Dispatch'}));
+  await screen.findByRole('heading', {name:'Dispatch workspace'});
+  assert.equal(screen.getAllByText('Contact us for pricing').length, 1);
+  assert.equal(screen.queryByRole('heading', {name:'AI Dispatch'}), null);
+  assert.equal(screen.queryByText(/TMS|\bfee/i), null);
   const contactLinks = screen.getAllByRole('link', {name:'Contact now'});
-  assert.deepEqual(contactLinks.map(link => link.getAttribute('href')), ['/contact?plan=full', '/contact?plan=dispatch']);
+  assert.deepEqual(contactLinks.map(link => link.getAttribute('href')), ['/contact?plan=full']);
   for (const link of contactLinks) {
     assert.equal(link.classList.contains('hero-get-started'), true);
     assert.equal(link.classList.contains('w-full'), false);
@@ -290,24 +291,23 @@ test('expired verification requires resend and clears the old code',async()=>{
   assert.equal((screen.getByRole('button',{name:'Verify email'}) as HTMLButtonElement).disabled,false);
 });
 
-test('public plans display distinct configured prices and currencies, including a zero dispatch rate', async () => {
+test('the dispatch workspace shows the configured workspace price, including a zero rate', async () => {
   api.subscriptionPlan = async () => ({...plan, monthly_price:'99.95', currency:'CAD', dispatch_monthly_price:'29.90', dispatch_currency:'USD'});
   page();
   await screen.findByText('$99.95');
-  assert.ok(screen.getByText('US$29.90'));
+  assert.equal(screen.queryByText('US$29.90'), null);
   assert.ok(screen.getByText('CAD / vehicle / month'));
-  assert.ok(screen.getByText('USD / vehicle / month'));
   cleanup();
-  api.subscriptionPlan = async () => ({...plan, monthly_price:null, dispatch_monthly_price:'0.00',dispatch_currency:'CAD'});
+  api.subscriptionPlan = async () => ({...plan, monthly_price:'0.00', currency:'CAD'});
   page();
   await screen.findByText('$0.00');
-  assert.equal(screen.getAllByText('Contact us for pricing').length,1);
+  assert.equal(screen.queryByText('Contact us for pricing'),null);
 });
 
-test('disabled trial has no public signup option while both plan enquiries remain', async () => {
+test('disabled trial has no public signup option while the plan enquiry remains', async () => {
   api.subscriptionPlan=async()=>({...plan,trial_enabled:false,trial_days:14});
-  page();await screen.findByRole('heading',{name:'Full Workspace'});
-  await waitFor(()=>assert.equal(screen.getAllByRole('link',{name:'Contact now'}).length,2));
+  page();await screen.findByRole('heading',{name:'Dispatch workspace'});
+  await waitFor(()=>assert.equal(screen.getAllByRole('link',{name:'Contact now'}).length,1));
   assert.equal(screen.queryByRole('button',{name:'Start free trial'}),null);
   assert.equal(screen.queryByRole('heading',{name:/free trial/i}),null);
 });

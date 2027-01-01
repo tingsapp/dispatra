@@ -57,8 +57,13 @@ test('information pages and clean footer expose reachable pages and general app 
   if(page==='/about'){
    const main=screen.getByRole('main');
    assert.doesNotMatch(main.textContent!,/tingsapp/i);
-   assert.match(main.textContent!,/AI and delivery operations/);
-   assert.match(main.textContent!,/In Manual mode/);
+   assert.match(main.textContent!,/We never act as a broker/);
+   assert.match(main.textContent!,/No bot calls, emails or negotiates with a broker/);
+  }
+  assert.doesNotMatch(screen.getByRole('main').textContent!,/\bfee|percentage|Manual mode|optimize routes/i);
+  if(page==='/help'){
+   assert.ok(screen.getByRole('region',{name:'For carriers'}));
+   assert.ok(screen.getByRole('region',{name:'For dispatchers'}));
   }
   assert.equal(within(footer.getByRole('navigation',{name:'Company'})).queryByRole('link',{name:'Contact'}),null);
   for(const [label,path] of [['About','/about'],['FAQs','/help'],['Let’s talk','/contact#dispatra-chat-title']])assert.equal(footer.getByRole('link',{name:label}).getAttribute('href'),path);

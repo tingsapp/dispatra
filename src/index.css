@@ -6,9 +6,9 @@
 
 @import "./styles/integration-guide.css";
 @import "./components/home/preview.css";
-@import "./components/home/whyDispatra.css";
 @import "./components/home/homepage.css";
-@import "./components/home/stackedFeatures.css";
+@import "./components/home/carrierHome.css";
+@import "./components/home/heroDispatch.css";
 @import "./components/activity/activity.css";
 @import "./components/chat/chat.css";
 @import "./portal/admin/agent-report-log.css";

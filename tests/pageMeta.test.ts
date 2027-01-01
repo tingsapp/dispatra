@@ -25,7 +25,7 @@ test('built page HTML carries the page title, description, canonical URL and no-
   assert.equal(head(doc, 'link[rel="canonical"]', 'href'), 'https://dispatra.com/help');
   assert.equal(head(doc, 'meta[property="og:url"]'), 'https://dispatra.com/help');
   assert.equal(head(doc, 'meta[property="og:title"]'), page.title);
-  assert.match(doc.querySelector('noscript')!.innerHTML, /<h1>Get to know your AI dispatcher<\/h1>/);
+  assert.match(doc.querySelector('noscript')!.innerHTML, /<h1>Questions about Dispatra<\/h1>/);
   assert.doesNotThrow(() => JSON.parse(doc.querySelector('script[type="application/ld+json"]')!.textContent!));
   assert.equal(renderPageHtml(indexHtml, PUBLIC_PAGES[0]), renderPageHtml(renderPageHtml(indexHtml, PUBLIC_PAGES[1]), PUBLIC_PAGES[0]));
 });

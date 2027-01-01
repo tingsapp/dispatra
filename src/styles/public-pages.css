@@ -31,9 +31,16 @@
 .public-page-cta > p:not(.home-eyebrow) { margin:20px auto 0; max-width:540px; font-size:16px; line-height:1.3; color:var(--color-app-muted); }
 .public-page-cta > div { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:24px; margin-top:28px; }
 .public-faqs { max-width:800px; margin-inline:auto; }
+.public-faq-group { max-width:800px; margin-inline:auto; }
+.public-faq-group + .public-faq-group { margin-top:56px; }
+.public-faq-group > h2 { margin-bottom:12px; color:#686862; font-size:11px; font-weight:400; text-transform:uppercase; letter-spacing:.05em; }
 .home-faq-list summary:focus-visible { outline:2px solid var(--public-brand); outline-offset:4px; border-radius:4px; }
 .public-plans-main { max-width:1120px; }
 .public-plan-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; }
+.public-plan-grid--single { grid-template-columns:minmax(0,1fr); }
+.public-plan-grid--single .public-plan-card ul { display:grid; grid-template-columns:1fr 1fr; gap:16px 32px; }
+.public-plan-grid--single .public-plan-card ul > li { margin:0; }
+@media (max-width:767px) { .public-plan-grid--single .public-plan-card ul { grid-template-columns:1fr; } }
 .public-plan-card { display:flex; flex-direction:column; padding:36px; border:1px solid #e5e5e1; border-radius:var(--app-radius-card); background:white; scroll-margin-top:28px; }
 .public-plan-card:first-child { background:#fff; }
 .public-plan-card h2 { margin-top:20px; font-size:20px; line-height:1.1; font-weight:400; letter-spacing:-.03em; }

@@ -22,12 +22,12 @@ export function PublicFooter({ workspaceHref }: { workspaceHref?: string }) {
       <div className="grid grid-cols-2 gap-x-6 gap-y-9 py-10 sm:py-12 lg:grid-cols-[1.5fr_1fr_1fr_1fr] lg:gap-12">
         <div className="col-span-2 lg:col-span-1">
           <a href="/" aria-label="Dispatra home" className="inline-flex min-w-0 items-center gap-2.5 text-xl font-medium tracking-tight"><BrandLogo /></a>
-          <p className="mt-4 max-w-xs text-sm leading-6 text-app-muted">Intelligent dispatch that keeps your business moving and you in control.</p>
+          <p className="mt-4 max-w-xs text-sm leading-6 text-app-muted">Truck dispatch for carriers, and the desk software dispatchers run it on.</p>
           <a href={destination ?? '/login'} className={`${linkClass} mt-5 inline-flex items-center gap-2`}>{destination ? 'Open my workspace' : 'Sign in to your workspace'}<ArrowRight className="size-3.5" aria-hidden="true" /></a>
         </div>
         <nav aria-label="Resources" className="flex flex-col items-start gap-3">
           <h3 className="mb-1 text-sm font-medium">Resources</h3>
-          <a href="/plans" className={linkClass}>Plans &amp; free trial</a>
+          <a href="/plans" className={linkClass}>For dispatchers</a>
           <a href="/help" className={linkClass}>FAQs</a>
           <a href="/contact#dispatra-chat-title" className={linkClass}>Let’s talk</a>
         </nav>
@@ -35,7 +35,7 @@ export function PublicFooter({ workspaceHref }: { workspaceHref?: string }) {
           <h3 className="mb-1 text-sm font-medium">Company</h3>
           <a href="/about" className={linkClass}>About</a>
           <a href="/dispatch" className={linkClass}>Dispatchers</a>
-          <a href="/shipper" className={linkClass}>Shippers</a>
+          <a href="/shipper" className={linkClass}>Carriers</a>
           <a href="/driver" className={linkClass}>Drivers</a>
         </nav>
         <nav aria-label="Driver apps" className="col-span-2 flex flex-col items-start gap-3 lg:col-span-1">

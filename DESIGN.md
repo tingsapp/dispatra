@@ -103,3 +103,12 @@ One light, quiet look for the dispatcher workspace, Shipper and Driver portals a
 - **Load lists look alike.** The carrier file's Loads tab uses the broker details' columns: Load (with the broker's load number), Lane (cities), Broker, Pickup, Rate, Status; a row opens the load.
 - **Brokers** keep search and sort by most loads or last load; the status filter and PODs-missing card are gone (the Papers column still shows missing PODs).
 - **Carrier documents**: "Request from carrier" asks for the required papers that are missing, expired or undated, as a portal notification (emailed when the carrier keeps email updates on); its link opens the carrier's Documents tab. Limited power of attorney is an optional kind, needed when the dispatcher signs rate cons for the carrier.
+
+## Public website for freight (2027-01-02)
+
+- Audience: the home page speaks to carriers (owner-operators and small fleets) that Dispatra dispatches; `/plans` is "Dispatra for dispatchers", one Dispatch workspace plan with the per-vehicle price and trial. Header: "For dispatchers" (hidden under 480px) and "Let’s talk".
+- No fees, percentages or carrier pricing anywhere on the public site, in its meta, share image or the website chat. Carriers are sent to "Talk to a dispatcher" (/contact).
+- Hero (`components/home/HeroDispatch.tsx`, `heroDispatch.css`): starts behind the header (negative top margin) so header and hero are one surface. Copy left; console right with a BC–Alberta map: static base layer (sea, lakes, rivers, SVG-filter relief, parks, highways, border, towns from real lon/lat) and a separate live layer. One requestAnimationFrame clock (18.4 s loop) drives the truck along Hwy 1/5 Calgary → Vancouver with eased motion, a riding "Truck 12" tag, the trail, and the stage; notes are stacked and crossfade (never remounted); the rail fills between dots; the run fades out and in at the loop reset. Pauses off-screen and in hidden tabs; reduced motion shows a still frame. Only opacity/transform animate (60 fps measured).
+- Below: How it works (4 steps), carrier portal sample, the dispatcher band, carrier FAQs, closing. Sample data only; never screenshots of real workspaces.
+- Share image: `public/og-image-20270101.jpg` (new name so caches refresh). JSON-LD: Organization, WebSite, Service (truck dispatch), SoftwareApplication (dispatch workspace); logo is apple-touch-icon-v3.png in git now.
+- Terms and Privacy still describe the delivery software; they need a legal review, not edited here.

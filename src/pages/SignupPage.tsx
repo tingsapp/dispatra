@@ -17,8 +17,7 @@ export default function SignupPage() {
 }
 
 const PLANS = [
-  { id: 'full', title: 'Full Workspace', label: 'AI DISPATCH + BUILT-IN WORKSPACE', description: 'Automate driver assignment and route planning, with your orders and team managed in Dispatra.', features: ['Built-in order, driver, and vehicle workspace', 'AI-powered automatic dispatch with manual control', 'Orders, fleet and customer management', 'Driver and shipper portals', 'Delivery tracking and proof of delivery'] },
-  { id: 'dispatch', title: 'AI Dispatch', label: 'CONNECT YOUR EXISTING TMS', description: 'Explore adding Dispatra’s AI dispatcher to your existing TMS. Our team can confirm compatibility and connection options.', features: ['AI-powered automatic dispatch with manual control', 'External TMS connection options', 'Route optimization', 'Driver delivery workflow', 'Delivery tracking and proof of delivery'] },
+  { id: 'full', title: 'Dispatch workspace', label: 'FOR DISPATCH COMPANIES', description: 'Run your carriers’ loads from one desk, with a portal for every carrier and the driver app for their drivers.', features: ['Carriers with documents, trucks and drivers', 'Brokers and loads with their rate, lane and status', 'Rate confirmations, BOLs and PODs with each load', 'Carrier invoices to brokers or factoring companies', 'Invoices emailed from your own mailbox', 'Carrier portal and Dispatra driver app'] },
 ] as const;
 
 export function TrialPlansPage() {
@@ -35,12 +34,12 @@ export function TrialPlansPage() {
     <div inert={signingUp ? true : undefined}>
       <PublicHeader />
       <main className="public-page-main public-plans-main">
-        <PublicPageIntro eyebrow="Plans for automated dispatch" title="Put AI to work on your dispatch." description="Start with AI dispatch and a built-in workspace, or explore connecting Dispatra to your existing TMS." />
+        <PublicPageIntro eyebrow="Dispatra for dispatchers" title="Run your dispatch desk on Dispatra." description="The workspace our own dispatchers use: carriers, loads, papers and invoicing in one place." />
         <div><QueryState query={plan} loading="Loading plans…" /></div>
-        <section aria-label="Subscription plans" className="public-plan-grid">
+        <section aria-label="Subscription plans" className="public-plan-grid public-plan-grid--single">
           {PLANS.map(option => {
-            const price = option.id === 'full' ? plan.data?.monthly_price : plan.data?.dispatch_monthly_price;
-            const currency = option.id === 'full' ? plan.data?.currency : plan.data?.dispatch_currency;
+            const price = plan.data?.monthly_price;
+            const currency = plan.data?.currency;
             return <article id={`plan-${option.id}`} key={option.id} className="public-plan-card">
             <p className="home-eyebrow">{option.label}</p>
             <h2>{option.title}</h2>
@@ -58,7 +57,7 @@ export function TrialPlansPage() {
           <div className="max-w-xl">
             <p className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-app-accent"><Gift className="size-4" aria-hidden="true" />TRY DISPATRA</p>
             <h2 id="trial-title" className="mt-3 text-2xl font-medium">{plan.data.trial_days === 30 ? 'One month free trial' : `${plan.data.trial_days}-day free trial`}</h2>
-            <p className="mt-3 text-sm leading-6 text-app-muted">Try Dispatra free for {plan.data.trial_days} days. No credit card required. Choose whether to use the built-in Dispatra workspace when you sign up.</p>
+            <p className="mt-3 text-sm leading-6 text-app-muted">Try Dispatra free for {plan.data.trial_days} days. No credit card required.</p>
             <p className="mt-2 text-xs leading-5 text-app-muted">The trial starts after you verify your email. After {plan.data.trial_days} days, authorize monthly per-vehicle billing to continue.</p>
           </div>
           <LinkButton ref={trialButton} className="hero-get-started shrink-0" onClick={() => setSigningUp(true)}><span>Start free trial</span><span className="hero-get-started-icon"><ArrowUpRight className="size-4" aria-hidden="true" /></span></LinkButton>
