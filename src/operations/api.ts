@@ -32,6 +32,9 @@ export type LoadPaperInput = components['schemas']['LoadPaperInput'];
 export type CarrierInvoice = components['schemas']['CarrierInvoiceView'];
 export type Mailbox = components['schemas']['MailboxView'];
 export type MailboxInput = components['schemas']['MailboxInput'];
+export type Connector = components['schemas']['ConnectorView'];
+export type LoadBoardState = components['schemas']['LoadBoardView'];
+export type BoardDraft = components['schemas']['BoardDraftView'];
 
 const key = () => crypto.randomUUID();
 const company = (slug: string) => ({ slug });
@@ -150,6 +153,13 @@ export const operations = {
   monitor: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/monitor', { params: { path: company(slug) } })),
   activity: async (slug: string, before?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/activity', { params: { path: company(slug), query: { before, limit: 30 } } })),
   analytics: async (slug: string, start?: string, end?: string) => unwrap(await client.GET('/api/v1/companies/{slug}/analytics', { params: { path: company(slug), query: { date_from: start, date_to: end } } })),
+  connectors: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/integrations/connectors', { params: { path: company(slug) } })),
+  testConnector: async (slug: string, provider: string, credentials: Record<string, string>, version?: number | null) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/connectors/{provider}/test', { body: { credentials, version: version ?? null }, params: { path: { slug, provider } } })),
+  connectConnector: async (slug: string, provider: string, credentials: Record<string, string>, version?: number | null) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/connectors/{provider}/connect', { body: { credentials, version: version ?? null }, params: { path: { slug, provider }, header: mutation() } })),
+  disconnectConnector: async (slug: string, provider: string, version: number) => unwrap(await client.POST('/api/v1/companies/{slug}/integrations/connectors/{provider}/disconnect', { body: { version }, params: { path: { slug, provider }, header: mutation() } })),
+  loadBoard: async (slug: string) => unwrap(await client.GET('/api/v1/companies/{slug}/load-board', { params: { path: company(slug) } })),
+  refreshLoadBoard: async (slug: string) => unwrap(await client.POST('/api/v1/companies/{slug}/load-board/refresh', { params: { path: company(slug) } })),
+  dismissBoardDraft: async (slug: string, draft: { id: string; version: number }) => unwrap(await client.POST('/api/v1/companies/{slug}/load-board/drafts/{draft_id}/dismiss', { body: { version: draft.version }, params: { path: { slug, draft_id: draft.id } } })),
 };
 
 async function allPages<T extends { id: string }>(page: (after?: string) => Promise<T[]>, pageSize = 200): Promise<T[]> {

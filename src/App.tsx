@@ -57,6 +57,7 @@ import { CompanyProfilePage } from './portal/CompanyProfilePage';
 import { DeskSettingsPage } from './pages/DeskSettingsPage';
 import { VehiclesPage } from './pages/VehiclesPage';
 import { LoadBoardsPage } from './freight/LoadBoardsPage';
+import { LoadBoardDrafts } from './components/monitor/LoadBoardDrafts';
 import { Driver,Job,MapLayerConfig,ModalDialogState,NeedsAttentionItem } from './types';
 import { DialogPageHost } from './components/ui/Dialog';
 
@@ -575,7 +576,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
         ) : activeTab === 'rate-cards' ? (
           <DeskSettingsPage onNotification={showToast} />
         ) : activeTab === 'integrations' ? (
-          <LoadBoardsPage />
+          <LoadBoardsPage slug={slug} />
         ) : activeTab === 'subscription' ? (
           <SubscriptionPage />
         ) : activeTab === 'profile' ? (
@@ -650,6 +651,7 @@ export default function App({ onSignOut, loggingOut = false, logoutError }: { on
               onRetry={() => Promise.all([orderQuery.refetch(), settingsQuery.refetch(), monitorQuery.refetch()])}
               onPlanAll={dispatchMode === 'MANUAL' ? () => setFleetPlanOpen(true) : undefined}
               onSelectOrder={handleOpenJobDossier} onLocateOrder={job => { handleOrderVisibilityChange(job.id, true); handleLocateJobOnMap(job.jobNumber); }} onAssignOrder={(job, anchor) => { setAssignmentAnchor(anchor); setSelectedJobId(job.jobNumber); setPlanAssignment(true); setShowJobDetail(true); setShowDriverPopover(false); setShowAiRecommendation(false); setShowAssignDriver(true); }} />
+            <LoadBoardDrafts slug={slug} timeZone={monitorTimeZone} onOpenIntegration={() => setActiveTab('integrations')} />
             {/* Driver marker flow */}
             <AnimatePresence>
               {showDriverPopover && (

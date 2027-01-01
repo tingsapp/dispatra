@@ -3652,6 +3652,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{slug}/load-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Drafts */
+        get: operations["drafts_api_v1_companies__slug__load_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/load-board/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh */
+        post: operations["refresh_api_v1_companies__slug__load_board_refresh_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{slug}/load-board/drafts/{draft_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss */
+        post: operations["dismiss_api_v1_companies__slug__load_board_drafts__draft_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4220,6 +4271,176 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** BoardBroker */
+        BoardBroker: {
+            /** Name */
+            name: string;
+            /**
+             * Contact
+             * @default
+             */
+            contact: string;
+            /**
+             * Phone
+             * @default
+             */
+            phone: string;
+            /**
+             * Email
+             * @default
+             */
+            email: string;
+            /**
+             * Mc
+             * @default
+             */
+            mc: string;
+        };
+        /** BoardConnectionState */
+        BoardConnectionState: {
+            /** Provider */
+            provider: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Last Sync At */
+            last_sync_at?: string | null;
+            /** Error */
+            error?: string | null;
+        };
+        /** BoardDraftView */
+        BoardDraftView: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Version */
+            version: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NEW" | "DISMISSED" | "EXPIRED";
+            /** Provider */
+            provider: string;
+            /** Board */
+            board: string;
+            /** Deadhead Miles */
+            deadhead_miles: number;
+            /**
+             * Found At
+             * Format: date-time
+             */
+            found_at: string;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+            listing: components["schemas"]["BoardListing"];
+            truck: components["schemas"]["DraftTruck"];
+        };
+        /** BoardEquipment */
+        BoardEquipment: {
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * Name
+             * @default
+             */
+            name: string;
+        };
+        /**
+         * BoardListing
+         * @description A board load in Dispatra's shape, as the board listed it when last seen.
+         */
+        BoardListing: {
+            /** External Id */
+            external_id: string;
+            /** Posted At */
+            posted_at?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            origin: components["schemas"]["BoardPlace"];
+            destination: components["schemas"]["BoardPlace"];
+            pickup: components["schemas"]["BoardWindow"];
+            delivery?: components["schemas"]["BoardWindow"] | null;
+            equipment: components["schemas"]["BoardEquipment"];
+            /**
+             * Load Type
+             * @enum {string}
+             */
+            load_type: "FULL" | "PARTIAL";
+            /** Length Ft */
+            length_ft?: number | null;
+            /** Weight Lbs */
+            weight_lbs?: number | null;
+            /**
+             * Commodity
+             * @default
+             */
+            commodity: string;
+            /** Trip Miles */
+            trip_miles?: number | null;
+            rate: components["schemas"]["BoardRate"];
+            broker: components["schemas"]["BoardBroker"];
+            /**
+             * Comments
+             * @default
+             */
+            comments: string;
+            /**
+             * Test
+             * @default false
+             */
+            test: boolean;
+        };
+        /** BoardPlace */
+        BoardPlace: {
+            /** City */
+            city: string;
+            /**
+             * State
+             * @default
+             */
+            state: string;
+            /**
+             * Country
+             * @default
+             */
+            country: string;
+            /** Lat */
+            lat: number;
+            /** Lng */
+            lng: number;
+        };
+        /** BoardRate */
+        BoardRate: {
+            /** Amount */
+            amount: number;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CAD";
+            /** Per Mile */
+            per_mile?: number | null;
+        };
+        /** BoardWindow */
+        BoardWindow: {
+            /**
+             * Earliest
+             * Format: date-time
+             */
+            earliest: string;
+            /** Latest */
+            latest?: string | null;
         };
         /** Booking */
         "Booking-Input": {
@@ -5503,6 +5724,12 @@ export interface components {
              * @enum {string}
              */
             auth: "oauth" | "bearer" | "api_key" | "session" | "client_credentials" | "request_setup";
+            /**
+             * Kind
+             * @default eld
+             * @enum {string}
+             */
+            kind: "eld" | "load_board";
             /** Ready */
             ready: boolean;
             /**
@@ -5931,6 +6158,29 @@ export interface components {
             last_login_at: string | null;
             /** Active Session Count */
             active_session_count: number;
+        };
+        /** DraftAction */
+        DraftAction: {
+            /** Version */
+            version: number;
+        };
+        /** DraftTruck */
+        DraftTruck: {
+            /**
+             * Vehicle Id
+             * Format: uuid
+             */
+            vehicle_id: string;
+            /** Unit Number */
+            unit_number: string;
+            /** Driver Id */
+            driver_id?: string | null;
+            /** Driver Name */
+            driver_name?: string | null;
+            /** Carrier Id */
+            carrier_id?: string | null;
+            /** Carrier Name */
+            carrier_name?: string | null;
         };
         /** DriverActivityView */
         DriverActivityView: {
@@ -6930,6 +7180,22 @@ export interface components {
              * @default
              */
             description: string;
+        };
+        /**
+         * LoadBoardView
+         * @description Drafts for the Monitor, nearest pickup first, and the connected boards' search state.
+         */
+        LoadBoardView: {
+            /** Boards */
+            boards: components["schemas"]["BoardConnectionState"][];
+            /** Drafts */
+            drafts: components["schemas"]["BoardDraftView"][];
+            /**
+             * Added
+             * @description Drafts this request found.
+             * @default 0
+             */
+            added: number;
         };
         /**
          * LoadBroker
@@ -32335,6 +32601,293 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicAssistantReply"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    drafts_api_v1_companies__slug__load_board_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadBoardView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    refresh_api_v1_companies__slug__load_board_refresh_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoadBoardView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_companies__slug__load_board_drafts__draft_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                draft_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DraftAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardDraftView"];
                 };
             };
             /** @description Bad Request */

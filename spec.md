@@ -608,3 +608,8 @@ Every action that cannot be undone or that ends work asks first through the shar
 ## Dispatcher account deletion (2026-12-09)
 
 Profile → Security (and the expired-trial account page) ends with a single Delete account button. It opens a popup that checks for pending work first: open orders, routes, unresolved issues or email orders awaiting review are listed with a Close button and no way to continue. With no pending work the popup asks why (six reasons; "Another reason" requires details, otherwise optional) and for the password, confirmed with "Confirm deletion"; a 409 re-runs the check. On success the browser cache is cleared and the user lands on `/login?account=deleted`, which shows a confirmation. Platform administration labels deleted companies "Deleted". Their Overview is read only (date, dispatcher email before deletion, reason, note) with a Recover account button; its popup prefills the dispatcher email, which can be changed if someone registered it since, and recovery returns the company to the normal Overview.
+
+
+## Load board on the Monitor (2027-01-01)
+
+Integration has a Connected boards section: the Test Load Board card connects with a board address (prefilled `https://test-loadboard.vercel.app`) and API key, with Test connection before Connect, and Disconnect after a confirmation. With a board connected, the Monitor shows a Load board panel at the top right: one card per draft with lane, pickup, miles, rate and rate per mile, equipment/size/weight/commodity, the matched truck, driver and carrier with empty miles, comments, the broker with Call (`tel:`) and Dismiss. It refreshes every minute and has Search now. On small screens it closes to a truck-and-count button beside Active loads.
