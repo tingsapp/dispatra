@@ -115,7 +115,7 @@ const draft = (id: string, extra: Partial<BoardDraft['listing']> = {}): BoardDra
     rate: { amount: 650, currency: 'USD', per_mile: 4.61 }, broker: { name: 'Bluewater Test Logistics', contact: 'Maria Lopez', phone: '(214) 555-0101', email: '', mc: '900101' }, ...extra } });
 const boards = [{ provider: 'testboard', name: 'Test Load Board', status: 'CONNECTED', last_sync_at: new Date(Date.now() - 2 * 60_000).toISOString(), error: null }];
 
-test('Monitor rows show the lane, pay, truck and broker; Call dials and Dismiss removes the card', async () => {
+test('Monitor rows show the lane, pay, truck and broker; Call dials and Ignore removes the card', async () => {
   const dismissed: string[] = [];
   operations.loadBoard = async () => ({ added: 0, boards, drafts: [draft('a'), draft('b', { origin: { city: 'Surrey', state: 'BC', country: 'CA', lat: 49.19, lng: -122.85 } })] }) as LoadBoardState;
   operations.dismissBoardDraft = async (_slug, row) => { dismissed.push(row.id); return { ...draft(row.id), status: 'DISMISSED', version: 2 }; };
@@ -130,7 +130,7 @@ test('Monitor rows show the lane, pay, truck and broker; Call dials and Dismiss 
   assert.match(card.getByText(/Pickup/).textContent!, /Pickup (Wed, Jan 6|Today|Tomorrow) 08:00 · 141 mi/);
   assert.equal(card.getByRole('link', { name: 'Call Bluewater Test Logistics about Vancouver, BC → Seattle, WA' }).getAttribute('href'), 'tel:2145550101');
   assert.match(panel.getAllByText(/searched 2 min ago/)[0].textContent!, /Near your free trucks/);
-  await user.click(card.getByRole('button', { name: 'Dismiss Vancouver, BC → Seattle, WA' }));
+  await user.click(card.getByRole('button', { name: 'Ignore Vancouver, BC → Seattle, WA' }));
   await waitFor(() => assert.equal(panel.getAllByRole('listitem').length, 1));
   assert.deepEqual(dismissed, ['a']);
 });

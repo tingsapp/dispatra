@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Phone, RefreshCw, Truck, X } from 'lucide-react';
+import { ChevronDown, Phone, RefreshCw, Truck } from 'lucide-react';
 import { operations, type BoardDraft, type LoadBoardState } from '../../operations/api';
 
 export const loadBoardKey = (slug: string) => ['operations', slug, 'load-board'];
@@ -51,7 +51,7 @@ function DraftCard({ draft, timeZone, onDismiss, dismissing }: { draft: BoardDra
         <p className="truncate text-xs text-app-muted">{[listing.broker.mc && `MC ${listing.broker.mc}`, listing.broker.contact].filter(Boolean).join(' · ')}</p>
       </div>
       {phone && <a href={`tel:${phone}`} aria-label={`Call ${listing.broker.name} about ${lane}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"><Phone className="h-4 w-4" aria-hidden="true" />Call</a>}
-      <button type="button" aria-label={`Dismiss ${lane}`} title="Dismiss" disabled={dismissing} onClick={onDismiss} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500"><X className="h-4 w-4" aria-hidden="true" /></button>
+      <button type="button" aria-label={`Ignore ${lane}`} disabled={dismissing} onClick={onDismiss} className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500">Ignore</button>
     </div>
   </li>;
 }
@@ -76,12 +76,12 @@ export function LoadBoardDrafts({ slug, timeZone, onOpenIntegration }: { slug: s
 
   // Open, it fills the Monitor beside Active loads (the whole width on small screens); closed, it is a small bar at the top right.
   return <section aria-label="Load board" data-open={open} className={`absolute flex flex-col overflow-hidden app-map-menu rounded-2xl border border-app-border bg-white shadow-sm ${open ? 'inset-x-3 bottom-3 top-20 z-30 sm:inset-x-6 lg:bottom-5 lg:left-[29rem] lg:right-6 lg:top-5 lg:z-20' : 'right-3 top-20 z-20 w-auto sm:right-6 lg:top-5'}`}>
-    <div className={`flex shrink-0 items-center gap-2 ${open ? 'px-5 py-3.5' : 'px-3 py-3 lg:px-4'}`}>
+    <div className={`flex shrink-0 items-center gap-2 ${open ? 'px-5 py-3.5' : 'px-3 py-3 lg:px-4 min-[1200px]:px-5 min-[1200px]:py-3.5'}`}>
       <button type="button" aria-expanded={open} aria-label={open ? undefined : `Load board, ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`} onClick={() => setOpen(value => !value)} className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-slate-500">
         <Truck className={`h-4 w-4 shrink-0 text-slate-700 ${open ? 'hidden' : 'lg:hidden'}`} aria-hidden="true" />
-        <h2 className={`font-semibold text-slate-900 ${open ? 'text-base' : 'hidden text-sm lg:block'}`}>Load board</h2>
+        <h2 className={`font-semibold text-slate-900 ${open ? 'text-base' : 'hidden text-sm lg:block min-[1200px]:text-base'}`}>Load board</h2>
         {drafts.length > 0 && <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">{drafts.length}</span>}
-        {open && <span className="ml-2 hidden truncate text-sm text-app-muted sm:inline" aria-live="polite">{refresh.isPending ? 'Searching…' : searched ? `Near your free trucks · searched ${ago(searched)}` : 'Near your free trucks'}</span>}
+        <span className={`ml-2 hidden truncate text-sm text-app-muted ${open ? 'sm:inline' : 'min-[1200px]:inline'}`} aria-live="polite">{refresh.isPending ? 'Searching…' : searched ? `Near your free trucks · searched ${ago(searched)}` : 'Near your free trucks'}</span>
         <ChevronDown className={`ml-auto h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : 'hidden lg:block'}`} aria-hidden="true" />
       </button>
       <button type="button" aria-label="Search the board now" title="Search now" disabled={refresh.isPending} onClick={() => refresh.mutate()} className={`rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500 ${open ? '' : 'hidden lg:block'}`}><RefreshCw className={`h-4 w-4 ${refresh.isPending ? 'animate-spin' : ''}`} aria-hidden="true" /></button>

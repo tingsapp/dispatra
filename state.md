@@ -1,3 +1,6 @@
+2027-01-01 Load board panel is only as tall as its loads (scrolls once it reaches the bottom of the screen). From 1200px, collapsing keeps its place and full width and shows just the header; below that it is still a small bar. Each card's × is now an "Ignore" button.
+Checks: tsc ok; loadBoard 7/7, monitorLayout 3/3; preview at 1850 (2, 5, 8 loads, open and collapsed), 1440 and 375. Not released.
+
 Published 2027-01-01T17:09Z as board_cards_20270101: web 24b4d4f over web 4c8a6c3; API unchanged (cf600d7), no migration, record counts unchanged. Live branding files and sitemap kept from the live build.
 Checks: live API matched cf600d7 and live web matched the board_sign_in build before release; server unit gate live 219 / candidate 219; deploy checks (ready, OpenAPI sign-in route, bundle markers and Load board styles, availability) passed; all 10 services and Caddy active, no API errors; dispatra.com serves the new entry and bundle. Backup /var/backups/dispatra/board-cards-20270101T170846Z. Release folder work/board-cards-release-20270101.
 
