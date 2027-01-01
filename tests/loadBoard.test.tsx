@@ -4,7 +4,7 @@ import { after, afterEach, test } from 'node:test';
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'http://localhost/acme', pretendToBeVisual: true });
-for (const name of ['window','document','navigator','HTMLElement','HTMLInputElement','Element','Node','NodeFilter','Event','CustomEvent','MutationObserver','getComputedStyle','localStorage','location','history']) Object.defineProperty(globalThis, name, { configurable: true, value: dom.window[name as keyof Window] });
+for (const name of ['window','document','navigator','HTMLElement','HTMLInputElement','Element','Node','NodeFilter','Event','CustomEvent','MutationObserver','getComputedStyle','localStorage','sessionStorage','location','history','MessageEvent']) Object.defineProperty(globalThis, name, { configurable: true, value: dom.window[name as keyof Window] });
 HTMLElement.prototype.scrollIntoView = () => {};
 window.matchMedia = (() => ({ matches: true, addEventListener() {}, removeEventListener() {} })) as never;
 const { render, screen, cleanup, within, waitFor } = await import('@testing-library/react');
@@ -21,7 +21,7 @@ function mount(node: React.ReactElement) { cache = new QueryClient({ defaultOpti
 afterEach(() => { cleanup(); cache?.clear(); Object.assign(operations, original); });
 after(() => dom.window.close());
 
-const board = (status: Connector['status'], extra: Partial<Connector> = {}): Connector => ({ id: 'testboard', name: 'Test Load Board', initials: 'TLB', kind: 'load_board', auth: 'api_key', ready: true, paused: false, imported: 0, review_count: 0,
+const board = (status: Connector['status'], extra: Partial<Connector> = {}): Connector => ({ id: 'testboard', name: 'Test Load Board', initials: 'TLB', kind: 'load_board', auth: 'api_key', ready: true, paused: false, imported: 0, review_count: 0, sign_in: false,
   description: 'Invented loads for trying the load board flow.', status, version: status === 'NOT_CONNECTED' ? null : 3, account: status === 'NOT_CONNECTED' ? null : 'Test Load Board account',
   message: status === 'CONNECTED' ? 'Connected. Loads near your trucks appear on the Monitor as drafts.' : null, last_sync_at: null,
   credential_fields: [{ key: 'base_url', label: 'Board address', secret: false }, { key: 'api_key', label: 'API key', secret: true }], ...extra });
@@ -37,7 +37,7 @@ test('Integration connects the Test Load Board: test the key, then connect', asy
   assert.deepEqual((await section.findAllByRole('heading', { level: 3 })).map(h => h.textContent), ['Test Load Board']);
   await user.click(section.getByRole('button', { name: 'Connect' }));
   const dialog = within(await screen.findByLabelText('Connect Test Load Board'));
-  assert.equal((dialog.getByLabelText('Board address') as HTMLInputElement).value, 'https://test-loadboard.vercel.app');
+  assert.equal((dialog.getByLabelText('Board address') as HTMLInputElement).value, 'https://test-loadboard-pied.vercel.app');
   assert.equal(dialog.getByRole('button', { name: 'Connect' }).hasAttribute('disabled'), true);
   await user.type(dialog.getByLabelText('API key'), 'bad');
   await user.click(dialog.getByRole('button', { name: 'Test connection' }));
@@ -45,12 +45,53 @@ test('Integration connects the Test Load Board: test the key, then connect', asy
   await user.clear(dialog.getByLabelText('API key')); await user.type(dialog.getByLabelText('API key'), 'tlb_good');
   await user.click(dialog.getByRole('button', { name: 'Test connection' }));
   assert.match((await dialog.findByRole('status')).textContent!, /Key works: Test Load Board account/);
-  assert.deepEqual(tested.at(-1), { base_url: 'https://test-loadboard.vercel.app', api_key: 'tlb_good' });
+  assert.deepEqual(tested.at(-1), { base_url: 'https://test-loadboard-pied.vercel.app', api_key: 'tlb_good' });
   await user.click(dialog.getByRole('button', { name: 'Connect' }));
   await waitFor(() => assert.equal(screen.queryByLabelText('Connect Test Load Board'), null));
   assert.ok(await screen.findByText('Connected'));
   assert.ok(screen.getByRole('button', { name: 'Disconnect' }));
   assert.ok(screen.getByText(/First search runs when the Monitor opens/));
+});
+
+test('Connect opens the board sign-in in a pop-up; the pop-up finishes and the list refreshes', async () => {
+  let connected = false; const opened: { location: { href: string }; closed: boolean; focus(): void; close(): void }[] = []; const asked: (number | null | undefined)[] = [];
+  operations.connectors = async () => [board(connected ? 'CONNECTED' : 'NOT_CONNECTED', { sign_in: true })];
+  operations.connectorSignIn = async (_slug, _provider, version) => { asked.push(version); return { authorization_url: 'https://board.example/api/oauth/authorize?state=s' }; };
+  const realOpen = window.open;
+  window.open = (() => { const popup = { location: { href: '' }, closed: false, focus() {}, close() { this.closed = true; } }; opened.push(popup); return popup; }) as never;
+  try {
+    const user = mount(<LoadBoardsPage slug="acme" />);
+    const section = within(await screen.findByRole('region', { name: 'Connected boards' }));
+    assert.ok(await section.findByRole('button', { name: 'Use an API key' }));
+    await user.click(section.getByRole('button', { name: 'Connect' }));
+    await waitFor(() => assert.equal(opened[0]?.location.href, 'https://board.example/api/oauth/authorize?state=s'));
+    assert.deepEqual(asked, [null]);
+    assert.equal(screen.queryByLabelText('Connect Test Load Board'), null);
+    assert.ok(section.getByRole('button', { name: /Waiting for sign-in/ }));
+    connected = true;
+    window.dispatchEvent(new MessageEvent('message', { origin: window.location.origin, data: { type: 'dispatra:connector-signed-in' } }));
+    assert.ok(await screen.findByText('Connected'));
+  } finally { window.open = realOpen; }
+});
+
+test('Back from the board with a code: this tab finishes the sign-in and cleans the address', async () => {
+  const finished: string[][] = [];
+  operations.connectors = async () => [board(finished.length ? 'CONNECTED' : 'NOT_CONNECTED', { sign_in: true })];
+  operations.finishConnectorSignIn = async (slug, provider, code, state) => { finished.push([slug, provider, code, state]); return { connector: board('CONNECTED'), authorization_url: null }; };
+  window.history.replaceState(null, '', '/acme/integrations?code=tlb_code.a.b&state=sealed');
+  mount(<LoadBoardsPage slug="acme" />);
+  await waitFor(() => assert.deepEqual(finished, [['acme', 'testboard', 'tlb_code.a.b', 'sealed']]));
+  assert.equal(window.location.search, '');
+  assert.ok(await screen.findByText('Connected'));
+  window.history.replaceState(null, '', '/acme');
+});
+
+test('A cancelled sign-in says so', async () => {
+  operations.connectors = async () => [board('NOT_CONNECTED', { sign_in: true })];
+  window.history.replaceState(null, '', '/acme/integrations?error=access_denied&state=s');
+  mount(<LoadBoardsPage slug="acme" />);
+  assert.match((await screen.findByRole('alert')).textContent!, /Sign-in was cancelled/);
+  window.history.replaceState(null, '', '/acme');
 });
 
 test('Disconnect asks first', async () => {

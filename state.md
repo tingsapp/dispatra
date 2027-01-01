@@ -1,3 +1,6 @@
+2027-01-01 Integration › Connect on a board with sign-in opens the board's sign-in pop-up (falls back to this tab when pop-ups are blocked); the return to /{slug}/integrations?code finishes and closes the pop-up. "Use an API key" keeps the key form. Test board address is test-loadboard-pied.vercel.app.
+Checks: tsc ok; loadBoard 7/7, settings 14/14. Not tried in a real browser end to end. Not released.
+
 2027-01-01 Monitor Load board panel enlarged: open, it fills the Monitor beside Active loads (full screen on phones) with bigger cards in a 1–3 column grid.
 Checks: tsc ok; loadBoard 4/4, monitorLayout 3/3; looked over with sample data at 1440 and 375 px. Not released.
 

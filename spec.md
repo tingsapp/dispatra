@@ -613,3 +613,7 @@ Profile → Security (and the expired-trial account page) ends with a single Del
 ## Load board on the Monitor (2027-01-01)
 
 Integration has a Connected boards section: the Test Load Board card connects with a board address (prefilled `https://test-loadboard.vercel.app`) and API key, with Test connection before Connect, and Disconnect after a confirmation. With a board connected, the Monitor shows a Load board panel that fills the space beside Active loads (the whole screen on phones), with cards in a grid of up to three columns: one card per draft with lane, pickup, miles, rate and rate per mile, equipment/size/weight/commodity, the matched truck, driver and carrier with empty miles, comments, the broker with Call (`tel:`) and Dismiss. It refreshes every minute and has Search now. Closed, it is a small bar at the top right (a truck-and-count button on phones).
+
+### Connect by signing in (2027-01-01)
+
+On Integration › Connected boards, Connect on a board with sign-in opens the board's own sign-in page in a pop-up (or this tab when pop-ups are blocked). The board returns to `/{slug}/integrations?code=…&state=…`; that page finishes the connection, tells the opening window and closes. A cancelled or failed sign-in shows its reason. "Use an API key" opens the key form.
