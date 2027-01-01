@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, ExternalLink, PlugZap } from 'lucide-react';
 import { PageHeader } from '../components/layout/PageHeader';
 import { ProviderLogo } from '../components/integrations/ProviderLogo';
-import { Dialog, DialogFooter, DialogHeader } from '../components/ui/Dialog';
+import { Dialog, DialogFooter, DialogHeader, DialogPageHost } from '../components/ui/Dialog';
 import { Button } from '../components/ui/button';
 import { confirmDialog } from '../components/ui/ConfirmDialog';
 import { operations, type Connector } from '../operations/api';
@@ -131,8 +131,9 @@ function useSignIn(slug: string, onError: (message: string) => void) {
 }
 
 /** A board or ELD Dispatra cannot connect to yet: Connect explains why and links to its website. */
+// A short notice, so a pop-up over the page rather than a page of its own.
 function ComingSoonDialog({ provider, onClose }: { provider: Provider; onClose: () => void }) {
-  return <Dialog size="form" onClose={onClose} label={`Connect ${provider.name}`}>
+  return <DialogPageHost.Provider value={null}><Dialog size="form" onClose={onClose} label={`Connect ${provider.name}`}>
     <DialogHeader onClose={onClose} title={`Connect ${provider.name}`} description={provider.description} />
     <div className="app-dialog-body space-y-3 p-6 text-sm text-slate-700">
       <p>{provider.name} can’t be connected yet. It opens up once {provider.name} approves Dispatra as a partner, and we’ll let you know when it does.</p>
@@ -142,7 +143,7 @@ function ComingSoonDialog({ provider, onClose }: { provider: Provider; onClose: 
       <a href={provider.url} target="_blank" rel="noopener noreferrer" className="app-row-button hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-900">Open {provider.name}<ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /><span className="sr-only">(opens in a new tab)</span></a>
       <Button type="button" onClick={onClose}>Close</Button>
     </DialogFooter>
-  </Dialog>;
+  </Dialog></DialogPageHost.Provider>;
 }
 
 function Card({ id, initials, name, detail, status, description, note, children }: { id: string; initials: string; name: string; detail: string; status: [string, 'grey' | 'green' | 'amber' | 'red']; description: string; note?: React.ReactNode; children: React.ReactNode }) {

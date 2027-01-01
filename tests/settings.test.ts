@@ -135,7 +135,9 @@ test('account menu offers direct Profile and Settings destinations and dismisses
 test('Integration lists the load boards and ELDs; Connect on one not open yet explains and links to its website', async () => {
   const user = userEvent.setup({ document });
   const { LoadBoardsPage } = await import('../src/freight/LoadBoardsPage');
-  render(React.createElement(LoadBoardsPage));
+  const { DialogPageHost } = await import('../src/components/ui/Dialog');
+  const host = document.createElement('div'); document.body.append(host);
+  render(React.createElement(DialogPageHost.Provider, { value: host }, React.createElement(LoadBoardsPage)));
   const boards = within(screen.getByRole('region', { name: 'Load boards' }));
   assert.deepEqual(boards.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent), ['DAT One', 'Loadlink', 'Truckstop', '123Loadboard']);
   assert.equal(boards.getAllByText('Coming soon').length, 4);
@@ -143,11 +145,13 @@ test('Integration lists the load boards and ELDs; Connect on one not open yet ex
   assert.equal(boards.getAllByRole('button', { name: 'Connect' }).length, 4);
   await user.click(boards.getAllByRole('button', { name: 'Connect' })[0]);
   const dialog = within(screen.getByLabelText('Connect DAT One'));
+  assert.ok(!host.contains(screen.getByLabelText('Connect DAT One')), 'a pop-up, not a page');
   assert.match(dialog.getByText(/can’t be connected yet/).textContent!, /DAT One approves Dispatra/);
   const dat = dialog.getByRole('link', { name: /Open DAT One/ });
   assert.equal(dat.getAttribute('href'), 'https://one.dat.com'); assert.equal(dat.getAttribute('target'), '_blank'); assert.match(dat.getAttribute('rel')!, /noopener/);
   await user.click(dialog.getByRole('button', { name: 'Close' }));
   assert.equal(screen.queryByLabelText('Connect DAT One'), null);
+  host.remove();
   const elds = within(screen.getByRole('region', { name: 'ELD' }));
   assert.deepEqual(elds.getAllByRole('heading', { level: 3 }).map(heading => heading.textContent), ['Samsara', 'Motive', 'Geotab']);
 });

@@ -1,3 +1,6 @@
+2027-01-01 Integration: Connect on a Coming soon board or ELD opens a pop-up over the page instead of a page of its own.
+Checks: tsc ok; settings 14/14 (the test now renders inside a page host and checks the notice is outside it), loadBoard 7/7, integrations 1/1. Not seen signed in (local sign-in needs a password). Not released.
+
 2027-01-01 Load board panel is only as tall as its loads (scrolls once it reaches the bottom of the screen). From 1200px, collapsing keeps its place and full width and shows just the header; below that it is still a small bar. Each card's × is now an "Ignore" button.
 Checks: tsc ok; loadBoard 7/7, monitorLayout 3/3; preview at 1850 (2, 5, 8 loads, open and collapsed), 1440 and 375. Not released.
 
