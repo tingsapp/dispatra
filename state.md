@@ -1,3 +1,6 @@
+Published 2027-01-01T17:09Z as board_cards_20270101: web 24b4d4f over web 4c8a6c3; API unchanged (cf600d7), no migration, record counts unchanged. Live branding files and sitemap kept from the live build.
+Checks: live API matched cf600d7 and live web matched the board_sign_in build before release; server unit gate live 219 / candidate 219; deploy checks (ready, OpenAPI sign-in route, bundle markers and Load board styles, availability) passed; all 10 services and Caddy active, no API errors; dispatra.com serves the new entry and bundle. Backup /var/backups/dispatra/board-cards-20270101T170846Z. Release folder work/board-cards-release-20270101.
+
 2027-01-01 Load board cards label the matched driver: a green "Suggested" tag and the driver's name, then unit, empty miles and carrier.
 Checks: tsc ok; loadBoard 7/7. Not released.
 
