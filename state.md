@@ -1,3 +1,6 @@
+2027-01-01 Monitor Load board panel enlarged: open, it fills the Monitor beside Active loads (full screen on phones) with bigger cards in a 1–3 column grid.
+Checks: tsc ok; loadBoard 4/4, monitorLayout 3/3; looked over with sample data at 1440 and 375 px. Not released.
+
 Published 2027-01-01T15:49Z as load_board_20270101: API bcb262c and web 69bb891 over API 88ca7b3 / web 4cf947b; migration 0090 → 0091_board_loads (schema only, record counts unchanged; testboard provider enabled, board_loads empty). Live branding files and sitemap kept from the live build.
 Checks: live API files matched 88ca7b3 before release; server unit gate live 207 / candidate 214 passed; deploy checks (ready, OpenAPI load-board route, bundle markers, availability) passed; all 10 services active, no API errors; server reaches test-loadboard.vercel.app. Backup /var/backups/dispatra/load-board-20270101T154843Z. Release folder work/load-board-release-20270101.
 

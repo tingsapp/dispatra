@@ -21,33 +21,34 @@ function DraftCard({ draft, timeZone, onDismiss, dismissing }: { draft: BoardDra
   const { listing, truck } = draft;
   const lane = `${place(listing.origin)} → ${place(listing.destination)}`;
   const phone = listing.broker.phone.replace(/[^\d+]/g, '');
-  return <li className="group rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300">
-    <div className="flex items-start gap-3">
+  return <li className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-slate-300">
+    <div className="flex items-start gap-4">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-slate-900" title={lane}>{lane}</p>
-        <p className="mt-0.5 text-xs text-app-muted">Pickup {pickup(listing.pickup.earliest, timeZone)}{listing.trip_miles ? ` · ${number(listing.trip_miles)} mi` : ''}</p>
+        <p className="text-base font-semibold leading-6 text-slate-900">{lane}</p>
+        <p className="mt-1 text-sm text-app-muted">Pickup {pickup(listing.pickup.earliest, timeZone)}{listing.trip_miles ? ` · ${number(listing.trip_miles)} mi` : ''}</p>
       </div>
       <div className="shrink-0 text-right">
-        <p className="text-base font-semibold leading-5 tracking-tight text-slate-900">{money(listing.rate)}</p>
-        {listing.rate.per_mile != null && <p className="text-xs font-medium text-emerald-700">{listing.rate.per_mile.toFixed(2)}/mi</p>}
+        <p className="text-xl font-semibold leading-7 tracking-tight text-slate-900">{money(listing.rate)}</p>
+        {listing.rate.per_mile != null && <p className="text-sm font-medium text-emerald-700">{listing.rate.per_mile.toFixed(2)}/mi</p>}
       </div>
     </div>
-    <p className="mt-2 flex flex-wrap gap-1 text-[11px] text-slate-600">
+    <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
       {[listing.equipment.name, `${listing.load_type === 'FULL' ? 'Full' : 'Partial'}${listing.length_ft ? ` · ${listing.length_ft} ft` : ''}`, listing.weight_lbs ? `${number(listing.weight_lbs)} lb` : '', listing.commodity]
-        .filter(Boolean).map(text => <span key={text} className="rounded-md bg-slate-100 px-1.5 py-0.5">{text}</span>)}
-      <span className="ml-auto self-center text-app-muted" title={`Posted on ${draft.board}`}>{ago(listing.posted_at ?? draft.found_at)}</span>
+        .filter(Boolean).map(text => <span key={text} className="rounded-md bg-slate-100 px-2 py-1">{text}</span>)}
+      <span className="ml-auto text-app-muted" title={`Posted on ${draft.board}`}>{ago(listing.posted_at ?? draft.found_at)}</span>
     </p>
-    <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-700"><Truck className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+    <p className="mt-3 flex items-center gap-2 text-sm text-slate-700"><Truck className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
       <span className="truncate">Unit {truck.unit_number}{truck.driver_name ? ` · ${truck.driver_name}` : ''}{truck.carrier_name ? ` · ${truck.carrier_name}` : ''}</span>
       <span className="ml-auto shrink-0 text-app-muted">{number(draft.deadhead_miles)} mi empty</span></p>
-    {listing.comments && <p className="mt-1.5 text-xs text-amber-800">{listing.comments}</p>}
-    <div className="mt-2.5 flex items-center gap-2 border-t border-slate-100 pt-2.5">
-      <div className="min-w-0 flex-1 text-xs">
+    {listing.comments && <p className="mt-2 text-sm text-amber-800">{listing.comments}</p>}
+    <div className="min-h-3 flex-1" aria-hidden="true" />
+    <div className="flex items-center gap-3 border-t border-slate-100 pt-3">
+      <div className="min-w-0 flex-1 text-sm">
         <p className="truncate font-medium text-slate-800">{listing.broker.name}</p>
-        <p className="truncate text-app-muted">{[listing.broker.mc && `MC ${listing.broker.mc}`, listing.broker.contact].filter(Boolean).join(' · ')}</p>
+        <p className="truncate text-xs text-app-muted">{[listing.broker.mc && `MC ${listing.broker.mc}`, listing.broker.contact].filter(Boolean).join(' · ')}</p>
       </div>
-      {phone && <a href={`tel:${phone}`} aria-label={`Call ${listing.broker.name} about ${lane}`} className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"><Phone className="h-3.5 w-3.5" aria-hidden="true" />Call</a>}
-      <button type="button" aria-label={`Dismiss ${lane}`} title="Dismiss" disabled={dismissing} onClick={onDismiss} className="shrink-0 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500"><X className="h-4 w-4" aria-hidden="true" /></button>
+      {phone && <a href={`tel:${phone}`} aria-label={`Call ${listing.broker.name} about ${lane}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"><Phone className="h-4 w-4" aria-hidden="true" />Call</a>}
+      <button type="button" aria-label={`Dismiss ${lane}`} title="Dismiss" disabled={dismissing} onClick={onDismiss} className="shrink-0 rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500"><X className="h-4 w-4" aria-hidden="true" /></button>
     </div>
   </li>;
 }
@@ -70,24 +71,25 @@ export function LoadBoardDrafts({ slug, timeZone, onOpenIntegration }: { slug: s
   const problem = boards.find(row => row.error || row.status === 'RECONNECT_REQUIRED');
   if (query.isSuccess && boards.length === 0) return null;
 
-  // Small screens: closed, it is a compact button beside Active loads; open, it covers the map's width.
-  return <section aria-label="Load board" className={`absolute right-3 top-20 overflow-hidden app-map-menu rounded-2xl border border-app-border bg-white shadow-sm sm:right-6 lg:top-5 lg:z-20 lg:w-[24rem] ${open ? 'z-30 w-[calc(100vw_-_1.5rem)] sm:w-[24rem]' : 'z-20 w-auto'}`}>
-    <div className={`flex items-center gap-2 py-3 ${open ? 'px-4' : 'px-3 lg:px-4'}`}>
+  // Open, it fills the Monitor beside Active loads (the whole width on small screens); closed, it is a small bar at the top right.
+  return <section aria-label="Load board" className={`absolute flex flex-col overflow-hidden app-map-menu rounded-2xl border border-app-border bg-white shadow-sm ${open ? 'inset-x-3 bottom-3 top-20 z-30 sm:inset-x-6 lg:bottom-5 lg:left-[29rem] lg:right-6 lg:top-5 lg:z-20' : 'right-3 top-20 z-20 w-auto sm:right-6 lg:top-5'}`}>
+    <div className={`flex shrink-0 items-center gap-2 ${open ? 'px-5 py-3.5' : 'px-3 py-3 lg:px-4'}`}>
       <button type="button" aria-expanded={open} aria-label={open ? undefined : `Load board, ${drafts.length} draft${drafts.length === 1 ? '' : 's'}`} onClick={() => setOpen(value => !value)} className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-2 focus-visible:outline-slate-500">
         <Truck className={`h-4 w-4 shrink-0 text-slate-700 ${open ? 'hidden' : 'lg:hidden'}`} aria-hidden="true" />
-        <h2 className={`text-sm font-semibold text-slate-900 ${open ? '' : 'hidden lg:block'}`}>Load board</h2>
+        <h2 className={`font-semibold text-slate-900 ${open ? 'text-base' : 'hidden text-sm lg:block'}`}>Load board</h2>
         {drafts.length > 0 && <span className="rounded-full bg-slate-900 px-2 py-0.5 text-[11px] font-semibold text-white">{drafts.length}</span>}
-        <ChevronDown className={`ml-auto h-4 w-4 text-slate-500 transition-transform ${open ? 'rotate-180' : 'hidden lg:block'}`} aria-hidden="true" />
+        {open && <span className="ml-2 hidden truncate text-sm text-app-muted sm:inline" aria-live="polite">{refresh.isPending ? 'Searching…' : searched ? `Near your free trucks · searched ${ago(searched)}` : 'Near your free trucks'}</span>}
+        <ChevronDown className={`ml-auto h-4 w-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : 'hidden lg:block'}`} aria-hidden="true" />
       </button>
       <button type="button" aria-label="Search the board now" title="Search now" disabled={refresh.isPending} onClick={() => refresh.mutate()} className={`rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500 ${open ? '' : 'hidden lg:block'}`}><RefreshCw className={`h-4 w-4 ${refresh.isPending ? 'animate-spin' : ''}`} aria-hidden="true" /></button>
     </div>
-    {open && <div className="border-t border-slate-100">
-      <p className="px-4 pt-2.5 text-xs text-app-muted" aria-live="polite">{refresh.isPending ? 'Searching…' : searched ? `Near your free trucks · searched ${ago(searched)}` : 'Near your free trucks'}</p>
-      {(error || problem) && <p role="alert" className="mx-3 mt-2 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700">{error || problem?.error || 'Reconnect the board under Integration.'}{problem?.status === 'RECONNECT_REQUIRED' && <> <button type="button" className="font-medium underline" onClick={onOpenIntegration}>Open Integration</button></>}</p>}
-      {query.isPending && <p role="status" className="px-4 py-6 text-sm text-app-muted">Searching the board…</p>}
-      {query.isError && <p role="alert" className="px-4 py-6 text-sm text-rose-700">Could not load drafts. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>}
-      {query.isSuccess && drafts.length === 0 && !problem && <p className="px-4 py-6 text-sm text-app-muted">No loads near your free trucks right now. Dispatra searches again every few minutes.</p>}
-      {drafts.length > 0 && <ul className="max-h-[min(34rem,calc(100dvh_-_13rem))] space-y-2 overflow-y-auto p-3">
+    {open && <div className="flex min-h-0 flex-1 flex-col border-t border-slate-100">
+      <p className="px-5 pt-2.5 text-xs text-app-muted sm:hidden">{refresh.isPending ? 'Searching…' : searched ? `Near your free trucks · searched ${ago(searched)}` : 'Near your free trucks'}</p>
+      {(error || problem) && <p role="alert" className="mx-4 mt-3 rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-700">{error || problem?.error || 'Reconnect the board under Integration.'}{problem?.status === 'RECONNECT_REQUIRED' && <> <button type="button" className="font-medium underline" onClick={onOpenIntegration}>Open Integration</button></>}</p>}
+      {query.isPending && <p role="status" className="px-5 py-8 text-sm text-app-muted">Searching the board…</p>}
+      {query.isError && <p role="alert" className="px-5 py-8 text-sm text-rose-700">Could not load drafts. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>}
+      {query.isSuccess && drafts.length === 0 && !problem && <p className="px-5 py-8 text-sm text-app-muted">No loads near your free trucks right now. Dispatra searches again every few minutes.</p>}
+      {drafts.length > 0 && <ul className="grid min-h-0 flex-1 auto-rows-max content-start gap-3 overflow-y-auto bg-slate-50/60 p-4 md:grid-cols-2 2xl:grid-cols-3">
         {drafts.map(draft => <DraftCard key={draft.id} draft={draft} timeZone={timeZone} onDismiss={() => dismiss.mutate(draft)} dismissing={dismiss.isPending && dismiss.variables?.id === draft.id} />)}
       </ul>}
     </div>}

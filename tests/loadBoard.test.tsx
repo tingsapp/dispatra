@@ -87,7 +87,7 @@ test('Monitor cards show the lane, pay, truck and broker; Call dials and Dismiss
   assert.ok(card.getByText('Dry van')); assert.ok(card.getByText('38,400 lb')); assert.ok(card.getByText('Must have load locks'));
   assert.match(card.getByText(/Pickup/).textContent!, /Pickup (Wed, Jan 6|Today|Tomorrow) 08:00 · 141 mi/);
   assert.equal(card.getByRole('link', { name: 'Call Bluewater Test Logistics about Vancouver, BC → Seattle, WA' }).getAttribute('href'), 'tel:2145550101');
-  assert.match(panel.getByText(/searched 2 min ago/).textContent!, /Near your free trucks/);
+  assert.match(panel.getAllByText(/searched 2 min ago/)[0].textContent!, /Near your free trucks/);
   await user.click(card.getByRole('button', { name: 'Dismiss Vancouver, BC → Seattle, WA' }));
   await waitFor(() => assert.equal(panel.getAllByRole('listitem').length, 1));
   assert.deepEqual(dismissed, ['a']);
