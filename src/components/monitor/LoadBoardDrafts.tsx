@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronDown, Phone, RefreshCw, Truck } from 'lucide-react';
+import { Building2, ChevronDown, Phone, RefreshCw, Truck } from 'lucide-react';
 import { operations, type BoardDraft, type LoadBoardState } from '../../operations/api';
 
 export const loadBoardKey = (slug: string) => ['operations', slug, 'load-board'];
@@ -17,42 +17,48 @@ function pickup(iso: string, timeZone?: string) {
 }
 const ago = (iso: string) => { const minutes = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60_000)); return minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`; };
 
-// One full-width card per load. A wide panel lays it out in columns (lane, load, truck, pay, broker); narrower ones use two lines or stack.
-const COLUMNS = '[--board-columns:minmax(0,1.15fr)_minmax(0,1.2fr)_minmax(0,1fr)_6.5rem_minmax(18rem,1.15fr)]';
-const AREAS = "[grid-template-areas:'lane_rate'_'load_load'_'truck_truck'_'broker_broker'] @2xl:[grid-template-areas:'lane_truck_rate'_'load_broker_broker'] @4xl:[grid-template-areas:'lane_load_truck_rate_broker']";
+// One card per load: lane and pay on top, load details under them, then a footer with the suggested truck, the broker and the actions.
+function Party({ icon: Icon, label, title, detail }: { icon: typeof Truck; label: string; title: string; detail: string }) {
+  return <div className="flex min-w-0 items-start gap-2.5">
+    <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-slate-100 text-slate-500"><Icon className="h-3.5 w-3.5" aria-hidden="true" /></span>
+    <div className="min-w-0">
+      <p className="truncate text-sm text-slate-800" title={title}><span className="mr-1.5 text-[11px] font-medium uppercase tracking-wide text-slate-400">{label}</span><span className="font-medium">{title}</span></p>
+      <p className="truncate text-xs text-app-muted" title={detail}>{detail}</p>
+    </div>
+  </div>;
+}
 function DraftCard({ draft, timeZone, onDismiss, dismissing, leaving, index }: { draft: BoardDraft; timeZone?: string; onDismiss: () => void; dismissing: boolean; leaving: boolean; index: number }) {
   const card = useRef<HTMLLIElement>(null);
   const { listing, truck } = draft;
   const lane = `${place(listing.origin)} → ${place(listing.destination)}`;
   const phone = listing.broker.phone.replace(/[^\d+]/g, '');
   const load = [listing.equipment.name, `${listing.load_type === 'FULL' ? 'Full' : 'Partial'}${listing.length_ft ? ` ${listing.length_ft} ft` : ''}`, listing.weight_lbs ? `${number(listing.weight_lbs)} lb` : '', listing.commodity].filter(Boolean).join(' · ');
-  return <li ref={card} data-leaving={leaving || undefined} style={{ '--board-card-delay': `${Math.min(index, 8) * 45}ms` } as CSSProperties} className={`board-card grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-6 gap-y-2.5 rounded-xl border border-slate-200/80 bg-white px-5 py-4 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] hover:border-slate-300 hover:shadow-[0_4px_14px_rgba(15,23,42,0.06)] @2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] @4xl:grid-cols-[var(--board-columns)] @4xl:items-center ${AREAS}`}>
-    <div className="min-w-0 [grid-area:lane]">
-      <p className="truncate text-[15px] font-semibold leading-6 text-slate-900" title={lane}>{lane}</p>
-      <p className="truncate text-sm text-app-muted">Pickup {pickup(listing.pickup.earliest, timeZone)}{listing.trip_miles ? ` · ${number(listing.trip_miles)} mi` : ''}</p>
-    </div>
-    <div className="min-w-0 [grid-area:load]">
-      <p className="truncate text-sm text-slate-700" title={load}>{load}</p>
-      <p className="truncate text-sm">{listing.comments ? <span className="text-amber-700">{listing.comments}</span> : <span className="text-app-muted" title={`Posted on ${draft.board}`}>Posted {ago(listing.posted_at ?? draft.found_at)}</span>}</p>
-    </div>
-    <div className="flex min-w-0 items-start gap-2 [grid-area:truck]">
-      <Truck className="mt-1 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
-      <div className="min-w-0">
-        <p className="truncate text-sm"><span className="mr-1.5 rounded bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700">Suggested</span><span className="font-medium text-slate-800">{truck.driver_name ?? `Unit ${truck.unit_number}`}</span></p>
-        <p className="truncate text-sm text-app-muted">{truck.driver_name ? `Unit ${truck.unit_number} · ` : ''}{number(draft.deadhead_miles)} mi empty{truck.carrier_name ? ` · ${truck.carrier_name}` : ''}</p>
-      </div>
-    </div>
-    <div className="text-right [grid-area:rate]">
-      <p className="text-lg font-semibold leading-6 tracking-tight text-slate-900">{money(listing.rate)}</p>
-      {listing.rate.per_mile != null && <p className="text-sm font-medium text-emerald-700">{listing.rate.per_mile.toFixed(2)}/mi</p>}
-    </div>
-    <div className="flex min-w-0 items-center gap-2 border-t border-slate-100 pt-2.5 [grid-area:broker] @2xl:border-0 @2xl:pt-0">
+  const truckDetail = [truck.driver_name && `Unit ${truck.unit_number}`, `${number(draft.deadhead_miles)} mi empty`, truck.carrier_name].filter(Boolean).join(' · ');
+  const brokerDetail = [listing.broker.mc && `MC ${listing.broker.mc}`, listing.broker.contact].filter(Boolean).join(' · ');
+  return <li ref={card} data-leaving={leaving || undefined} style={{ '--board-card-delay': `${Math.min(index, 8) * 45}ms` } as CSSProperties} className="board-card rounded-xl border border-slate-200/80 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-[border-color,box-shadow] hover:border-slate-300 hover:shadow-[0_4px_14px_rgba(15,23,42,0.06)]">
+    <div className="flex items-start gap-4 px-5 pt-4">
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium text-slate-800">{listing.broker.name}</p>
-        <p className="truncate text-xs text-app-muted">{[listing.broker.mc && `MC ${listing.broker.mc}`, listing.broker.contact].filter(Boolean).join(' · ')}</p>
+        <p className="truncate text-[15px] font-semibold leading-6 text-slate-900" title={lane}>{lane}</p>
+        <p className="truncate text-sm text-app-muted">Pickup {pickup(listing.pickup.earliest, timeZone)}{listing.trip_miles ? ` · ${number(listing.trip_miles)} mi` : ''}<span title={`Posted on ${draft.board}`}> · Posted {ago(listing.posted_at ?? draft.found_at)}</span></p>
       </div>
-      {phone && <a href={`tel:${phone}`} aria-label={`Call ${listing.broker.name} about ${lane}`} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"><Phone className="h-4 w-4" aria-hidden="true" />Call</a>}
-      <button type="button" aria-label={`Ignore ${lane}`} disabled={dismissing || leaving} onClick={() => { card.current?.style.setProperty('--board-card-height', `${card.current.offsetHeight}px`); onDismiss(); }} className="shrink-0 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500">Ignore</button>
+      <div className="shrink-0 text-right">
+        <p className="text-lg font-semibold leading-6 tracking-tight text-slate-900">{money(listing.rate)}</p>
+        {listing.rate.per_mile != null && <p className="text-sm font-medium text-emerald-700">{listing.rate.per_mile.toFixed(2)}/mi</p>}
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2.5 px-5 pb-3.5 pt-2">
+      <div className="flex min-w-0 basis-full flex-wrap items-center gap-x-3 gap-y-1.5 @xl:basis-0 @xl:flex-1">
+        <p className="min-w-0 truncate text-sm text-slate-700" title={load}>{load}</p>
+        {listing.comments && <p className="max-w-full truncate rounded-md bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800" title={listing.comments}>{listing.comments}</p>}
+      </div>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        <button type="button" aria-label={`Ignore ${lane}`} disabled={dismissing || leaving} onClick={() => { card.current?.style.setProperty('--board-card-height', `${card.current.offsetHeight}px`); onDismiss(); }} className="rounded-lg px-2.5 py-1 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-slate-500">Ignore</button>
+        {phone && <a href={`tel:${phone}`} aria-label={`Call ${listing.broker.name} about ${lane}`} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-500"><Phone className="h-3 w-3" aria-hidden="true" />Call</a>}
+      </div>
+    </div>
+    <div className="grid gap-3 rounded-b-xl border-t border-slate-100 bg-slate-50/60 px-5 py-3 @lg:grid-cols-2 @lg:gap-6">
+      <Party icon={Truck} label="Suggested" title={truck.driver_name ?? `Unit ${truck.unit_number}`} detail={truckDetail} />
+      <Party icon={Building2} label="Broker" title={listing.broker.name} detail={brokerDetail} />
     </div>
   </li>;
 }
@@ -102,7 +108,7 @@ export function LoadBoardDrafts({ slug, timeZone, onOpenIntegration }: { slug: s
       </div>}
       {query.isError && <p role="alert" className="px-5 py-8 text-sm text-rose-700">Could not load drafts. <button type="button" className="underline" onClick={() => void query.refetch()}>Try again</button></p>}
       {query.isSuccess && drafts.length === 0 && !problem && <p className="px-5 py-8 text-sm text-app-muted">No loads near your free trucks right now. Dispatra searches again every few minutes.</p>}
-      {drafts.length > 0 && <ul className={`@container min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 sm:p-4 ${COLUMNS}`}>
+      {drafts.length > 0 && <ul className={`@container min-h-0 flex-1 space-y-2.5 overflow-y-auto p-3 sm:p-4`}>
         {drafts.map((draft, index) => <DraftCard key={draft.id} draft={draft} index={index} timeZone={timeZone} onDismiss={() => dismiss.mutate(draft)} leaving={leaving.includes(draft.id)} dismissing={dismiss.isPending && dismiss.variables?.id === draft.id} />)}
       </ul>}
       </div>

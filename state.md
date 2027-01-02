@@ -1,3 +1,6 @@
+2027-01-02 Load board cards: each card shows the lane, pickup, miles and posted time with the pay on the right; the load details and any note (amber tag) with small outlined Ignore and Call buttons below; then a grey strip with the suggested truck and the broker side by side. Nothing is cut off at the Monitor's usual width; on phones the details get their own line and the truck and broker stack.
+Checks: tsc ok; loadBoard 7/7; looked at in the local Monitor with stubbed board data at 1440 px and 375 px.
+
 Published 2027-01-01T18:59Z as board_motion_20270101: web cc78f45 over web 24b4d4f; API unchanged (cf600d7), no migration, record counts unchanged. Built from a clean export of cc78f45 because the client folder held another session's uncommitted homepage work, which was left out and untouched. Live branding files and sitemap kept from the live build.
 Checks: live API matched cf600d7 and live web matched the board_cards build before release; non-asset web files identical to that build; server unit gate live 219 / candidate 219; deploy checks passed; all 10 services and Caddy active, no API errors; dispatra.com serves the new entry, bundle and styles; homepage images still served. Backup /var/backups/dispatra/board-motion-20270101T185840Z. Release folder work/board-motion-release-20270101.
 
